@@ -59,6 +59,9 @@ public class ShellViewModel : BaseViewModel
         get => _selectedMenuItem;
         set
         {
+            if (!CanAccessMenuItem(value))
+                return;
+
             if (SetProperty(ref _selectedMenuItem, value))
             {
                 NavigateToContent(value);
@@ -428,8 +431,30 @@ public class ShellViewModel : BaseViewModel
         }
     }
 
+    private bool CanAccessMenuItem(string menuItem) => menuItem switch
+    {
+        "BaoCaoThongKe" => CanViewBaoCaoThongKe,
+        "TonKho" => CanViewTonKho,
+        "NguyenLieu" => CanViewNguyenLieu,
+        "PhieuNhap" => CanViewPhieuNhap,
+        "PhieuXuat" => CanViewPhieuXuat,
+        "NhaCungCap" => CanViewNhaCungCap,
+        "NhanVien" => CanViewNhanVien,
+        "BanHang" => CanViewBanHang,
+        "DonHang" => CanViewDonHang,
+        "Pizza" => CanViewPizza,
+        "QuyDinh" => CanViewPizza,
+        "SaoLuu" => CanViewSaoLuu,
+        "KiemKe" => CanViewKiemKe,
+        "TieuHaoDuBao" => CanViewTieuHaoDuBao,
+        _ => false
+    };
+
     private void NavigateToContent(string menuItem)
     {
+        if (!CanAccessMenuItem(menuItem))
+            return;
+
         // LAZY: ViewModel chỉ được tạo lần đầu khi user navigate đến
         // Lần tiếp theo sẽ dùng lại instance đã tạo (??= operator)
         CurrentContent = menuItem switch
@@ -447,9 +472,22 @@ public class ShellViewModel : BaseViewModel
             "QuyDinh" => _quyDinhViewModel ??= new QuyDinhViewModel(),
             "SaoLuu" => _saoLuuViewModel ??= new SaoLuuViewModel(),
             "KiemKe" => _kiemKeViewModel ??= new KiemKeViewModel(),
-            "TieuHaoDuBao" => _tieuHaoDuBaoViewModel ??= new TieuHaoDuBaoViewModel(),
-            _ => _dashboardViewModel ??= new DashboardViewModel()
+            "TieuHaoDuBao" => GetOrRefreshTieuHaoDuBaoViewModel(),
+            _ => CurrentContent
         };
+    }
+
+    private TieuHaoDuBaoViewModel GetOrRefreshTieuHaoDuBaoViewModel()
+    {
+        if (_tieuHaoDuBaoViewModel == null)
+        {
+            _tieuHaoDuBaoViewModel = new TieuHaoDuBaoViewModel();
+        }
+        else
+        {
+            _ = _tieuHaoDuBaoViewModel.RefreshPeriodsAndCurrentViewAsync();
+        }
+        return _tieuHaoDuBaoViewModel;
     }
 
     private TonKhoViewModel CreateTonKhoViewModel()
@@ -466,6 +504,9 @@ public class ShellViewModel : BaseViewModel
 
     private void NavigateToPhieuNhapDetail(int phieuNhapId)
     {
+        if (!CanViewPhieuNhap)
+            return;
+
         var phieuNhapViewModel = _phieuNhapViewModel ??= new PhieuNhapViewModel();
 
         _selectedMenuItem = "PhieuNhap";

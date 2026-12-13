@@ -1,4 +1,5 @@
 ﻿using System.Collections.ObjectModel;
+using System.Globalization;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -10,13 +11,13 @@ namespace QuanLyKhoNguyenLieuPizza.ViewModels;
 
 public class TieuHaoDuBaoViewModel : BaseViewModel
 {
-    private const double ChartPlotMaxHeight = 216.0;
-
+    private static readonly CultureInfo ViCulture = CultureInfo.GetCultureInfo("vi-VN");
     private readonly DatabaseService _databaseService;
     private bool _isInitializing;
+    private bool _isSyncingAnalysisRange;
     private bool _isSyncingBacktestCombos;
 
-    // Navigation state: Overview Table (image1) vs Analysis & Forecast (image2..5)
+    // Navigation state: Overview Table vs Analysis & Forecast
     private bool _isOverviewMode = true;
     private bool _isForecastTab;
 
@@ -24,28 +25,31 @@ public class TieuHaoDuBaoViewModel : BaseViewModel
     private NguyenLieuFilterOption? _selectedOverviewNguyenLieuOption;
     private KyThoiGianOption? _selectedKyOption;
 
-    // Analysis filters
+    // Analysis filters (Header: Nguyên liệu + Từ tháng/năm + Đến tháng/năm)
     private NguyenLieuFilterOption? _selectedAnalysisNguyenLieu;
+    private KyThoiGianOption? _selectedAnalysisFromKy;
+    private KyThoiGianOption? _selectedAnalysisToKy;
     private NamKhaoSatOption? _selectedNamOption;
     private bool _isLoading;
 
-    // Tab 1: 12-Month Seasonality properties
-    private string _barChartHeaderTitle = "Lượng Tiêu Hao 12 Tháng Năm 2026 (kg)";
-    private string _seasonMaxValueText = "0 kg";
-    private string _seasonMaxSubText = "Tháng 01";
-    private string _seasonMinValueText = "0 kg";
-    private string _seasonMinSubText = "Tháng 01";
-    private string _seasonAvgValueText = "0.0 kg";
-    private string _seasonTotalValueText = "0.0 kg";
-    private Thickness _avgLineMargin = new(0, 0, 0, 0);
+    // Tab 1: Phân tích nhu cầu nguyên liệu (4 KPI + Biểu đồ đường + Bảng tháng + Biểu đồ TB năm + Nhận xét)
+    private string _analysisTotalTitleText = "Tổng tiêu hao";
+    private string _analysisTotalValueText = "0.0 kg";
+    private string _analysisMonthlyAvgValueText = "0.00 kg";
+    private string _analysisMaxValueText = "0.0 kg";
+    private string _analysisMaxMonthText = "--";
+    private string _analysisMinValueText = "0.0 kg";
+    private string _analysisMinMonthText = "--";
+    private string _analysisYAxisLabelText = "Lượng tiêu hao (kg)";
+    private string _analysisMonthlyTableTitleText = "Bảng số liệu tiêu hao theo tháng (kg)";
 
-    // Tab 2: Forecast & Import Recommendation properties
+    // Tab 2: Forecast & Import Recommendation properties (3 models: 1=WMA, 2=SES, 3=Holt)
     private SingleIngredientForecastDetail? _currentForecastDetail;
-    private int _activePhuongPhapId = 2;
-    private int _optimalPhuongPhapId = 2;
+    private int _activePhuongPhapId = ForecastMethodHelper.SesId;
+    private int _optimalPhuongPhapId = ForecastMethodHelper.SesId;
 
     private string _nextPlanHeaderTitle = "KẾ HOẠCH DỰ BÁO THÁNG TIẾP THEO";
-    private string _activeModelNameText = "HW Multiplicative";
+    private string _activeModelNameText = "SES";
     private string _nextForecastQtyText = "0.00 kg";
     private string _currentStockQtyText = "0.00 kg";
     private string _suggestedImportQtyText = "0.00 kg";
@@ -62,14 +66,15 @@ public class TieuHaoDuBaoViewModel : BaseViewModel
     private KyThoiGianOption? _selectedTrainEndKy;
     private KyThoiGianOption? _selectedTestStartKy;
     private KyThoiGianOption? _selectedTestEndKy;
-    private string _comparisonChartTitle = "ĐỐI CHIẾU THỰC NGHIỆM GIỮA CÁC MÔ HÌNH VỚI THỰC TẾ";
+    private string _comparisonChartTitle = "Đối chiếu thực nghiệm giữa các mô hình với thực tế";
     private string _forecastUnitLabelText = "Đơn vị tính: kg";
+
+    private string _sesParamHeaderText = "SES";
+    private string _holtParamHeaderText = "Holt";
 
     private string _wmaMaeText = "--", _wmaRmseText = "--", _wmaMapeText = "--";
     private string _sesMaeText = "--", _sesRmseText = "--", _sesMapeText = "--";
     private string _holtMaeText = "--", _holtRmseText = "--", _holtMapeText = "--";
-    private string _hwAddMaeText = "--", _hwAddRmseText = "--", _hwAddMapeText = "--";
-    private string _hwMulMaeText = "--", _hwMulRmseText = "--", _hwMulMapeText = "--";
 
     // Popup 1: Danh sách món ăn bán ra theo nguyên liệu
     private bool _isDishPopupOpen;
@@ -77,7 +82,7 @@ public class TieuHaoDuBaoViewModel : BaseViewModel
     private string _totalSoldPortionsText = "0 phần/bánh";
     private string _totalConsumedPopupText = "0.00 kg";
 
-    // Popup 2: Lịch sử dự báo tiêu hao nguyên liệu (image6)
+    // Popup 2: Lịch sử dự báo tiêu hao nguyên liệu
     private bool _isHistoryPopupOpen;
     private string _historyPopupTitle = string.Empty;
 
@@ -92,10 +97,15 @@ public class TieuHaoDuBaoViewModel : BaseViewModel
     public ObservableCollection<MonAnTieuHaoItem> DishPopupItems { get; } = new();
     public ObservableCollection<LichSuDuBaoRow> HistoryItems { get; } = new();
 
-    // Tab 1 Chart Collections
-    public ObservableCollection<ThangTieuHaoChartItem> SeasonThangItems { get; } = new();
-    public ObservableCollection<YAxisTickItem> YAxisTicks { get; } = new();
+    // Tab 1 Collections
     public ObservableCollection<NamTieuHaoSeries> YearSeries { get; } = new();
+    public ObservableCollection<MonthlyTableHeaderCell> AnalysisMonthHeaders { get; } = new();
+    public ObservableCollection<YearMonthlyRowItem> AnalysisMonthlyRows { get; } = new();
+    public ObservableCollection<string> AnalysisBarYAxisTicks { get; } = new();
+    public ObservableCollection<YearAvgBarItem> AnalysisYearAvgBars { get; } = new();
+    public ObservableCollection<string> LevelInsights { get; } = new();
+    public ObservableCollection<string> TrendInsights { get; } = new();
+    public ObservableCollection<string> VolatilityInsights { get; } = new();
 
     // Tab 2 Chart & Table Collections
     public ObservableCollection<ForecastChartSeries> ForecastChartSeriesList { get; } = new();
@@ -140,7 +150,7 @@ public class TieuHaoDuBaoViewModel : BaseViewModel
     }
 
     // =========================================================================
-    // OVERVIEW PROPERTIES (IMAGE 1)
+    // OVERVIEW PROPERTIES
     // =========================================================================
 
     public NguyenLieuFilterOption? SelectedOverviewNguyenLieuOption
@@ -185,7 +195,7 @@ public class TieuHaoDuBaoViewModel : BaseViewModel
     public string NextForecastHeaderText => $"DỰ BÁO (THÁNG {DefaultKy.AddMonths(1):MM/yyyy})";
 
     // =========================================================================
-    // ANALYSIS & FORECAST SCREEN PROPERTIES (IMAGE 2..6)
+    // ANALYSIS & FORECAST SCREEN PROPERTIES
     // =========================================================================
 
     public NguyenLieuFilterOption? SelectedAnalysisNguyenLieu
@@ -200,27 +210,60 @@ public class TieuHaoDuBaoViewModel : BaseViewModel
         }
     }
 
-    public NamKhaoSatOption? SelectedNamOption
+    public KyThoiGianOption? SelectedAnalysisFromKy
     {
-        get => _selectedNamOption;
+        get => _selectedAnalysisFromKy;
         set
         {
-            if (SetProperty(ref _selectedNamOption, value) && !_isInitializing && IsAnalysisMode)
+            if (SetProperty(ref _selectedAnalysisFromKy, value) && !_isInitializing && !_isSyncingAnalysisRange && value != null)
             {
-                _ = LoadMuaVu12ThangAsync();
+                if (_selectedAnalysisToKy != null && value.KyDate > _selectedAnalysisToKy.KyDate)
+                {
+                    _isSyncingAnalysisRange = true;
+                    SelectedAnalysisToKy = value;
+                    _isSyncingAnalysisRange = false;
+                }
+                if (IsAnalysisMode)
+                    _ = LoadPhanTichTieuHaoAsync();
             }
         }
     }
 
-    // Tab 1 Bindings
-    public string BarChartHeaderTitle { get => _barChartHeaderTitle; set => SetProperty(ref _barChartHeaderTitle, value); }
-    public string SeasonMaxValueText { get => _seasonMaxValueText; set => SetProperty(ref _seasonMaxValueText, value); }
-    public string SeasonMaxSubText { get => _seasonMaxSubText; set => SetProperty(ref _seasonMaxSubText, value); }
-    public string SeasonMinValueText { get => _seasonMinValueText; set => SetProperty(ref _seasonMinValueText, value); }
-    public string SeasonMinSubText { get => _seasonMinSubText; set => SetProperty(ref _seasonMinSubText, value); }
-    public string SeasonAvgValueText { get => _seasonAvgValueText; set => SetProperty(ref _seasonAvgValueText, value); }
-    public string SeasonTotalValueText { get => _seasonTotalValueText; set => SetProperty(ref _seasonTotalValueText, value); }
-    public Thickness AvgLineMargin { get => _avgLineMargin; set => SetProperty(ref _avgLineMargin, value); }
+    public KyThoiGianOption? SelectedAnalysisToKy
+    {
+        get => _selectedAnalysisToKy;
+        set
+        {
+            if (SetProperty(ref _selectedAnalysisToKy, value) && !_isInitializing && !_isSyncingAnalysisRange && value != null)
+            {
+                if (_selectedAnalysisFromKy != null && value.KyDate < _selectedAnalysisFromKy.KyDate)
+                {
+                    _isSyncingAnalysisRange = true;
+                    SelectedAnalysisFromKy = value;
+                    _isSyncingAnalysisRange = false;
+                }
+                if (IsAnalysisMode)
+                    _ = LoadPhanTichTieuHaoAsync();
+            }
+        }
+    }
+
+    public NamKhaoSatOption? SelectedNamOption
+    {
+        get => _selectedNamOption;
+        set => SetProperty(ref _selectedNamOption, value);
+    }
+
+    // Tab 1 Dynamic Bindings
+    public string AnalysisTotalTitleText { get => _analysisTotalTitleText; set => SetProperty(ref _analysisTotalTitleText, value); }
+    public string AnalysisTotalValueText { get => _analysisTotalValueText; set => SetProperty(ref _analysisTotalValueText, value); }
+    public string AnalysisMonthlyAvgValueText { get => _analysisMonthlyAvgValueText; set => SetProperty(ref _analysisMonthlyAvgValueText, value); }
+    public string AnalysisMaxValueText { get => _analysisMaxValueText; set => SetProperty(ref _analysisMaxValueText, value); }
+    public string AnalysisMaxMonthText { get => _analysisMaxMonthText; set => SetProperty(ref _analysisMaxMonthText, value); }
+    public string AnalysisMinValueText { get => _analysisMinValueText; set => SetProperty(ref _analysisMinValueText, value); }
+    public string AnalysisMinMonthText { get => _analysisMinMonthText; set => SetProperty(ref _analysisMinMonthText, value); }
+    public string AnalysisYAxisLabelText { get => _analysisYAxisLabelText; set => SetProperty(ref _analysisYAxisLabelText, value); }
+    public string AnalysisMonthlyTableTitleText { get => _analysisMonthlyTableTitleText; set => SetProperty(ref _analysisMonthlyTableTitleText, value); }
 
     // Tab 2 Top Cards Bindings
     public string NextPlanHeaderTitle { get => _nextPlanHeaderTitle; set => SetProperty(ref _nextPlanHeaderTitle, value); }
@@ -275,7 +318,11 @@ public class TieuHaoDuBaoViewModel : BaseViewModel
     public string ComparisonChartTitle { get => _comparisonChartTitle; set => SetProperty(ref _comparisonChartTitle, value); }
     public string ForecastUnitLabelText { get => _forecastUnitLabelText; set => SetProperty(ref _forecastUnitLabelText, value); }
 
-    // 5 Model Metrics & Active Flags (3=WMA, 4=SES, 5=HOLT, 1=HW_ADD, 2=HW_MUL)
+    // Header tham số tối ưu cho cột SES & Holt
+    public string SesParamHeaderText { get => _sesParamHeaderText; set => SetProperty(ref _sesParamHeaderText, value); }
+    public string HoltParamHeaderText { get => _holtParamHeaderText; set => SetProperty(ref _holtParamHeaderText, value); }
+
+    // 3 Model Metrics & Active Flags (1=WMA, 2=SES, 3=Holt)
     public string WmaMaeText { get => _wmaMaeText; set => SetProperty(ref _wmaMaeText, value); }
     public string WmaRmseText { get => _wmaRmseText; set => SetProperty(ref _wmaRmseText, value); }
     public string WmaMapeText { get => _wmaMapeText; set => SetProperty(ref _wmaMapeText, value); }
@@ -288,25 +335,13 @@ public class TieuHaoDuBaoViewModel : BaseViewModel
     public string HoltRmseText { get => _holtRmseText; set => SetProperty(ref _holtRmseText, value); }
     public string HoltMapeText { get => _holtMapeText; set => SetProperty(ref _holtMapeText, value); }
 
-    public string HwAddMaeText { get => _hwAddMaeText; set => SetProperty(ref _hwAddMaeText, value); }
-    public string HwAddRmseText { get => _hwAddRmseText; set => SetProperty(ref _hwAddRmseText, value); }
-    public string HwAddMapeText { get => _hwAddMapeText; set => SetProperty(ref _hwAddMapeText, value); }
+    public bool IsWmaActive => _activePhuongPhapId == ForecastMethodHelper.WmaId;
+    public bool IsSesActive => _activePhuongPhapId == ForecastMethodHelper.SesId;
+    public bool IsHoltActive => _activePhuongPhapId == ForecastMethodHelper.HoltId;
 
-    public string HwMulMaeText { get => _hwMulMaeText; set => SetProperty(ref _hwMulMaeText, value); }
-    public string HwMulRmseText { get => _hwMulRmseText; set => SetProperty(ref _hwMulRmseText, value); }
-    public string HwMulMapeText { get => _hwMulMapeText; set => SetProperty(ref _hwMulMapeText, value); }
-
-    public bool IsWmaActive => _activePhuongPhapId == 3;
-    public bool IsSesActive => _activePhuongPhapId == 4;
-    public bool IsHoltActive => _activePhuongPhapId == 5;
-    public bool IsHwAddActive => _activePhuongPhapId == 1;
-    public bool IsHwMulActive => _activePhuongPhapId == 2;
-
-    public bool IsWmaLowestMape => _optimalPhuongPhapId == 3;
-    public bool IsSesLowestMape => _optimalPhuongPhapId == 4;
-    public bool IsHoltLowestMape => _optimalPhuongPhapId == 5;
-    public bool IsHwAddLowestMape => _optimalPhuongPhapId == 1;
-    public bool IsHwMulLowestMape => _optimalPhuongPhapId == 2;
+    public bool IsWmaLowestMape => _optimalPhuongPhapId == ForecastMethodHelper.WmaId;
+    public bool IsSesLowestMape => _optimalPhuongPhapId == ForecastMethodHelper.SesId;
+    public bool IsHoltLowestMape => _optimalPhuongPhapId == ForecastMethodHelper.HoltId;
 
     // Popup 1 Properties
     public bool IsDishPopupOpen { get => _isDishPopupOpen; set => SetProperty(ref _isDishPopupOpen, value); }
@@ -329,6 +364,7 @@ public class TieuHaoDuBaoViewModel : BaseViewModel
     public ICommand RunBacktestCommand { get; }
     public ICommand SelectMainModelCommand { get; }
     public ICommand ToggleSeriesVisibilityCommand { get; }
+    public ICommand ToggleYearSeriesVisibilityCommand { get; }
     public ICommand OpenDishPopupCommand { get; }
     public ICommand CloseDishPopupCommand { get; }
     public ICommand OpenHistoryPopupCommand { get; }
@@ -370,7 +406,7 @@ public class TieuHaoDuBaoViewModel : BaseViewModel
         SwitchToConsumptionTabCommand = new RelayCommand(_ => IsForecastTab = false);
         SwitchToForecastTabCommand = new RelayCommand(_ => IsForecastTab = true);
 
-        RefreshAnalysisCommand = new RelayCommand(async _ => await ReloadAllAnalysisDataAsync());
+        RefreshAnalysisCommand = new RelayCommand(async _ => await RefreshPeriodsAndCurrentViewAsync());
 
         RunBacktestCommand = new RelayCommand(async _ => await RunCustomBacktestAsync());
 
@@ -385,6 +421,14 @@ public class TieuHaoDuBaoViewModel : BaseViewModel
         ToggleSeriesVisibilityCommand = new RelayCommand(param =>
         {
             if (param is ForecastChartSeries s)
+            {
+                s.IsVisible = !s.IsVisible;
+            }
+        });
+
+        ToggleYearSeriesVisibilityCommand = new RelayCommand(param =>
+        {
+            if (param is NamTieuHaoSeries s)
             {
                 s.IsVisible = !s.IsVisible;
             }
@@ -441,7 +485,8 @@ public class TieuHaoDuBaoViewModel : BaseViewModel
                                                     ?? NguyenLieuOptions.FirstOrDefault();
                 _selectedAnalysisNguyenLieu = AnalysisNguyenLieuOptions.FirstOrDefault();
                 _selectedKyOption = KyOptions.FirstOrDefault();
-                // Mặc định chọn năm mới nhất (ví dụ Năm 2026) cho màn hình Biểu đồ phân tích
+                _selectedAnalysisFromKy = BacktestKyOptions.FirstOrDefault();
+                _selectedAnalysisToKy = BacktestKyOptions.LastOrDefault();
                 _selectedNamOption = NamOptions.LastOrDefault();
                 _isOverviewMode = true;
                 _isForecastTab = false;
@@ -449,6 +494,8 @@ public class TieuHaoDuBaoViewModel : BaseViewModel
                 OnPropertyChanged(nameof(SelectedOverviewNguyenLieuOption));
                 OnPropertyChanged(nameof(SelectedAnalysisNguyenLieu));
                 OnPropertyChanged(nameof(SelectedKyOption));
+                OnPropertyChanged(nameof(SelectedAnalysisFromKy));
+                OnPropertyChanged(nameof(SelectedAnalysisToKy));
                 OnPropertyChanged(nameof(SelectedNamOption));
                 OnPropertyChanged(nameof(IsOverviewMode));
                 OnPropertyChanged(nameof(IsAnalysisMode));
@@ -468,6 +515,72 @@ public class TieuHaoDuBaoViewModel : BaseViewModel
         });
     }
 
+    /// <summary>
+    /// Làm mới danh sách kỳ tiêu hao (ví dụ sau khi vừa lập hóa đơn bán hàng mới) và tải lại màn hình đang mở.
+    /// </summary>
+    public async Task RefreshPeriodsAndCurrentViewAsync()
+    {
+        if (_isInitializing) return;
+        await SafeExecuteAsync(async () =>
+        {
+            var prevKy = SelectedKyOption?.KyDate;
+            var prevAnalysisFrom = SelectedAnalysisFromKy?.KyDate;
+            var prevAnalysisTo = SelectedAnalysisToKy?.KyDate;
+            var prevLatest = BacktestKyOptions.LastOrDefault()?.KyDate;
+            var kyOptions = await _databaseService.GetAvailablePeriodsAsync();
+
+            _isInitializing = true;
+            try
+            {
+                KyOptions.Clear();
+                foreach (var ky in kyOptions)
+                    KyOptions.Add(ky);
+
+                BacktestKyOptions.Clear();
+                foreach (var ky in kyOptions.OrderBy(k => k.KyDate))
+                    BacktestKyOptions.Add(ky);
+
+                NamOptions.Clear();
+                var years = kyOptions.Select(k => k.KyDate.Year).Distinct().OrderBy(y => y).ToList();
+                foreach (var y in years)
+                    NamOptions.Add(new NamKhaoSatOption { Nam = y });
+
+                _selectedKyOption = (prevKy.HasValue ? KyOptions.FirstOrDefault(k => k.KyDate == prevKy.Value) : null)
+                                    ?? KyOptions.FirstOrDefault();
+
+                _selectedAnalysisFromKy = (prevAnalysisFrom.HasValue ? BacktestKyOptions.FirstOrDefault(k => k.KyDate == prevAnalysisFrom.Value) : null)
+                                          ?? BacktestKyOptions.FirstOrDefault();
+
+                // Nếu trước đó đang chọn đến kỳ mới nhất và nay có kỳ mới hơn, tự mở rộng đến kỳ mới nhất
+                bool wasAtLatest = prevAnalysisTo.HasValue && prevLatest.HasValue && prevAnalysisTo.Value == prevLatest.Value;
+                _selectedAnalysisToKy = (!wasAtLatest && prevAnalysisTo.HasValue
+                                            ? BacktestKyOptions.FirstOrDefault(k => k.KyDate == prevAnalysisTo.Value)
+                                            : null)
+                                        ?? BacktestKyOptions.LastOrDefault();
+
+                _selectedNamOption = NamOptions.LastOrDefault();
+
+                OnPropertyChanged(nameof(SelectedKyOption));
+                OnPropertyChanged(nameof(SelectedAnalysisFromKy));
+                OnPropertyChanged(nameof(SelectedAnalysisToKy));
+                OnPropertyChanged(nameof(SelectedNamOption));
+                OnPropertyChanged(nameof(ReportMonthHighlightText));
+                OnPropertyChanged(nameof(PrevMonthHeaderText));
+                OnPropertyChanged(nameof(PrevYearHeaderText));
+                OnPropertyChanged(nameof(NextForecastHeaderText));
+            }
+            finally
+            {
+                _isInitializing = false;
+            }
+
+            if (IsOverviewMode)
+                await LoadBaoCaoTieuHaoAsync();
+            else
+                await ReloadAllAnalysisDataAsync();
+        });
+    }
+
     private async Task EnterAnalysisModeAsync(int? nguyenLieuId, bool openForecastTab)
     {
         _isInitializing = true;
@@ -477,6 +590,17 @@ public class TieuHaoDuBaoViewModel : BaseViewModel
                         ?? AnalysisNguyenLieuOptions.FirstOrDefault();
             _selectedAnalysisNguyenLieu = found;
             OnPropertyChanged(nameof(SelectedAnalysisNguyenLieu));
+
+            if (_selectedAnalysisFromKy == null)
+            {
+                _selectedAnalysisFromKy = BacktestKyOptions.FirstOrDefault();
+                OnPropertyChanged(nameof(SelectedAnalysisFromKy));
+            }
+            if (_selectedAnalysisToKy == null)
+            {
+                _selectedAnalysisToKy = BacktestKyOptions.LastOrDefault();
+                OnPropertyChanged(nameof(SelectedAnalysisToKy));
+            }
 
             var foundYear = NamOptions.FirstOrDefault(n => n.Nam == DefaultKy.Year)
                             ?? NamOptions.LastOrDefault();
@@ -495,7 +619,7 @@ public class TieuHaoDuBaoViewModel : BaseViewModel
 
     private async Task ReloadAllAnalysisDataAsync()
     {
-        await LoadMuaVu12ThangAsync();
+        await LoadPhanTichTieuHaoAsync();
         await LoadForecastDetailAsync(persistCustom: false, useCustomRange: false);
     }
 
@@ -526,92 +650,86 @@ public class TieuHaoDuBaoViewModel : BaseViewModel
     }
 
     // =========================================================================
-    // TAB 1: PHÂN TÍCH TIÊU HAO (IMAGE 2)
+    // TAB 1: PHÂN TÍCH TIÊU HAO THEO KHOẢNG THỜI GIAN + NHẬN XÉT DỮ LIỆU (NhanXet.docx)
     // =========================================================================
 
-    public async Task LoadMuaVu12ThangAsync()
+    private static readonly Color[] YearPalette =
+    {
+        Color.FromRgb(0x25, 0x63, 0xEB), // 2024 - Xanh dương
+        Color.FromRgb(0x16, 0xA3, 0x4A), // 2025 - Xanh lá
+        Color.FromRgb(0xF9, 0x73, 0x16), // 2026 - Cam
+        Color.FromRgb(0x7C, 0x3A, 0xED), // Tím
+        Color.FromRgb(0xDC, 0x26, 0x26), // Đỏ
+    };
+
+    private static readonly (Color Top, Color Bottom)[] YearBarGradients =
+    {
+        (Color.FromRgb(0x38, 0xBD, 0xF8), Color.FromRgb(0x1D, 0x4E, 0xD8)), // Xanh dương
+        (Color.FromRgb(0x4A, 0xDE, 0x80), Color.FromRgb(0x15, 0x80, 0x3D)), // Xanh lá
+        (Color.FromRgb(0xFB, 0xBF, 0x24), Color.FromRgb(0xEA, 0x58, 0x0C)), // Cam
+        (Color.FromRgb(0xC0, 0x84, 0xFC), Color.FromRgb(0x6D, 0x28, 0xD9)), // Tím
+        (Color.FromRgb(0xFC, 0xA5, 0xA5), Color.FromRgb(0xB9, 0x1C, 0x1C)), // Đỏ
+    };
+
+    private static Brush FreezeBrush(Brush brush)
+    {
+        if (brush.CanFreeze) brush.Freeze();
+        return brush;
+    }
+
+    private static string FormatKpiQty(decimal val)
+    {
+        if (Math.Abs(val) < 1m && val != 0m)
+            return val.ToString("0.##", CultureInfo.InvariantCulture);
+        return Math.Round(val, 1, MidpointRounding.AwayFromZero).ToString("N1", CultureInfo.InvariantCulture);
+    }
+
+    private static string FormatTableCellQty(decimal val)
+    {
+        if (Math.Abs(val) < 1m && val != 0m)
+            return val.ToString("0.##", CultureInfo.InvariantCulture);
+        return Math.Round(val, 1, MidpointRounding.AwayFromZero).ToString("0.0", CultureInfo.InvariantCulture);
+    }
+
+    private static string FormatInsightQty(decimal val)
+    {
+        if (Math.Abs(val) < 1m && val != 0m)
+            return val.ToString("0.##", ViCulture);
+        return Math.Round(val, 1, MidpointRounding.AwayFromZero).ToString("N1", ViCulture);
+    }
+
+    private static double NiceBarStep(double raw)
+    {
+        if (raw <= 0) return 2;
+        double mag = Math.Pow(10, Math.Floor(Math.Log10(raw)));
+        double norm = raw / mag;
+        double nice = norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 2.5 ? 2.5 : norm <= 5 ? 5 : 10;
+        return nice * mag;
+    }
+
+    public async Task LoadPhanTichTieuHaoAsync()
     {
         var nlId = SelectedAnalysisNguyenLieu?.NguyenLieuID ?? 0;
         if (nlId <= 0) return;
 
+        var fromKy = SelectedAnalysisFromKy?.KyDate
+                     ?? BacktestKyOptions.FirstOrDefault()?.KyDate
+                     ?? new DateTime(DateTime.Today.Year, 1, 1);
+        var toKy = SelectedAnalysisToKy?.KyDate
+                   ?? BacktestKyOptions.LastOrDefault()?.KyDate
+                   ?? new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
+
+        if (fromKy > toKy) (fromKy, toKy) = (toKy, fromKy);
+
         try
         {
             IsLoading = true;
-            var nam = SelectedNamOption?.Nam ?? NamOptions.LastOrDefault()?.Nam ?? DateTime.Today.Year;
-            var data = await _databaseService.GetThongKeMuaVu12ThangAsync(nlId, nam);
-            var dvt = data.DonViKho;
-
-            var activeMonths = data.ThangItems.Where(x => x.SoLuongTieuHao > 0).ToList();
-            if (activeMonths.Count == 0) activeMonths = data.ThangItems;
-
-            var maxItem = activeMonths.OrderByDescending(x => x.SoLuongTieuHao).ThenByDescending(x => x.Thang).First();
-            var minItem = activeMonths.OrderBy(x => x.SoLuongTieuHao).ThenBy(x => x.Thang).First();
-
-            decimal totalVal = data.ThangItems.Sum(x => x.SoLuongTieuHao);
-            decimal avgVal = activeMonths.Count > 0 ? Math.Round(totalVal / activeMonths.Count, 1) : 0m;
-
-            double rawMax = (double)maxItem.SoLuongTieuHao;
-            if (rawMax <= 0) rawMax = 80.0;
-            double rawStep = (rawMax * 1.06) / 8.0;
-            double niceStep = rawStep <= 1 ? 1
-                : rawStep <= 2 ? 2
-                : rawStep <= 2.5 ? 2.5
-                : rawStep <= 5 ? 5
-                : rawStep <= 10 ? 10
-                : rawStep <= 15 ? 15
-                : rawStep <= 20 ? 20
-                : rawStep <= 25 ? 25
-                : rawStep <= 50 ? 50
-                : Math.Ceiling(rawStep / 50.0) * 50.0;
-
-            const int tickIntervals = 8;
-            double yMax = niceStep * tickIntervals;
-
-            YAxisTicks.Clear();
-            for (int i = tickIntervals; i >= 0; i--)
-            {
-                double tickVal = i * niceStep;
-                string tickStr = Math.Abs(tickVal - Math.Round(tickVal)) < 0.01 ? $"{tickVal:N0} {dvt}" : $"{tickVal:N1} {dvt}";
-                YAxisTicks.Add(new YAxisTickItem { Label = tickStr });
-            }
-
-            const double plotHeight = 208.0; // 8 intervals * 26px per row
-            SeasonThangItems.Clear();
-            foreach (var mItem in data.ThangItems)
-            {
-                mItem.IsMax = mItem.Thang == maxItem.Thang && maxItem.SoLuongTieuHao > 0;
-                mItem.IsMin = mItem.Thang == minItem.Thang && minItem.SoLuongTieuHao > 0 && maxItem.Thang != minItem.Thang;
-                if (mItem.SoLuongTieuHao > 0 && yMax > 0)
-                {
-                    double ratio = (double)mItem.SoLuongTieuHao / yMax;
-                    mItem.BarHeight = Math.Max(6.0, Math.Min(plotHeight, ratio * plotHeight));
-                }
-                else
-                {
-                    mItem.BarHeight = 0.0;
-                }
-                SeasonThangItems.Add(mItem);
-            }
-
-            double avgRatio = yMax > 0 ? (double)avgVal / yMax : 0.0;
-            double avgPx = Math.Max(0.0, Math.Min(plotHeight, avgRatio * plotHeight));
-            AvgLineMargin = new Thickness(0, 0, 0, avgPx);
-
-            string FormatVal(decimal v) => Math.Abs(v - Math.Round(v)) < 0.05m ? $"{Math.Round(v):N0}" : $"{v:N1}";
-
-            BarChartHeaderTitle = $"Lượng Tiêu Hao 12 Tháng Năm {nam} ({dvt})";
-            SeasonTotalValueText = $"{totalVal:N1} {dvt}";
-            SeasonAvgValueText = $"{avgVal:N1} {dvt}";
-            SeasonMaxValueText = $"{FormatVal(maxItem.SoLuongTieuHao)} {dvt}";
-            SeasonMaxSubText = $"Đạt đỉnh vào Tháng {maxItem.Thang:D2}";
-            SeasonMinValueText = $"{FormatVal(minItem.SoLuongTieuHao)} {dvt}";
-            SeasonMinSubText = $"Chạm đáy vào Tháng {minItem.Thang:D2}";
-
-            await LoadSoSanhNamAsync(nlId, nam, data);
+            var data = await _databaseService.GetPhanTichTieuHaoRangeAsync(nlId, fromKy, toKy);
+            ApplyPhanTichTieuHaoData(data);
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"Error in LoadMuaVu12ThangAsync: {ex.Message}");
+            System.Diagnostics.Debug.WriteLine($"Error in LoadPhanTichTieuHaoAsync: {ex.Message}");
         }
         finally
         {
@@ -619,52 +737,379 @@ public class TieuHaoDuBaoViewModel : BaseViewModel
         }
     }
 
-    private static readonly Color[] SeriesColors =
+    private void ApplyPhanTichTieuHaoData(PhanTichTieuHaoRangeResult data)
     {
-        Color.FromRgb(0x02, 0x84, 0xC7), // xanh dương
-        Color.FromRgb(0x10, 0xB9, 0x81), // xanh lá
-        Color.FromRgb(0xF5, 0x9E, 0x0B), // cam
-        Color.FromRgb(0x8B, 0x5C, 0xF6), // tím
-        Color.FromRgb(0xEF, 0x44, 0x44), // đỏ
-    };
+        string dvt = string.IsNullOrWhiteSpace(data.DonViKho) ? "kg" : data.DonViKho;
+        var points = data.Points.OrderBy(p => p.Ky).ToList();
 
-    private async Task LoadSoSanhNamAsync(int nlId, int namHienTai, ThongKeMuaVu12ThangResult dataNamHienTai)
-    {
+        AnalysisTotalTitleText = $"Tổng tiêu hao ({data.FromKy:MM/yyyy} – {data.ToKy:MM/yyyy})";
+        AnalysisYAxisLabelText = $"Lượng tiêu hao ({dvt})";
+        AnalysisMonthlyTableTitleText = $"Bảng số liệu tiêu hao theo tháng ({dvt})";
+
         var hiddenYears = YearSeries.Where(s => !s.IsVisible).Select(s => s.Nam).ToHashSet();
-        var years = NamOptions.Select(n => n.Nam).OrderBy(y => y).ToList();
-        if (!years.Contains(namHienTai)) years.Add(namHienTai);
-        years.Sort();
 
-        var list = new List<NamTieuHaoSeries>();
-        for (int i = 0; i < years.Count; i++)
+        YearSeries.Clear();
+        AnalysisMonthHeaders.Clear();
+        AnalysisMonthlyRows.Clear();
+        AnalysisBarYAxisTicks.Clear();
+        AnalysisYearAvgBars.Clear();
+        LevelInsights.Clear();
+        TrendInsights.Clear();
+        VolatilityInsights.Clear();
+
+        if (points.Count == 0)
         {
-            var y = years[i];
-            var d = y == namHienTai ? dataNamHienTai : await _databaseService.GetThongKeMuaVu12ThangAsync(nlId, y);
+            AnalysisTotalValueText = $"0.0 {dvt}";
+            AnalysisMonthlyAvgValueText = $"0.00 {dvt}";
+            AnalysisMaxValueText = $"0.0 {dvt}";
+            AnalysisMaxMonthText = "Chưa có dữ liệu";
+            AnalysisMinValueText = $"0.0 {dvt}";
+            AnalysisMinMonthText = "Chưa có dữ liệu";
 
-            var values = new decimal?[12];
-            foreach (var item in d.ThangItems)
-            {
-                if (item.Thang >= 1 && item.Thang <= 12 && item.SoLuongTieuHao > 0)
-                    values[item.Thang - 1] = item.SoLuongTieuHao;
-            }
+            for (int m = 1; m <= 12; m++)
+                AnalysisMonthHeaders.Add(new MonthlyTableHeaderCell { Month = m, IsPeakColumn = false });
+            for (int i = 5; i >= 0; i--)
+                AnalysisBarYAxisTicks.Add((i * 2).ToString());
 
-            list.Add(new NamTieuHaoSeries
+            LevelInsights.Add("• Chưa có dữ liệu tiêu hao trong khoảng thời gian được chọn.");
+            TrendInsights.Add("• Chưa đủ dữ liệu để phân tích xu hướng tiêu hao.");
+            VolatilityInsights.Add("• Chưa có dữ liệu biến động tiêu hao trong khoảng thời gian được chọn.");
+            return;
+        }
+
+        // ---------------------------------------------------------------------
+        // 1. 4 THẺ KPI TỔNG QUAN
+        // ---------------------------------------------------------------------
+        decimal totalAll = points.Sum(p => p.SoLuong);
+        decimal avgMonthlyAll = totalAll / points.Count;
+        var maxPt = points.OrderByDescending(p => p.SoLuong).ThenByDescending(p => p.Ky).First();
+        var minPt = points.OrderBy(p => p.SoLuong).ThenByDescending(p => p.Ky).First();
+        int peakMonthNum = maxPt.Ky.Month;
+
+        AnalysisTotalValueText = $"{FormatKpiQty(totalAll)} {dvt}";
+        AnalysisMonthlyAvgValueText = $"{avgMonthlyAll.ToString("N2", CultureInfo.InvariantCulture)} {dvt}";
+        AnalysisMaxValueText = $"{FormatKpiQty(maxPt.SoLuong)} {dvt}";
+        AnalysisMaxMonthText = $"Tháng {maxPt.Ky:MM/yyyy}";
+        AnalysisMinValueText = $"{FormatKpiQty(minPt.SoLuong)} {dvt}";
+        AnalysisMinMonthText = $"Tháng {minPt.Ky:MM/yyyy}";
+
+        // ---------------------------------------------------------------------
+        // 2. NHÓM DỮ LIỆU THEO NĂM CHO BIỂU ĐỒ ĐƯỜNG, BẢNG THÁNG & BIỂU ĐỒ CỘT TB NĂM
+        // ---------------------------------------------------------------------
+        var groupedByYear = points
+            .GroupBy(p => p.Ky.Year)
+            .OrderBy(g => g.Key)
+            .ToList();
+
+        // Tiêu đề 12 cột T01..T12 (highlight cột tháng cao nhất giống mẫu T07)
+        for (int m = 1; m <= 12; m++)
+        {
+            AnalysisMonthHeaders.Add(new MonthlyTableHeaderCell
             {
-                Nam = y,
-                DonViKho = string.IsNullOrEmpty(d.DonViKho) ? dataNamHienTai.DonViKho : d.DonViKho,
-                LineColor = SeriesColors[i % SeriesColors.Length],
-                Values = values,
-                IsVisible = !hiddenYears.Contains(y)
+                Month = m,
+                IsPeakColumn = m == peakMonthNum
             });
         }
 
-        YearSeries.Clear();
-        foreach (var s in list)
-            YearSeries.Add(s);
+        var yearAvgPairs = new List<(int Year, decimal Avg, int MonthCount, int ColorIdx)>();
+        var yearMonthDict = new Dictionary<int, Dictionary<int, decimal>>();
+
+        for (int i = 0; i < groupedByYear.Count; i++)
+        {
+            var g = groupedByYear[i];
+            int year = g.Key;
+            var lineColor = YearPalette[i % YearPalette.Length];
+            var badgeBrush = FreezeBrush(new SolidColorBrush(lineColor));
+
+            var values12 = new decimal?[12];
+            var mDict = new Dictionary<int, decimal>();
+            foreach (var pt in g)
+            {
+                values12[pt.Ky.Month - 1] = pt.SoLuong;
+                mDict[pt.Ky.Month] = pt.SoLuong;
+            }
+            yearMonthDict[year] = mDict;
+
+            // Chuỗi cho MultiLineChart
+            YearSeries.Add(new NamTieuHaoSeries
+            {
+                Nam = year,
+                DonViKho = dvt,
+                LineColor = lineColor,
+                Values = values12,
+                IsVisible = !hiddenYears.Contains(year)
+            });
+
+            // Dòng cho Bảng số liệu tiêu hao theo tháng
+            decimal yearTotal = g.Sum(x => x.SoLuong);
+            int yearMonthsCount = mDict.Count;
+            decimal yearAvg = yearMonthsCount > 0 ? yearTotal / yearMonthsCount : 0m;
+
+            var rowCells = new List<MonthlyTableValueCell>(12);
+            for (int m = 1; m <= 12; m++)
+            {
+                bool hasVal = mDict.TryGetValue(m, out var mVal);
+                rowCells.Add(new MonthlyTableValueCell
+                {
+                    Month = m,
+                    HasValue = hasVal,
+                    Text = hasVal ? FormatTableCellQty(mVal) : "-",
+                    IsPeakColumn = m == peakMonthNum
+                });
+            }
+
+            AnalysisMonthlyRows.Add(new YearMonthlyRowItem
+            {
+                Nam = year,
+                BadgeBrush = badgeBrush,
+                AccentBrush = badgeBrush,
+                MonthCells = rowCells,
+                TotalText = FormatTableCellQty(yearTotal),
+                AvgText = yearAvg.ToString("N2", CultureInfo.InvariantCulture)
+            });
+
+            yearAvgPairs.Add((year, yearAvg, yearMonthsCount, i));
+        }
+
+        // ---------------------------------------------------------------------
+        // 3. BIỂU ĐỒ CỘT TRUNG BÌNH TIÊU HAO THEO NĂM
+        // ---------------------------------------------------------------------
+        double maxAvgVal = yearAvgPairs.Count > 0 ? (double)yearAvgPairs.Max(x => x.Avg) : 0.0;
+        double barStep = NiceBarStep((maxAvgVal <= 0 ? 10.0 : maxAvgVal * 1.15) / 5.0);
+        double barYMax = barStep * 5.0;
+
+        for (int tickIdx = 5; tickIdx >= 0; tickIdx--)
+        {
+            double tv = tickIdx * barStep;
+            AnalysisBarYAxisTicks.Add(Math.Abs(tv - Math.Round(tv)) < 0.01
+                ? $"{Math.Round(tv):N0}"
+                : $"{tv:N1}");
+        }
+
+        const double barPlotMaxHeight = 140.0;
+        foreach (var (year, avgVal, mCount, cIdx) in yearAvgPairs)
+        {
+            var (topC, botC) = YearBarGradients[cIdx % YearBarGradients.Length];
+            var grad = new LinearGradientBrush(topC, botC, new Point(0, 0), new Point(0, 1));
+            grad.Freeze();
+
+            double pxHeight = barYMax > 0
+                ? Math.Max(8.0, Math.Min(barPlotMaxHeight, (double)avgVal / barYMax * barPlotMaxHeight))
+                : 8.0;
+
+            AnalysisYearAvgBars.Add(new YearAvgBarItem
+            {
+                Nam = year,
+                AvgValue = avgVal,
+                ValueLabel = $"{avgVal.ToString("N2", CultureInfo.InvariantCulture)} {dvt}",
+                BarHeight = pxHeight,
+                BarBrush = grad,
+                ToolTipText = $"Năm {year}: Trung bình {avgVal.ToString("N2", ViCulture)} {dvt}/tháng ({mCount} tháng có dữ liệu)"
+            });
+        }
+
+        // ---------------------------------------------------------------------
+        // 4. NHẬN XÉT DỮ LIỆU TỰ ĐỘNG (THEO ĐÚNG QUY TẮC TRONG NhanXet.docx)
+        // ---------------------------------------------------------------------
+        BuildAutoInsights(points, groupedByYear, yearMonthDict, maxPt, minPt, dvt);
+    }
+
+    private void BuildAutoInsights(
+        List<PhanTichTieuHaoPoint> points,
+        List<IGrouping<int, PhanTichTieuHaoPoint>> groupedByYear,
+        Dictionary<int, Dictionary<int, decimal>> yearMonthDict,
+        PhanTichTieuHaoPoint maxPt,
+        PhanTichTieuHaoPoint minPt,
+        string dvt)
+    {
+        // =====================================================================
+        // MỤC 1. MỨC TIÊU HAO (NhanXet.docx P1–P12)
+        // =====================================================================
+        foreach (var g in groupedByYear)
+        {
+            int year = g.Key;
+            decimal totalYear = g.Sum(x => x.SoLuong);
+            var months = g.Select(x => x.Ky.Month).Distinct().OrderBy(m => m).ToList();
+            int mCount = months.Count;
+
+            if (mCount == 12)
+            {
+                LevelInsights.Add($"• Tổng tiêu hao năm {year}: {FormatInsightQty(totalYear)} {dvt}.");
+            }
+            else if (mCount > 0 && months[0] == 1 && months[^1] == mCount)
+            {
+                LevelInsights.Add($"• Tổng tiêu hao {mCount} tháng đầu năm {year}: {FormatInsightQty(totalYear)} {dvt}.");
+            }
+            else if (mCount > 0)
+            {
+                string mSpan = mCount == 1 ? $"T{months[0]:D2}" : $"T{months[0]:D2}–T{months[^1]:D2}";
+                LevelInsights.Add($"• Tổng tiêu hao {mCount} tháng năm {year} ({mSpan}): {FormatInsightQty(totalYear)} {dvt}.");
+            }
+        }
+
+        // =====================================================================
+        // MỤC 2. XU HƯỚNG TIÊU HAO (NhanXet.docx P13–P26)
+        // So sánh cùng khoảng thời gian (các tháng giao nhau giữa các năm)
+        // =====================================================================
+        var years = groupedByYear.Select(g => g.Key).ToList();
+        if (years.Count >= 2)
+        {
+            var commonMonthsSet = new HashSet<int>(yearMonthDict[years[0]].Keys);
+            for (int i = 1; i < years.Count; i++)
+                commonMonthsSet.IntersectWith(yearMonthDict[years[i]].Keys);
+
+            var commonMonths = commonMonthsSet.OrderBy(m => m).ToList();
+
+            if (commonMonths.Count > 0)
+            {
+                string rangeLabel = BuildMonthRangeLabel(commonMonths);
+                var commonAvgs = new Dictionary<int, decimal>();
+
+                foreach (int y in years)
+                {
+                    decimal sumCommon = commonMonths.Sum(m => yearMonthDict[y][m]);
+                    decimal avgCommon = sumCommon / commonMonths.Count;
+                    commonAvgs[y] = avgCommon;
+                    TrendInsights.Add($"• Trung bình tháng {rangeLabel}/{y}: {avgCommon.ToString("N2", ViCulture)} {dvt}.");
+                }
+
+                int firstYear = years[0];
+                int lastYear = years[^1];
+                decimal avgFirst = commonAvgs[firstYear];
+                decimal avgLast = commonAvgs[lastYear];
+
+                if (avgFirst > 0m)
+                {
+                    decimal pct = Math.Round((avgLast - avgFirst) / avgFirst * 100m, 2);
+                    if (pct > 0m)
+                    {
+                        TrendInsights.Add($"• Mức tiêu hao trung bình tăng {pct.ToString("N2", ViCulture)}% giữa năm {firstYear} và năm {lastYear}.");
+                    }
+                    else if (pct < 0m)
+                    {
+                        TrendInsights.Add($"• Mức tiêu hao trung bình giảm {Math.Abs(pct).ToString("N2", ViCulture)}% giữa năm {firstYear} và năm {lastYear}.");
+                    }
+                    else
+                    {
+                        TrendInsights.Add($"• Mức tiêu hao trung bình không thay đổi giữa năm {firstYear} và năm {lastYear}.");
+                    }
+                }
+            }
+            else
+            {
+                // Các năm được chọn không có tháng trùng nhau (ví dụ T11-T12/2025 và T01-T02/2026)
+                var ownAvgs = new Dictionary<int, decimal>();
+                foreach (int y in years)
+                {
+                    var yMonths = yearMonthDict[y].Keys.OrderBy(m => m).ToList();
+                    decimal yAvg = yearMonthDict[y].Values.Average();
+                    ownAvgs[y] = yAvg;
+                    TrendInsights.Add($"• Trung bình tháng {BuildMonthRangeLabel(yMonths)}/{y}: {yAvg.ToString("N2", ViCulture)} {dvt}.");
+                }
+
+                int firstYear = years[0];
+                int lastYear = years[^1];
+                decimal avgFirst = ownAvgs[firstYear];
+                decimal avgLast = ownAvgs[lastYear];
+                if (avgFirst > 0m)
+                {
+                    decimal pct = Math.Round((avgLast - avgFirst) / avgFirst * 100m, 2);
+                    if (pct > 0m)
+                        TrendInsights.Add($"• Mức tiêu hao trung bình tăng {pct.ToString("N2", ViCulture)}% giữa năm {firstYear} và năm {lastYear}.");
+                    else if (pct < 0m)
+                        TrendInsights.Add($"• Mức tiêu hao trung bình giảm {Math.Abs(pct).ToString("N2", ViCulture)}% giữa năm {firstYear} và năm {lastYear}.");
+                    else
+                        TrendInsights.Add($"• Mức tiêu hao trung bình không thay đổi giữa năm {firstYear} và năm {lastYear}.");
+                }
+            }
+        }
+        else if (years.Count == 1)
+        {
+            int y = years[0];
+            var yMonths = yearMonthDict[y].Keys.OrderBy(m => m).ToList();
+            decimal yAvg = yearMonthDict[y].Values.Average();
+            TrendInsights.Add($"• Trung bình tháng {BuildMonthRangeLabel(yMonths)}/{y}: {yAvg.ToString("N2", ViCulture)} {dvt}.");
+            TrendInsights.Add("• Cần chọn khoảng thời gian từ 2 năm trở lên để so sánh tỷ lệ tăng/giảm cùng kỳ giữa các năm.");
+        }
+
+        // =====================================================================
+        // MỤC 3. BIẾN ĐỘNG TIÊU HAO (NhanXet.docx P27–P50)
+        // =====================================================================
+        decimal diffMaxMin = maxPt.SoLuong - minPt.SoLuong;
+        VolatilityInsights.Add($"• Tháng tiêu hao cao nhất: T{maxPt.Ky:MM/yyyy} – {FormatInsightQty(maxPt.SoLuong)} {dvt}.");
+        VolatilityInsights.Add($"• Tháng tiêu hao thấp nhất: T{minPt.Ky:MM/yyyy} – {FormatInsightQty(minPt.SoLuong)} {dvt}.");
+        VolatilityInsights.Add($"• Khoảng chênh lệch giữa hai tháng: {FormatInsightQty(diffMaxMin)} {dvt}.");
+
+        // Tìm chuỗi tăng/giảm liên tục qua ít nhất 3 lần so sánh giữa các tháng liên tiếp
+        var qualifyingRuns = new List<(DateTime StartKy, DateTime EndKy, int Direction)>();
+        if (points.Count >= 4)
+        {
+            int curDir = 0; // -1 giảm, +1 tăng
+            int runStartIdx = 0;
+
+            for (int i = 1; i < points.Count; i++)
+            {
+                int stepDir = points[i].SoLuong > points[i - 1].SoLuong ? 1
+                            : (points[i].SoLuong < points[i - 1].SoLuong ? -1 : 0);
+
+                if (stepDir != 0 && stepDir == curDir)
+                {
+                    // Tiếp tục chuỗi tăng/giảm hiện tại
+                }
+                else
+                {
+                    // Chốt chuỗi trước đó nếu đạt tối thiểu 3 lần so sánh (end - start >= 3)
+                    if (curDir != 0 && (i - 1 - runStartIdx) >= 3)
+                    {
+                        qualifyingRuns.Add((points[runStartIdx].Ky, points[i - 1].Ky, curDir));
+                    }
+
+                    curDir = stepDir;
+                    runStartIdx = i - 1;
+                }
+            }
+
+            // Kiểm tra chuỗi cuối cùng đến hết mảng
+            if (curDir != 0 && (points.Count - 1 - runStartIdx) >= 3)
+            {
+                qualifyingRuns.Add((points[runStartIdx].Ky, points[^1].Ky, curDir));
+            }
+        }
+
+        if (qualifyingRuns.Count > 0)
+        {
+            // Ưu tiên chuỗi xu hướng gần nhất theo thời gian (ví dụ T07/2026 -> T10/2026)
+            var latestRun = qualifyingRuns[^1];
+            string startStr = $"{latestRun.StartKy:MM/yyyy}";
+            string endStr = $"{latestRun.EndKy:MM/yyyy}";
+
+            if (latestRun.Direction < 0)
+            {
+                VolatilityInsights.Add($"• Từ tháng {startStr} đến tháng {endStr}, lượng tiêu hao có xu hướng giảm liên tục.");
+            }
+            else
+            {
+                VolatilityInsights.Add($"• Từ tháng {startStr} đến tháng {endStr}, lượng tiêu hao có xu hướng tăng liên tục.");
+            }
+        }
+        else
+        {
+            VolatilityInsights.Add("• Lượng tiêu hao biến động không ổn định trong khoảng thời gian được xét.");
+        }
+    }
+
+    private static string BuildMonthRangeLabel(List<int> sortedMonths)
+    {
+        if (sortedMonths.Count == 0) return string.Empty;
+        if (sortedMonths.Count == 1) return $"T{sortedMonths[0]:D2}";
+        bool contiguous = (sortedMonths[^1] - sortedMonths[0] + 1) == sortedMonths.Count;
+        return contiguous
+            ? $"T{sortedMonths[0]:D2}–T{sortedMonths[^1]:D2}"
+            : string.Join(", ", sortedMonths.Select(m => $"T{m:D2}"));
     }
 
     // =========================================================================
-    // TAB 2: DỰ BÁO TIÊU HAO VÀ ĐỀ XUẤT NHẬP KHO (IMAGE 3, 4, 5)
+    // TAB 2: DỰ BÁO TIÊU HAO VÀ ĐỀ XUẤT NHẬP KHO (3 MÔ HÌNH: WMA, SES, HOLT)
     // =========================================================================
 
     private async Task LoadForecastDetailAsync(bool persistCustom, bool useCustomRange)
@@ -688,7 +1133,7 @@ public class TieuHaoDuBaoViewModel : BaseViewModel
             _activePhuongPhapId = detail.ActivePhuongPhapID;
             _optimalPhuongPhapId = detail.OptimalPhuongPhapID;
 
-            if (!_isSyncingBacktestCombos && !useCustomRange)
+            if (!_isSyncingBacktestCombos)
             {
                 _isSyncingBacktestCombos = true;
                 try
@@ -729,6 +1174,15 @@ public class TieuHaoDuBaoViewModel : BaseViewModel
             return;
         }
 
+        int trainMonths = (SelectedTrainEndKy.KyDate.Year - SelectedTrainStartKy.KyDate.Year) * 12
+                          + (SelectedTrainEndKy.KyDate.Month - SelectedTrainStartKy.KyDate.Month) + 1;
+        if (trainMonths < 3)
+        {
+            MessageBox.Show("Tập huấn luyện cần tối thiểu 3 tháng để khởi tạo chính xác các mô hình WMA, SES và Holt.",
+                "Kiểm tra kỳ huấn luyện", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
         if (SelectedTestStartKy.KyDate > SelectedTestEndKy.KyDate)
         {
             MessageBox.Show("Kỳ bắt đầu kiểm thử phải nhỏ hơn hoặc bằng kỳ kết thúc kiểm thử.",
@@ -749,15 +1203,35 @@ public class TieuHaoDuBaoViewModel : BaseViewModel
     private async Task SelectMainModelAsync(int ppId)
     {
         if (_currentForecastDetail == null) return;
+        if (!_currentForecastDetail.Models.TryGetValue(ppId, out var chosenModel)) return;
+
         _activePhuongPhapId = ppId;
         _currentForecastDetail.ActivePhuongPhapID = ppId;
 
-        decimal? newNextVal = _currentForecastDetail.Models.TryGetValue(ppId, out var mSum) ? mSum.NextForecast : null;
+        foreach (var kv in _currentForecastDetail.Models)
+            kv.Value.LaMoHinhDuocChon = kv.Key == ppId;
+
         await _databaseService.SetActiveForecastModelAsync(
             _currentForecastDetail.NguyenLieuID,
-            _currentForecastDetail.NextForecastKy,
+            chosenModel.DanhGiaID,
             ppId,
-            newNextVal);
+            _currentForecastDetail.NextForecastKy,
+            chosenModel.NextForecast);
+
+        if (_currentForecastDetail.MonthRows.Count > 0 &&
+            _currentForecastDetail.TestEnd == _currentForecastDetail.LatestActualKy)
+        {
+            var lastRow = _currentForecastDetail.MonthRows[^1];
+            _currentForecastDetail.HasLastKyData = true;
+            _currentForecastDetail.LastKyMethodName = chosenModel.DisplayNameWithParams;
+            _currentForecastDetail.LastKyForecast = ppId switch
+            {
+                ForecastMethodHelper.WmaId => lastRow.Wma.Forecast,
+                ForecastMethodHelper.SesId => lastRow.Ses.Forecast,
+                ForecastMethodHelper.HoltId => lastRow.Holt.Forecast,
+                _ => _currentForecastDetail.LastKyForecast
+            };
+        }
 
         ApplyForecastDetailToBindings(_currentForecastDetail);
     }
@@ -768,9 +1242,11 @@ public class TieuHaoDuBaoViewModel : BaseViewModel
 
         // Card A: Kế hoạch dự báo tháng tiếp theo
         NextPlanHeaderTitle = $"KẾ HOẠCH DỰ BÁO THÁNG TIẾP THEO (THÁNG {d.NextForecastKy:MM/yyyy})";
-        ActiveModelNameText = ForecastMethodHelper.ToShortName(_activePhuongPhapId);
 
-        decimal nextF = d.Models.TryGetValue(_activePhuongPhapId, out var activeSum) ? activeSum.NextForecast : 0m;
+        ModelEvalSummary? activeSum = d.Models.TryGetValue(_activePhuongPhapId, out var aSum) ? aSum : null;
+        ActiveModelNameText = activeSum?.DisplayNameWithParams ?? ForecastMethodHelper.ToShortName(_activePhuongPhapId);
+
+        decimal nextF = activeSum?.NextForecast ?? 0m;
         decimal suggestImport = Math.Max(0m, Math.Round(nextF - d.TonKhoHienTai, 2));
 
         NextForecastQtyText = $"{nextF:N2} {dvt}";
@@ -802,32 +1278,43 @@ public class TieuHaoDuBaoViewModel : BaseViewModel
             LastConfidenceText = "Độ tin cậy: --";
         }
 
-        // Card C: Tiêu đề biểu đồ & bảng
-        ComparisonChartTitle = $"ĐỐI CHIẾU THỰC NGHIỆM GIỮA CÁC MÔ HÌNH VỚI THỰC TẾ ({d.TestStart:MM/yyyy} - {d.TestEnd:MM/yyyy})";
+        // Card C: Tiêu đề biểu đồ & bảng chi tiết 3 mô hình (WMA, SES, Holt)
+        ComparisonChartTitle = $"Đối chiếu thực nghiệm giữa các mô hình với thực tế ({d.TestStart:MM/yyyy} – {d.TestEnd:MM/yyyy})";
         ForecastUnitLabelText = $"Đơn vị tính: {dvt}";
 
         BacktestRows.Clear();
         foreach (var r in d.MonthRows)
             BacktestRows.Add(r);
 
-        if (d.Models.TryGetValue(3, out var mWma)) { WmaMaeText = mWma.MaeText; WmaRmseText = mWma.RmseText; WmaMapeText = mWma.MapeText; }
-        if (d.Models.TryGetValue(4, out var mSes)) { SesMaeText = mSes.MaeText; SesRmseText = mSes.RmseText; SesMapeText = mSes.MapeText; }
-        if (d.Models.TryGetValue(5, out var mHolt)) { HoltMaeText = mHolt.MaeText; HoltRmseText = mHolt.RmseText; HoltMapeText = mHolt.MapeText; }
-        if (d.Models.TryGetValue(1, out var mAdd)) { HwAddMaeText = mAdd.MaeText; HwAddRmseText = mAdd.RmseText; HwAddMapeText = mAdd.MapeText; }
-        if (d.Models.TryGetValue(2, out var mMul)) { HwMulMaeText = mMul.MaeText; HwMulRmseText = mMul.RmseText; HwMulMapeText = mMul.MapeText; }
+        if (d.Models.TryGetValue(ForecastMethodHelper.WmaId, out var mWma))
+        {
+            WmaMaeText = mWma.MaeText;
+            WmaRmseText = mWma.RmseText;
+            WmaMapeText = mWma.MapeText;
+        }
+        if (d.Models.TryGetValue(ForecastMethodHelper.SesId, out var mSes))
+        {
+            SesMaeText = mSes.MaeText;
+            SesRmseText = mSes.RmseText;
+            SesMapeText = mSes.MapeText;
+            SesParamHeaderText = mSes.DisplayNameWithParams;
+        }
+        if (d.Models.TryGetValue(ForecastMethodHelper.HoltId, out var mHolt))
+        {
+            HoltMaeText = mHolt.MaeText;
+            HoltRmseText = mHolt.RmseText;
+            HoltMapeText = mHolt.MapeText;
+            HoltParamHeaderText = mHolt.DisplayNameWithParams;
+        }
 
         OnPropertyChanged(nameof(IsWmaActive));
         OnPropertyChanged(nameof(IsSesActive));
         OnPropertyChanged(nameof(IsHoltActive));
-        OnPropertyChanged(nameof(IsHwAddActive));
-        OnPropertyChanged(nameof(IsHwMulActive));
         OnPropertyChanged(nameof(IsWmaLowestMape));
         OnPropertyChanged(nameof(IsSesLowestMape));
         OnPropertyChanged(nameof(IsHoltLowestMape));
-        OnPropertyChanged(nameof(IsHwAddLowestMape));
-        OnPropertyChanged(nameof(IsHwMulLowestMape));
 
-        // Dựng 6 chuỗi đường cho biểu đồ đối chiếu (Thực tế + Mô hình đang chọn xếp trước, sau đó các mô hình còn lại)
+        // Dựng 4 chuỗi đường cho biểu đồ đối chiếu (Tiêu hao thực tế + WMA + SES (α) + Holt (α, β))
         var hiddenIds = ForecastChartSeriesList.Where(s => !s.IsVisible).Select(s => s.PhuongPhapID).ToHashSet();
         var labels = d.TestMonthLabels.ToArray();
 
@@ -837,8 +1324,8 @@ public class TieuHaoDuBaoViewModel : BaseViewModel
             {
                 PhuongPhapID = 0,
                 IsActual = true,
-                Name = "Số lượng tiêu hao thực tế",
-                LineColor = Color.FromRgb(0xDC, 0x26, 0x26), // Đỏ đậm
+                Name = "Tiêu hao thực tế",
+                LineColor = Color.FromRgb(0xDC, 0x26, 0x26),
                 Values = d.TestActualValues,
                 MonthLabels = labels,
                 DonViKho = dvt,
@@ -846,36 +1333,26 @@ public class TieuHaoDuBaoViewModel : BaseViewModel
             }
         };
 
-        // Đưa mô hình đang được chọn (hoặc tối ưu) đứng ngay sau Thực tế trên thanh Legend
-        int[] orderCandidates = { 2, 1, 5, 3, 4 };
-        var orderedModels = orderCandidates
-            .OrderByDescending(id => id == _activePhuongPhapId)
-            .ToList();
-
-        foreach (int id in orderedModels)
+        int[] modelOrder = { ForecastMethodHelper.WmaId, ForecastMethodHelper.SesId, ForecastMethodHelper.HoltId };
+        foreach (int id in modelOrder)
         {
             if (!d.Models.TryGetValue(id, out var ms)) continue;
             bool isChosen = id == _activePhuongPhapId;
-            bool isOpt = id == _optimalPhuongPhapId;
-            string suffix = isOpt ? " (Tối ưu)" : (isChosen ? " (Đang chọn)" : "");
 
-            Color color = isChosen
-                ? Color.FromRgb(0x7C, 0x3A, 0xED) // Tím đậm nổi bật cho mô hình đang áp dụng
-                : id switch
-                {
-                    1 => Color.FromRgb(0x02, 0x84, 0xC7), // Xanh dương (HW Additive)
-                    2 => Color.FromRgb(0x25, 0x63, 0xEB), // Xanh lam đậm (HW Multiplicative khi không chọn)
-                    5 => Color.FromRgb(0xD9, 0x77, 0x06), // Cam (Holt)
-                    3 => Color.FromRgb(0x0D, 0x94, 0x88), // Xanh ngọc (WMA)
-                    _ => Color.FromRgb(0x94, 0xA3, 0xB8)  // Xám xanh (SES)
-                };
+            Color color = id switch
+            {
+                ForecastMethodHelper.WmaId => Color.FromRgb(0x16, 0xA3, 0x4A),
+                ForecastMethodHelper.SesId => Color.FromRgb(0x7C, 0x3A, 0xED),
+                ForecastMethodHelper.HoltId => Color.FromRgb(0xEA, 0x58, 0x0C),
+                _ => Color.FromRgb(0x47, 0x55, 0x69)
+            };
 
             newSeries.Add(new ForecastChartSeries
             {
                 PhuongPhapID = id,
                 IsActual = false,
                 IsSelectedModel = isChosen,
-                Name = ms.ChartBaseName + suffix,
+                Name = ms.DisplayNameWithParams,
                 LineColor = color,
                 Values = ms.TestPredictions,
                 MonthLabels = labels,

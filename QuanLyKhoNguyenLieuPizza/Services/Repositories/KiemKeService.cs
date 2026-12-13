@@ -201,7 +201,7 @@ public class KiemKeService : DatabaseContext
             using var conn = GetConnection();
             await conn.OpenAsync();
 
-            var sql = @"SELECT TOP 1 MaPhieuKiem FROM PhieuKiemKe
+            var sql = @"SELECT TOP 1 MaPhieuKiem FROM PhieuKiemKe WITH (UPDLOCK, HOLDLOCK)
                          WHERE MaPhieuKiem LIKE 'PK%'
                          ORDER BY KiemKeID DESC";
 
@@ -260,7 +260,7 @@ public class KiemKeService : DatabaseContext
 
                 var sql = @"UPDATE PhieuKiemKe
                            SET LyDoKiemKe = @LyDoKiemKe, LoaiKiemKe = @LoaiKiemKe, TrangThai = @TrangThai
-                           WHERE KiemKeID = @KiemKeID";
+                           WHERE KiemKeID = @KiemKeID AND TrangThai = N'Bản Nháp'";
 
                 using var cmd = new SqlCommand(sql, conn, transaction);
                 cmd.Parameters.AddWithValue("@KiemKeID", kiemKeId);
@@ -268,7 +268,11 @@ public class KiemKeService : DatabaseContext
                 cmd.Parameters.AddWithValue("@LoaiKiemKe", phieuKiemKe.LoaiKiemKe ?? (object)DBNull.Value);
                 cmd.Parameters.AddWithValue("@TrangThai", phieuKiemKe.TrangThai);
 
-                await cmd.ExecuteNonQueryAsync();
+                var updatedRows = await cmd.ExecuteNonQueryAsync();
+                if (updatedRows == 0)
+                {
+                    throw new InvalidOperationException("Chỉ được phép chỉnh sửa phiếu kiểm kê đang ở trạng thái Bản Nháp.");
+                }
 
                 // Xóa chi tiết cũ
                 var deleteSql = "DELETE FROM CT_PhieuKiemKe WHERE KiemKeID = @KiemKeID";
@@ -409,7 +413,7 @@ public class KiemKeService : DatabaseContext
             // 4. Tạo phiếu nhập cho chênh lệch tăng
             if (tang.Count > 0)
             {
-                var maPNSql = @"SELECT TOP 1 MaPhieuNhap FROM PhieuNhap WHERE MaPhieuNhap LIKE 'PN%' ORDER BY PhieuNhapID DESC";
+                var maPNSql = @"SELECT TOP 1 MaPhieuNhap FROM PhieuNhap WITH (UPDLOCK, HOLDLOCK) WHERE MaPhieuNhap LIKE 'PN%' ORDER BY PhieuNhapID DESC";
                 using var maPNCmd = new SqlCommand(maPNSql, conn, transaction);
                 var lastPN = await maPNCmd.ExecuteScalarAsync();
                 string maPN = "PN000001";
@@ -450,7 +454,7 @@ public class KiemKeService : DatabaseContext
             // 5. Tạo phiếu xuất cho chênh lệch giảm
             if (giam.Count > 0)
             {
-                var maPXSql = @"SELECT TOP 1 MaPhieuXuat FROM PhieuXuat WHERE MaPhieuXuat LIKE 'PX%' ORDER BY PhieuXuatID DESC";
+                var maPXSql = @"SELECT TOP 1 MaPhieuXuat FROM PhieuXuat WITH (UPDLOCK, HOLDLOCK) WHERE MaPhieuXuat LIKE 'PX%' ORDER BY PhieuXuatID DESC";
                 using var maPXCmd = new SqlCommand(maPXSql, conn, transaction);
                 var lastPX = await maPXCmd.ExecuteScalarAsync();
                 string maPX = "PX000001";
@@ -623,6 +627,19 @@ public class KiemKeService : DatabaseContext
 
         try
         {
+            // Kiểm tra trạng thái Bản Nháp TRƯỚC khi xóa CT_PhieuKiemKe để không bao giờ xóa chi tiết phiếu đã duyệt
+            var checkSql = "SELECT TrangThai FROM PhieuKiemKe WITH (UPDLOCK, ROWLOCK) WHERE KiemKeID = @KiemKeID";
+            using (var checkCmd = new SqlCommand(checkSql, conn, transaction))
+            {
+                checkCmd.Parameters.AddWithValue("@KiemKeID", kiemKeId);
+                var status = await checkCmd.ExecuteScalarAsync() as string;
+                if (!string.Equals(status, "Bản Nháp", StringComparison.Ordinal))
+                {
+                    transaction.Rollback();
+                    return false;
+                }
+            }
+
             var deleteCtSql = "DELETE FROM CT_PhieuKiemKe WHERE KiemKeID = @KiemKeID";
             using var deleteCtCmd = new SqlCommand(deleteCtSql, conn, transaction);
             deleteCtCmd.Parameters.AddWithValue("@KiemKeID", kiemKeId);
@@ -632,6 +649,11 @@ public class KiemKeService : DatabaseContext
             using var deleteCmd = new SqlCommand(deleteSql, conn, transaction);
             deleteCmd.Parameters.AddWithValue("@KiemKeID", kiemKeId);
             var rows = await deleteCmd.ExecuteNonQueryAsync();
+            if (rows == 0)
+            {
+                transaction.Rollback();
+                return false;
+            }
 
             transaction.Commit();
             return rows > 0;
@@ -759,7 +781,7 @@ public class KiemKeService : DatabaseContext
         if (count > 0)
         {
             var updateSql = @"UPDATE TonKho
-                             SET SoLuongTon = SoLuongTon + @ChenhLech, NgayCapNhat = GETDATE()
+                             SET SoLuongTon = CASE WHEN SoLuongTon + @ChenhLech < 0 THEN 0 ELSE SoLuongTon + @ChenhLech END, NgayCapNhat = GETDATE()
                              WHERE NguyenLieuID = @NguyenLieuID";
             using var updateCmd = new SqlCommand(updateSql, conn, transaction);
             updateCmd.Parameters.AddWithValue("@ChenhLech", chenhLech);

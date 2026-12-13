@@ -301,9 +301,9 @@
             <Setter Property="Foreground" Value="#334155"/>
             <Setter Property="BorderBrush" Value="#CBD5E1"/>
             <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="MinWidth" Value="114"/>
-            <Setter Property="Padding" Value="12,5"/>
-            <Setter Property="FontSize" Value="11.5"/>
+            <Setter Property="MinWidth" Value="128"/>
+            <Setter Property="Padding" Value="14,6"/>
+            <Setter Property="FontSize" Value="12"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Template">
@@ -662,8 +662,8 @@
                                                                         BorderBrush="#E9D5FF"
                                                                         BorderThickness="1"
                                                                         CornerRadius="5"
-                                                                        MinWidth="122"
-                                                                        Padding="8,2"
+                                                                        MinWidth="72"
+                                                                        Padding="10,2"
                                                                         HorizontalAlignment="Right"
                                                                         Margin="0,0,0,4">
                                                                     <TextBlock Text="{Binding DuBaoTenPhuongPhapBadge}"
@@ -717,458 +717,383 @@
         </Grid>
 
         <!-- =========================================================================== -->
-        <!-- SCREEN 2: BIỂU ĐỒ PHÂN TÍCH & DỰ BÁO CHI TIẾT NGUYÊN LIỆU (IMAGE 2..5)      -->
+        <!-- SCREEN 2: PHÂN TÍCH NHU CẦU & DỰ BÁO CHI TIẾT NGUYÊN LIỆU                   -->
         <!-- =========================================================================== -->
         <ScrollViewer VerticalScrollBarVisibility="Auto"
                       HorizontalScrollBarVisibility="Disabled"
                       Visibility="{Binding IsAnalysisMode, Converter={StaticResource BoolToVisibilityConverter}}">
-            <StackPanel Margin="18,14,18,22">
+            <StackPanel Margin="20,14,20,22">
 
-                <!-- 1. Back Button: Quay Lại Bảng Tổng Quan -->
-                <Button Command="{Binding BackToOverviewCommand}"
-                        HorizontalAlignment="Left"
-                        Cursor="Hand"
-                        Margin="0,0,0,10">
-                    <Button.Template>
-                        <ControlTemplate TargetType="Button">
-                            <Border x:Name="bdr"
-                                    Background="White"
-                                    BorderBrush="#CBD5E1"
-                                    BorderThickness="1"
-                                    CornerRadius="7"
-                                    Padding="13,6">
-                                <TextBlock Text="← Quay Lại Bảng Tổng Quan"
-                                           FontSize="12.5"
-                                           FontWeight="SemiBold"
-                                           Foreground="#1E293B"/>
-                            </Border>
-                            <ControlTemplate.Triggers>
-                                <Trigger Property="IsMouseOver" Value="True">
-                                    <Setter TargetName="bdr" Property="Background" Value="#F8FAFC"/>
-                                    <Setter TargetName="bdr" Property="BorderBrush" Value="#94A3B8"/>
-                                </Trigger>
-                            </ControlTemplate.Triggers>
-                        </ControlTemplate>
-                    </Button.Template>
-                </Button>
+                <!-- 1. Tiêu đề chính + Nút quay lại bảng tổng quan -->
+                <Grid Margin="0,0,0,12">
+                    <TextBlock Text="Phân tích nhu cầu nguyên liệu"
+                               FontSize="22"
+                               FontWeight="Bold"
+                               Foreground="#0F172A"
+                               VerticalAlignment="Center"/>
 
-                <!-- 2. Ingredient Selector & Refresh Card -->
-                <Border Background="White"
-                        BorderBrush="#E2E8F0"
-                        BorderThickness="1"
-                        CornerRadius="12"
-                        Padding="20,14"
-                        Margin="0,0,0,12">
-                    <Border.Effect>
-                        <DropShadowEffect BlurRadius="10" ShadowDepth="2" Direction="270" Color="#000000" Opacity="0.03"/>
-                    </Border.Effect>
+                    <Button Command="{Binding BackToOverviewCommand}"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Center"
+                            Cursor="Hand">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <Border x:Name="bdr"
+                                        Background="White"
+                                        BorderBrush="#CBD5E1"
+                                        BorderThickness="1"
+                                        CornerRadius="7"
+                                        Padding="13,6">
+                                    <TextBlock Text="← Quay lại bảng tổng quan"
+                                               FontSize="12.5"
+                                               FontWeight="SemiBold"
+                                               Foreground="#1E293B"/>
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="bdr" Property="Background" Value="#F8FAFC"/>
+                                        <Setter TargetName="bdr" Property="BorderBrush" Value="#94A3B8"/>
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Button.Template>
+                    </Button>
+                </Grid>
 
-                    <Grid>
-                        <StackPanel HorizontalAlignment="Left" VerticalAlignment="Center">
-                            <TextBlock Text="NGUYÊN LIỆU PHÂN TÍCH:"
-                                       FontSize="10.5"
-                                       FontWeight="Bold"
-                                       Foreground="#64748B"
-                                       Margin="0,0,0,5"/>
+                <!-- 2. Thanh lọc Nguyên liệu / Khoảng thời gian + 2 Nút chuyển Tab (1 hàng đồng nhất) -->
+                <Grid Margin="0,0,0,14">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <WrapPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                        <!-- Nguyên liệu -->
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,2,14,2">
+                            <TextBlock Text="Nguyên liệu:"
+                                       FontSize="12.5"
+                                       FontWeight="SemiBold"
+                                       Foreground="#1E293B"
+                                       VerticalAlignment="Center"
+                                       Margin="0,0,8,0"/>
                             <ComboBox ItemsSource="{Binding AnalysisNguyenLieuOptions}"
                                       SelectedItem="{Binding SelectedAnalysisNguyenLieu}"
                                       DisplayMemberPath="DisplayText"
                                       Style="{StaticResource BoxedComboBoxStyle}"
-                                      MinWidth="295"/>
+                                      MinWidth="220"/>
                         </StackPanel>
 
-                        <Button HorizontalAlignment="Right"
-                                VerticalAlignment="Center"
-                                Command="{Binding RefreshAnalysisCommand}"
-                                Style="{StaticResource PrimaryBlueButtonStyle}"
-                                Content="Làm mới dữ liệu"/>
-                    </Grid>
-                </Border>
+                        <!-- Từ tháng/năm (chỉ hiển thị ở Tab 1: Phân tích tiêu hao) -->
+                        <StackPanel Orientation="Horizontal"
+                                    VerticalAlignment="Center"
+                                    Margin="0,2,14,2"
+                                    Visibility="{Binding IsConsumptionTab, Converter={StaticResource BoolToVisibilityConverter}}">
+                            <TextBlock Text="Từ tháng/năm:"
+                                       FontSize="12.5"
+                                       FontWeight="SemiBold"
+                                       Foreground="#1E293B"
+                                       VerticalAlignment="Center"
+                                       Margin="0,0,8,0"/>
+                            <ComboBox ItemsSource="{Binding BacktestKyOptions}"
+                                      SelectedItem="{Binding SelectedAnalysisFromKy}"
+                                      DisplayMemberPath="DisplayMMYYYY"
+                                      Style="{StaticResource BoxedComboBoxStyle}"
+                                      MinWidth="96"/>
+                        </StackPanel>
 
-                <!-- 3. Segmented Sub-Tab Switcher ("Phân tích tiêu hao" | "Dự báo tiêu hao và đề xuất nhập kho") -->
-                <Border Background="#E2E8F0"
-                        CornerRadius="8"
-                        Padding="4"
-                        HorizontalAlignment="Left"
-                        Margin="0,0,0,12">
-                    <StackPanel Orientation="Horizontal">
-                        <!-- Tab 1 Button -->
-                        <Button Command="{Binding SwitchToConsumptionTabCommand}" Cursor="Hand">
+                        <!-- Đến tháng/năm (chỉ hiển thị ở Tab 1: Phân tích tiêu hao) -->
+                        <StackPanel Orientation="Horizontal"
+                                    VerticalAlignment="Center"
+                                    Margin="0,2,8,2"
+                                    Visibility="{Binding IsConsumptionTab, Converter={StaticResource BoolToVisibilityConverter}}">
+                            <TextBlock Text="Đến tháng/năm:"
+                                       FontSize="12.5"
+                                       FontWeight="SemiBold"
+                                       Foreground="#1E293B"
+                                       VerticalAlignment="Center"
+                                       Margin="0,0,8,0"/>
+                            <ComboBox ItemsSource="{Binding BacktestKyOptions}"
+                                      SelectedItem="{Binding SelectedAnalysisToKy}"
+                                      DisplayMemberPath="DisplayMMYYYY"
+                                      Style="{StaticResource BoxedComboBoxStyle}"
+                                      MinWidth="96"/>
+                        </StackPanel>
+                    </WrapPanel>
+
+                    <!-- 2 Nút chuyển Tab bên phải -->
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,0,0">
+                        <!-- Tab 1: Phân tích tiêu hao -->
+                        <Button Style="{x:Null}" Command="{Binding SwitchToConsumptionTabCommand}" Cursor="Hand">
                             <Button.Template>
                                 <ControlTemplate TargetType="Button">
                                     <Border x:Name="TabBdr"
-                                            Background="Transparent"
-                                            CornerRadius="6"
-                                            Padding="16,7">
+                                            Background="White"
+                                            BorderBrush="#CBD5E1"
+                                            BorderThickness="1"
+                                            CornerRadius="7"
+                                            Padding="18,8">
                                         <TextBlock x:Name="TabTxt"
                                                    Text="Phân tích tiêu hao"
                                                    FontSize="12.5"
                                                    FontWeight="Bold"
-                                                   Foreground="#334155"/>
+                                                   Foreground="#1E293B"/>
                                     </Border>
                                     <ControlTemplate.Triggers>
                                         <DataTrigger Binding="{Binding IsConsumptionTab}" Value="True">
-                                            <Setter TargetName="TabBdr" Property="Background" Value="White"/>
-                                            <Setter TargetName="TabTxt" Property="Foreground" Value="#0284C7"/>
+                                            <Setter TargetName="TabBdr" Property="Background" Value="#0284C7"/>
+                                            <Setter TargetName="TabBdr" Property="BorderBrush" Value="#0284C7"/>
+                                            <Setter TargetName="TabTxt" Property="Foreground" Value="White"/>
                                         </DataTrigger>
+                                        <MultiDataTrigger>
+                                            <MultiDataTrigger.Conditions>
+                                                <Condition Binding="{Binding IsConsumptionTab}" Value="False"/>
+                                                <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource TemplatedParent}}" Value="True"/>
+                                            </MultiDataTrigger.Conditions>
+                                            <Setter TargetName="TabBdr" Property="Background" Value="#F8FAFC"/>
+                                        </MultiDataTrigger>
                                     </ControlTemplate.Triggers>
                                 </ControlTemplate>
                             </Button.Template>
                         </Button>
 
-                        <!-- Tab 2 Button -->
-                        <Button Command="{Binding SwitchToForecastTabCommand}" Cursor="Hand" Margin="4,0,0,0">
+                        <!-- Tab 2: Dự báo tiêu hao và đề xuất nhập kho -->
+                        <Button Style="{x:Null}" Command="{Binding SwitchToForecastTabCommand}" Cursor="Hand" Margin="8,0,0,0">
                             <Button.Template>
                                 <ControlTemplate TargetType="Button">
                                     <Border x:Name="TabBdr"
-                                            Background="Transparent"
-                                            CornerRadius="6"
-                                            Padding="16,7">
+                                            Background="White"
+                                            BorderBrush="#CBD5E1"
+                                            BorderThickness="1"
+                                            CornerRadius="7"
+                                            Padding="18,8">
                                         <TextBlock x:Name="TabTxt"
                                                    Text="Dự báo tiêu hao và đề xuất nhập kho"
                                                    FontSize="12.5"
                                                    FontWeight="Bold"
-                                                   Foreground="#334155"/>
+                                                   Foreground="#1E293B"/>
                                     </Border>
                                     <ControlTemplate.Triggers>
                                         <DataTrigger Binding="{Binding IsForecastTab}" Value="True">
-                                            <Setter TargetName="TabBdr" Property="Background" Value="White"/>
-                                            <Setter TargetName="TabTxt" Property="Foreground" Value="#0284C7"/>
+                                            <Setter TargetName="TabBdr" Property="Background" Value="#0284C7"/>
+                                            <Setter TargetName="TabBdr" Property="BorderBrush" Value="#0284C7"/>
+                                            <Setter TargetName="TabTxt" Property="Foreground" Value="White"/>
                                         </DataTrigger>
+                                        <MultiDataTrigger>
+                                            <MultiDataTrigger.Conditions>
+                                                <Condition Binding="{Binding IsForecastTab}" Value="False"/>
+                                                <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource TemplatedParent}}" Value="True"/>
+                                            </MultiDataTrigger.Conditions>
+                                            <Setter TargetName="TabBdr" Property="Background" Value="#F8FAFC"/>
+                                        </MultiDataTrigger>
                                     </ControlTemplate.Triggers>
                                 </ControlTemplate>
                             </Button.Template>
                         </Button>
                     </StackPanel>
-                </Border>
+                </Grid>
 
                 <!-- =================================================================== -->
-                <!-- TAB 1 CONTENT: PHÂN TÍCH TIÊU HAO (IMAGE 2)                         -->
+                <!-- TAB 1 CONTENT: PHÂN TÍCH TIÊU HAO (DỮ LIỆU ĐỘNG TỪ SQL + NHẬN XÉT)  -->
                 <!-- =================================================================== -->
                 <StackPanel Visibility="{Binding IsConsumptionTab, Converter={StaticResource BoolToVisibilityConverter}}">
 
-                    <!-- Card 1: Lượng Tiêu Hao 12 Tháng + 2x2 KPI Cards -->
-                    <Border Background="White"
-                            BorderBrush="#E2E8F0"
-                            BorderThickness="1"
-                            CornerRadius="12"
-                            Padding="22,16"
-                            Margin="0,0,0,14">
-                        <Border.Effect>
-                            <DropShadowEffect BlurRadius="10" ShadowDepth="2" Direction="270" Color="#000000" Opacity="0.03"/>
-                        </Border.Effect>
+                    <!-- 1. Hàng 4 Thẻ KPI Tổng Quan -->
+                    <Grid Margin="0,0,0,14">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="12"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="12"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="12"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
 
-                        <StackPanel>
-                            <!-- Card Header + NĂM PHÂN TÍCH -->
-                            <Grid Margin="0,0,0,14">
-                                <TextBlock Text="{Binding BarChartHeaderTitle}"
-                                           FontSize="15"
-                                           FontWeight="Bold"
-                                           Foreground="#0F172A"
-                                           VerticalAlignment="Center"/>
+                        <!-- KPI 1: Tổng tiêu hao -->
+                        <Border Grid.Column="0" Background="White" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="11" Padding="18,14">
+                            <Border.Effect>
+                                <DropShadowEffect BlurRadius="10" ShadowDepth="2" Direction="270" Color="#000000" Opacity="0.03"/>
+                            </Border.Effect>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="{Binding AnalysisTotalTitleText}" FontSize="12" FontWeight="SemiBold" Foreground="#334155" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock Text="{Binding AnalysisTotalValueText}" FontSize="23" FontWeight="Bold" Foreground="#0284C7" Margin="0,6,0,0"/>
+                            </StackPanel>
+                        </Border>
 
-                                <Border HorizontalAlignment="Right"
-                                        Background="#F8FAFC"
-                                        BorderBrush="#E2E8F0"
-                                        BorderThickness="1"
-                                        CornerRadius="8"
-                                        Padding="12,5">
-                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                        <TextBlock Text="NĂM PHÂN TÍCH:"
-                                                   FontSize="11"
+                        <!-- KPI 2: Trung bình tháng -->
+                        <Border Grid.Column="2" Background="White" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="11" Padding="18,14">
+                            <Border.Effect>
+                                <DropShadowEffect BlurRadius="10" ShadowDepth="2" Direction="270" Color="#000000" Opacity="0.03"/>
+                            </Border.Effect>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Trung bình tháng" FontSize="12" FontWeight="SemiBold" Foreground="#334155"/>
+                                <TextBlock Text="{Binding AnalysisMonthlyAvgValueText}" FontSize="23" FontWeight="Bold" Foreground="#0284C7" Margin="0,6,0,0"/>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- KPI 3: Tháng cao nhất -->
+                        <Border Grid.Column="4" Background="White" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="11" Padding="18,14">
+                            <Border.Effect>
+                                <DropShadowEffect BlurRadius="10" ShadowDepth="2" Direction="270" Color="#000000" Opacity="0.03"/>
+                            </Border.Effect>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Tháng cao nhất" FontSize="12" FontWeight="SemiBold" Foreground="#334155"/>
+                                <TextBlock Text="{Binding AnalysisMaxValueText}" FontSize="23" FontWeight="Bold" Foreground="#9333EA" Margin="0,4,0,2"/>
+                                <TextBlock Text="{Binding AnalysisMaxMonthText}" FontSize="12" FontWeight="SemiBold" Foreground="#475569"/>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- KPI 4: Tháng thấp nhất -->
+                        <Border Grid.Column="6" Background="White" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="11" Padding="18,14">
+                            <Border.Effect>
+                                <DropShadowEffect BlurRadius="10" ShadowDepth="2" Direction="270" Color="#000000" Opacity="0.03"/>
+                            </Border.Effect>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Tháng thấp nhất" FontSize="12" FontWeight="SemiBold" Foreground="#334155"/>
+                                <TextBlock Text="{Binding AnalysisMinValueText}" FontSize="23" FontWeight="Bold" Foreground="#EA580C" Margin="0,4,0,2"/>
+                                <TextBlock Text="{Binding AnalysisMinMonthText}" FontSize="12" FontWeight="SemiBold" Foreground="#475569"/>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+
+                    <!-- 2. Bố cục chính 2 cột: Trái (Biểu đồ đường + Bảng tháng + Cột TB năm) | Phải (Nhận xét dữ liệu) -->
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="2.05*"/>
+                            <ColumnDefinition Width="14"/>
+                            <ColumnDefinition Width="1.0*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <!-- CỘT TRÁI -->
+                        <Grid Grid.Column="0">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="14"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+
+                            <!-- Card Trên-Trái: Biểu đồ đường So sánh chuỗi tiêu hao giữa các năm -->
+                            <Border Grid.Row="0"
+                                    Background="White"
+                                    BorderBrush="#E2E8F0"
+                                    BorderThickness="1"
+                                    CornerRadius="12"
+                                    Padding="20,16">
+                                <Border.Effect>
+                                    <DropShadowEffect BlurRadius="10" ShadowDepth="2" Direction="270" Color="#000000" Opacity="0.03"/>
+                                </Border.Effect>
+
+                                <StackPanel>
+                                    <!-- Header + Chú giải các năm (có thể nhấn để ẩn/hiện đường năm) -->
+                                    <Grid Margin="0,0,0,10">
+                                        <TextBlock Text="So sánh chuỗi tiêu hao giữa các năm"
+                                                   FontSize="15"
                                                    FontWeight="Bold"
-                                                   Foreground="#64748B"
-                                                   VerticalAlignment="Center"
-                                                   Margin="0,0,8,0"/>
-                                        <ComboBox ItemsSource="{Binding NamOptions}"
-                                                  SelectedItem="{Binding SelectedNamOption}"
-                                                  DisplayMemberPath="DisplayText"
-                                                  Style="{StaticResource BoxedComboBoxStyle}"
-                                                  MinWidth="105"/>
-                                    </StackPanel>
-                                </Border>
-                            </Grid>
+                                                   Foreground="#0F172A"
+                                                   VerticalAlignment="Center"/>
 
-                            <!-- Left: 12-Month Bar Chart | Right: 2x2 KPI Summary Cards -->
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="1.55*"/>
-                                    <ColumnDefinition Width="22"/>
-                                    <ColumnDefinition Width="1.05*"/>
-                                </Grid.ColumnDefinitions>
-
-                                <!-- Left Column: 12-Month Bar Chart -->
-                                <Grid Grid.Column="0">
-                                    <Grid.RowDefinitions>
-                                        <RowDefinition Height="Auto"/>
-                                        <RowDefinition Height="Auto"/>
-                                    </Grid.RowDefinitions>
-
-                                    <Grid Grid.Row="0">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="58"/>
-                                            <ColumnDefinition Width="*"/>
-                                        </Grid.ColumnDefinitions>
-
-                                        <!-- 9 Y-Axis Ticks (8 intervals * 26px = 208px) -->
-                                        <ItemsControl Grid.Column="0"
-                                                      Grid.ColumnSpan="2"
-                                                      ItemsSource="{Binding YAxisTicks}">
-                                            <ItemsControl.ItemTemplate>
-                                                <DataTemplate>
-                                                    <Grid Height="26">
-                                                        <Grid.ColumnDefinitions>
-                                                            <ColumnDefinition Width="58"/>
-                                                            <ColumnDefinition Width="*"/>
-                                                        </Grid.ColumnDefinitions>
-                                                        <TextBlock Grid.Column="0"
-                                                                   Text="{Binding Label}"
-                                                                   FontSize="10.5"
-                                                                   Foreground="#64748B"
-                                                                   HorizontalAlignment="Right"
-                                                                   VerticalAlignment="Center"
-                                                                   Margin="0,0,8,0"/>
-                                                        <Border Grid.Column="1"
-                                                                Height="1"
-                                                                Background="#E2E8F0"
-                                                                VerticalAlignment="Center"/>
-                                                    </Grid>
-                                                </DataTemplate>
-                                            </ItemsControl.ItemTemplate>
-                                        </ItemsControl>
-
-                                        <!-- Plot Canvas (exact 208px height) -->
-                                        <Grid Grid.Column="1"
-                                              Height="208"
-                                              VerticalAlignment="Center">
-                                            <Border Width="1" HorizontalAlignment="Left" VerticalAlignment="Stretch" Background="#CBD5E1"/>
-
-                                            <!-- Dashed Average Line -->
-                                            <Line X1="0" Y1="0" X2="1" Y2="0"
-                                                  Stretch="Fill"
-                                                  Stroke="#0284C7"
-                                                  StrokeThickness="1.4"
-                                                  StrokeDashArray="3,3"
-                                                  VerticalAlignment="Bottom"
-                                                  Margin="{Binding AvgLineMargin}"
-                                                  Panel.ZIndex="1"/>
-
-                                            <!-- 12 Bars -->
-                                            <ItemsControl ItemsSource="{Binding SeasonThangItems}" Panel.ZIndex="2">
-                                                <ItemsControl.ItemsPanel>
-                                                    <ItemsPanelTemplate>
-                                                        <UniformGrid Rows="1" Columns="12"/>
-                                                    </ItemsPanelTemplate>
-                                                </ItemsControl.ItemsPanel>
-                                                <ItemsControl.ItemTemplate>
-                                                    <DataTemplate>
-                                                        <Grid VerticalAlignment="Bottom" HorizontalAlignment="Center">
-                                                            <Border x:Name="BarRect"
-                                                                    Width="28"
-                                                                    Height="{Binding BarHeight}"
-                                                                    Background="#29B6F6"
-                                                                    CornerRadius="2,2,0,0"
-                                                                    ToolTip="{Binding ToolTipText}"
-                                                                    Visibility="{Binding HasData, Converter={StaticResource BoolToVisibilityConverter}}"
-                                                                    Cursor="Hand"/>
-                                                        </Grid>
-                                                        <DataTemplate.Triggers>
-                                                            <DataTrigger Binding="{Binding IsMax}" Value="True">
-                                                                <Setter TargetName="BarRect" Property="Background" Value="#7C3AED"/>
-                                                            </DataTrigger>
-                                                            <DataTrigger Binding="{Binding IsMin}" Value="True">
-                                                                <Setter TargetName="BarRect" Property="Background" Value="#F59E0B"/>
-                                                            </DataTrigger>
-                                                        </DataTemplate.Triggers>
-                                                    </DataTemplate>
-                                                </ItemsControl.ItemTemplate>
-                                            </ItemsControl>
-                                        </Grid>
-                                    </Grid>
-
-                                    <!-- X-Axis Labels (T01..T12) -->
-                                    <Grid Grid.Row="1" Margin="0,2,0,0">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="58"/>
-                                            <ColumnDefinition Width="*"/>
-                                        </Grid.ColumnDefinitions>
-                                        <ItemsControl Grid.Column="1" ItemsSource="{Binding SeasonThangItems}">
+                                        <ItemsControl ItemsSource="{Binding YearSeries}"
+                                                      HorizontalAlignment="Right"
+                                                      VerticalAlignment="Center">
                                             <ItemsControl.ItemsPanel>
                                                 <ItemsPanelTemplate>
-                                                    <UniformGrid Rows="1" Columns="12"/>
+                                                    <StackPanel Orientation="Horizontal"/>
                                                 </ItemsPanelTemplate>
                                             </ItemsControl.ItemsPanel>
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate>
-                                                    <TextBlock Text="{Binding ThangLabel}"
-                                                               FontSize="11"
-                                                               FontWeight="SemiBold"
-                                                               Foreground="#475569"
-                                                               HorizontalAlignment="Center"/>
+                                                    <Button Style="{x:Null}"
+                                                            Command="{Binding DataContext.ToggleYearSeriesVisibilityCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                            CommandParameter="{Binding}"
+                                                            Cursor="Hand"
+                                                            Margin="14,0,0,0"
+                                                            ToolTip="Nhấn để ẩn/hiện đường tiêu hao của năm này">
+                                                        <Button.Template>
+                                                            <ControlTemplate TargetType="Button">
+                                                                <StackPanel x:Name="LegendItem" Orientation="Horizontal" Background="Transparent">
+                                                                    <Border Width="11" Height="11" CornerRadius="2.5" Background="{Binding LineBrush}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                                                    <TextBlock Text="{Binding NamLabel}" FontSize="12" FontWeight="SemiBold" Foreground="#1E293B" VerticalAlignment="Center"/>
+                                                                </StackPanel>
+                                                                <ControlTemplate.Triggers>
+                                                                    <DataTrigger Binding="{Binding IsVisible}" Value="False">
+                                                                        <Setter TargetName="LegendItem" Property="Opacity" Value="0.35"/>
+                                                                    </DataTrigger>
+                                                                </ControlTemplate.Triggers>
+                                                            </ControlTemplate>
+                                                        </Button.Template>
+                                                    </Button>
                                                 </DataTemplate>
                                             </ItemsControl.ItemTemplate>
                                         </ItemsControl>
                                     </Grid>
-                                </Grid>
 
-                                <!-- Right Column: 2x2 KPI Cards -->
-                                <Grid Grid.Column="2" VerticalAlignment="Center">
-                                    <Grid.RowDefinitions>
-                                        <RowDefinition Height="Auto"/>
-                                        <RowDefinition Height="12"/>
-                                        <RowDefinition Height="Auto"/>
-                                    </Grid.RowDefinitions>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="12"/>
-                                        <ColumnDefinition Width="*"/>
-                                    </Grid.ColumnDefinitions>
+                                    <!-- Nhãn trục Y dọc + MultiLineChart -->
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
 
-                                    <!-- Top-Left: Tổng tiêu hao trong năm -->
-                                    <Border Grid.Row="0" Grid.Column="0"
-                                            Background="White" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="10" Padding="16,16">
-                                        <StackPanel>
-                                            <TextBlock Text="TỔNG TIÊU HAO TRONG NĂM" FontSize="10.5" FontWeight="Bold" Foreground="#64748B"/>
-                                            <TextBlock Text="{Binding SeasonTotalValueText}" FontSize="22" FontWeight="Bold" Foreground="#0F172A" Margin="0,6,0,0"/>
-                                        </StackPanel>
-                                    </Border>
+                                        <TextBlock Grid.Column="0"
+                                                   Text="{Binding AnalysisYAxisLabelText}"
+                                                   FontSize="11.5"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="#475569"
+                                                   VerticalAlignment="Center"
+                                                   Margin="0,0,4,14">
+                                            <TextBlock.LayoutTransform>
+                                                <RotateTransform Angle="-90"/>
+                                            </TextBlock.LayoutTransform>
+                                        </TextBlock>
 
-                                    <!-- Top-Right: Trung bình mỗi tháng -->
-                                    <Border Grid.Row="0" Grid.Column="2"
-                                            Background="White" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="10" Padding="16,16">
-                                        <StackPanel>
-                                            <TextBlock Text="TRUNG BÌNH MỖI THÁNG" FontSize="10.5" FontWeight="Bold" Foreground="#64748B"/>
-                                            <TextBlock Text="{Binding SeasonAvgValueText}" FontSize="22" FontWeight="Bold" Foreground="#0284C7" Margin="0,6,0,0"/>
-                                        </StackPanel>
-                                    </Border>
+                                        <components:MultiLineChart Grid.Column="1"
+                                                                   Series="{Binding YearSeries}"
+                                                                   Height="230"/>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
 
-                                    <!-- Bottom-Left: Tháng cao nhất -->
-                                    <Border Grid.Row="2" Grid.Column="0"
-                                            Background="White" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="10" Padding="16,16"
-                                            ToolTip="{Binding SeasonMaxSubText}">
-                                        <StackPanel>
-                                            <TextBlock Text="THÁNG CAO NHẤT" FontSize="10.5" FontWeight="Bold" Foreground="#64748B"/>
-                                            <TextBlock Text="{Binding SeasonMaxValueText}" FontSize="22" FontWeight="Bold" Foreground="#7C3AED" Margin="0,6,0,0"/>
-                                        </StackPanel>
-                                    </Border>
+                            <!-- Hàng Dưới-Trái: Bảng số liệu tiêu hao theo tháng + Trung bình tiêu hao theo năm -->
+                            <Grid Grid.Row="2">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="1.9*"/>
+                                    <ColumnDefinition Width="14"/>
+                                    <ColumnDefinition Width="1.0*"/>
+                                </Grid.ColumnDefinitions>
 
-                                    <!-- Bottom-Right: Tháng thấp nhất -->
-                                    <Border Grid.Row="2" Grid.Column="2"
-                                            Background="White" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="10" Padding="16,16"
-                                            ToolTip="{Binding SeasonMinSubText}">
-                                        <StackPanel>
-                                            <TextBlock Text="THÁNG THẤP NHẤT" FontSize="10.5" FontWeight="Bold" Foreground="#64748B"/>
-                                            <TextBlock Text="{Binding SeasonMinValueText}" FontSize="22" FontWeight="Bold" Foreground="#F59E0B" Margin="0,6,0,0"/>
-                                        </StackPanel>
-                                    </Border>
-                                </Grid>
-                            </Grid>
-                        </StackPanel>
-                    </Border>
+                                <!-- Card Dưới-Trái 1: Bảng số liệu tiêu hao theo tháng -->
+                                <Border Grid.Column="0"
+                                        Background="White"
+                                        BorderBrush="#E2E8F0"
+                                        BorderThickness="1"
+                                        CornerRadius="12"
+                                        Padding="16,15">
+                                    <Border.Effect>
+                                        <DropShadowEffect BlurRadius="10" ShadowDepth="2" Direction="270" Color="#000000" Opacity="0.03"/>
+                                    </Border.Effect>
 
-                    <!-- Card 2: So Sánh Chuỗi Tiêu Hao Giữa Các Năm (Biểu đồ đường + Bảng thống kê) -->
-                    <Border Background="White"
-                            BorderBrush="#E2E8F0"
-                            BorderThickness="1"
-                            CornerRadius="12"
-                            Padding="22,16">
-                        <Border.Effect>
-                            <DropShadowEffect BlurRadius="10" ShadowDepth="2" Direction="270" Color="#000000" Opacity="0.03"/>
-                        </Border.Effect>
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding AnalysisMonthlyTableTitleText}"
+                                                   FontSize="14.5"
+                                                   FontWeight="Bold"
+                                                   Foreground="#0F172A"
+                                                   Margin="0,0,0,12"/>
 
-                        <StackPanel>
-                            <Grid Margin="0,0,0,12">
-                                <TextBlock Text="So Sánh Chuỗi Tiêu Hao Giữa Các Năm"
-                                           FontSize="15" FontWeight="Bold" Foreground="#0F172A" VerticalAlignment="Center"/>
-                                <ItemsControl ItemsSource="{Binding YearSeries}" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                    <ItemsControl.ItemsPanel>
-                                        <ItemsPanelTemplate>
-                                            <StackPanel Orientation="Horizontal"/>
-                                        </ItemsPanelTemplate>
-                                    </ItemsControl.ItemsPanel>
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <CheckBox IsChecked="{Binding IsVisible, Mode=TwoWay}"
-                                                      Margin="14,0,0,0" VerticalAlignment="Center" Cursor="Hand">
-                                                <TextBlock Text="{Binding NamLabel}" FontSize="12" FontWeight="SemiBold" Foreground="#1E293B"/>
-                                            </CheckBox>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                            </Grid>
-
-                            <!-- Centered Legend -->
-                            <ItemsControl ItemsSource="{Binding YearSeries}" HorizontalAlignment="Center" Margin="0,0,0,6">
-                                <ItemsControl.ItemsPanel>
-                                    <ItemsPanelTemplate>
-                                        <StackPanel Orientation="Horizontal"/>
-                                    </ItemsPanelTemplate>
-                                </ItemsControl.ItemsPanel>
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <StackPanel x:Name="LegendItem" Orientation="Horizontal" Margin="8,0">
-                                            <Border Width="11" Height="11" CornerRadius="2" Background="{Binding LineBrush}" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                                            <TextBlock Text="{Binding NamLabel}" FontSize="11.5" Foreground="#475569" VerticalAlignment="Center"/>
-                                        </StackPanel>
-                                        <DataTemplate.Triggers>
-                                            <DataTrigger Binding="{Binding IsVisible}" Value="False">
-                                                <Setter TargetName="LegendItem" Property="Opacity" Value="0.35"/>
-                                            </DataTrigger>
-                                        </DataTemplate.Triggers>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-
-                            <components:MultiLineChart Series="{Binding YearSeries}" Height="230" Margin="0,0,0,16"/>
-
-                            <TextBlock Text="Bảng Thống Kê Số Liệu Tiêu Hao Từng Tháng Qua Các Năm:"
-                                       FontSize="12.5" FontWeight="Bold" Foreground="#0F172A" Margin="0,0,0,8"/>
-
-                            <Border BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6">
-                                <StackPanel>
-                                    <Border Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="0,0,0,1" Padding="0,8">
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="110"/>
-                                                <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="100"/>
-                                                <ColumnDefinition Width="90"/>
-                                            </Grid.ColumnDefinitions>
-                                            <TextBlock Grid.Column="0" Text="NĂM KHẢO SÁT" FontSize="10.5" FontWeight="Bold" Foreground="#64748B" HorizontalAlignment="Center"/>
-                                            <UniformGrid Grid.Column="1" Rows="1" Columns="12">
-                                                <TextBlock Text="T01" FontSize="11" FontWeight="Bold" Foreground="#64748B" HorizontalAlignment="Center"/>
-                                                <TextBlock Text="T02" FontSize="11" FontWeight="Bold" Foreground="#64748B" HorizontalAlignment="Center"/>
-                                                <TextBlock Text="T03" FontSize="11" FontWeight="Bold" Foreground="#64748B" HorizontalAlignment="Center"/>
-                                                <TextBlock Text="T04" FontSize="11" FontWeight="Bold" Foreground="#64748B" HorizontalAlignment="Center"/>
-                                                <TextBlock Text="T05" FontSize="11" FontWeight="Bold" Foreground="#64748B" HorizontalAlignment="Center"/>
-                                                <TextBlock Text="T06" FontSize="11" FontWeight="Bold" Foreground="#64748B" HorizontalAlignment="Center"/>
-                                                <TextBlock Text="T07" FontSize="11" FontWeight="Bold" Foreground="#64748B" HorizontalAlignment="Center"/>
-                                                <TextBlock Text="T08" FontSize="11" FontWeight="Bold" Foreground="#64748B" HorizontalAlignment="Center"/>
-                                                <TextBlock Text="T09" FontSize="11" FontWeight="Bold" Foreground="#64748B" HorizontalAlignment="Center"/>
-                                                <TextBlock Text="T10" FontSize="11" FontWeight="Bold" Foreground="#64748B" HorizontalAlignment="Center"/>
-                                                <TextBlock Text="T11" FontSize="11" FontWeight="Bold" Foreground="#64748B" HorizontalAlignment="Center"/>
-                                                <TextBlock Text="T12" FontSize="11" FontWeight="Bold" Foreground="#64748B" HorizontalAlignment="Center"/>
-                                            </UniformGrid>
-                                            <TextBlock Grid.Column="2" Text="TỔNG CỘNG" FontSize="10.5" FontWeight="Bold" Foreground="#64748B" HorizontalAlignment="Center"/>
-                                            <TextBlock Grid.Column="3" Text="TB/THÁNG" FontSize="10.5" FontWeight="Bold" Foreground="#64748B" HorizontalAlignment="Center"/>
-                                        </Grid>
-                                    </Border>
-
-                                    <ItemsControl ItemsSource="{Binding YearSeries}">
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate>
-                                                <Border BorderBrush="#F1F5F9" BorderThickness="0,0,0,1" Padding="0,9">
+                                        <Border BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" ClipToBounds="True">
+                                            <StackPanel>
+                                                <!-- Header -->
+                                                <Border Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="0,0,0,1">
                                                     <Grid>
                                                         <Grid.ColumnDefinitions>
-                                                            <ColumnDefinition Width="110"/>
+                                                            <ColumnDefinition Width="48"/>
                                                             <ColumnDefinition Width="*"/>
-                                                            <ColumnDefinition Width="100"/>
-                                                            <ColumnDefinition Width="90"/>
+                                                            <ColumnDefinition Width="50"/>
+                                                            <ColumnDefinition Width="58"/>
                                                         </Grid.ColumnDefinitions>
-                                                        <Border Grid.Column="0" Background="{Binding LineBrush}" CornerRadius="4" Padding="8,3" HorizontalAlignment="Center">
-                                                            <TextBlock Text="{Binding NamLabel}" FontSize="11" FontWeight="Bold" Foreground="White"/>
-                                                        </Border>
-                                                        <ItemsControl Grid.Column="1" ItemsSource="{Binding ThangTexts}" VerticalAlignment="Center">
+                                                        <TextBlock Grid.Column="0" Text="Năm" FontSize="11" FontWeight="Bold" Foreground="#334155" HorizontalAlignment="Center" Margin="0,9"/>
+
+                                                        <!-- 12 Cột tiêu đề tháng T01..T12 (tự động highlight cột tháng cao nhất) -->
+                                                        <ItemsControl Grid.Column="1" ItemsSource="{Binding AnalysisMonthHeaders}">
                                                             <ItemsControl.ItemsPanel>
                                                                 <ItemsPanelTemplate>
                                                                     <UniformGrid Rows="1" Columns="12"/>
@@ -1176,21 +1101,268 @@
                                                             </ItemsControl.ItemsPanel>
                                                             <ItemsControl.ItemTemplate>
                                                                 <DataTemplate>
-                                                                    <TextBlock Text="{Binding}" FontSize="12" FontWeight="SemiBold" Foreground="#1E293B" HorizontalAlignment="Center"/>
+                                                                    <Border x:Name="HdrBg" Background="Transparent" Padding="0,9">
+                                                                        <TextBlock x:Name="HdrTxt"
+                                                                                   Text="{Binding Label}"
+                                                                                   FontSize="11"
+                                                                                   FontWeight="Bold"
+                                                                                   Foreground="#334155"
+                                                                                   HorizontalAlignment="Center"
+                                                                                   VerticalAlignment="Center"/>
+                                                                    </Border>
+                                                                    <DataTemplate.Triggers>
+                                                                        <DataTrigger Binding="{Binding IsPeakColumn}" Value="True">
+                                                                            <Setter TargetName="HdrBg" Property="Background" Value="#F3E8FF"/>
+                                                                            <Setter TargetName="HdrTxt" Property="Foreground" Value="#5B21B6"/>
+                                                                        </DataTrigger>
+                                                                    </DataTemplate.Triggers>
                                                                 </DataTemplate>
                                                             </ItemsControl.ItemTemplate>
                                                         </ItemsControl>
-                                                        <TextBlock Grid.Column="2" Text="{Binding TongText}" FontSize="12" FontWeight="Bold" Foreground="#0284C7" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                                        <TextBlock Grid.Column="3" Text="{Binding TrungBinhText}" FontSize="12" FontWeight="Bold" Foreground="#0F172A" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+
+                                                        <TextBlock Grid.Column="2" Text="Tổng" FontSize="11" FontWeight="Bold" Foreground="#334155" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                        <TextBlock Grid.Column="3" Text="TB/tháng" FontSize="11" FontWeight="Bold" Foreground="#334155" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                                     </Grid>
                                                 </Border>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
-                                </StackPanel>
-                            </Border>
-                        </StackPanel>
-                    </Border>
+
+                                                <!-- Các dòng năm động từ SQL -->
+                                                <ItemsControl ItemsSource="{Binding AnalysisMonthlyRows}">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <Border Background="White" BorderBrush="#F1F5F9" BorderThickness="0,0,0,1">
+                                                                <Grid>
+                                                                    <Grid.ColumnDefinitions>
+                                                                        <ColumnDefinition Width="48"/>
+                                                                        <ColumnDefinition Width="*"/>
+                                                                        <ColumnDefinition Width="50"/>
+                                                                        <ColumnDefinition Width="58"/>
+                                                                    </Grid.ColumnDefinitions>
+
+                                                                    <!-- Badge Năm -->
+                                                                    <Border Grid.Column="0"
+                                                                            Background="{Binding BadgeBrush}"
+                                                                            CornerRadius="5"
+                                                                            Padding="7,4"
+                                                                            HorizontalAlignment="Center"
+                                                                            VerticalAlignment="Center"
+                                                                            Margin="0,7">
+                                                                        <TextBlock Text="{Binding NamText}" FontSize="11" FontWeight="Bold" Foreground="White"/>
+                                                                    </Border>
+
+                                                                    <!-- 12 Ô giá trị T01..T12 -->
+                                                                    <ItemsControl Grid.Column="1" ItemsSource="{Binding MonthCells}">
+                                                                        <ItemsControl.ItemsPanel>
+                                                                            <ItemsPanelTemplate>
+                                                                                <UniformGrid Rows="1" Columns="12"/>
+                                                                            </ItemsPanelTemplate>
+                                                                        </ItemsControl.ItemsPanel>
+                                                                        <ItemsControl.ItemTemplate>
+                                                                            <DataTemplate>
+                                                                                <Border x:Name="CellBg" Background="Transparent" VerticalAlignment="Stretch">
+                                                                                    <TextBlock x:Name="CellTxt"
+                                                                                               Text="{Binding Text}"
+                                                                                               FontSize="11.5"
+                                                                                               FontWeight="SemiBold"
+                                                                                               Foreground="#1E293B"
+                                                                                               HorizontalAlignment="Center"
+                                                                                               VerticalAlignment="Center"/>
+                                                                                </Border>
+                                                                                <DataTemplate.Triggers>
+                                                                                    <DataTrigger Binding="{Binding HasValue}" Value="False">
+                                                                                        <Setter TargetName="CellTxt" Property="Foreground" Value="#94A3B8"/>
+                                                                                        <Setter TargetName="CellTxt" Property="FontWeight" Value="Normal"/>
+                                                                                    </DataTrigger>
+                                                                                    <DataTrigger Binding="{Binding IsPeakColumn}" Value="True">
+                                                                                        <Setter TargetName="CellBg" Property="Background" Value="#F3E8FF"/>
+                                                                                        <Setter TargetName="CellTxt" Property="Foreground" Value="#5B21B6"/>
+                                                                                        <Setter TargetName="CellTxt" Property="FontWeight" Value="Bold"/>
+                                                                                    </DataTrigger>
+                                                                                </DataTemplate.Triggers>
+                                                                            </DataTemplate>
+                                                                        </ItemsControl.ItemTemplate>
+                                                                    </ItemsControl>
+
+                                                                    <!-- Tổng & TB/tháng -->
+                                                                    <TextBlock Grid.Column="2" Text="{Binding TotalText}" FontSize="11.5" FontWeight="Bold" Foreground="{Binding AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                                    <TextBlock Grid.Column="3" Text="{Binding AvgText}" FontSize="11.5" FontWeight="Bold" Foreground="{Binding AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                                </Grid>
+                                                            </Border>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </StackPanel>
+                                        </Border>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- Card Dưới-Trái 2: Biểu đồ cột Trung bình tiêu hao theo năm -->
+                                <Border Grid.Column="2"
+                                        Background="White"
+                                        BorderBrush="#E2E8F0"
+                                        BorderThickness="1"
+                                        CornerRadius="12"
+                                        Padding="16,15">
+                                    <Border.Effect>
+                                        <DropShadowEffect BlurRadius="10" ShadowDepth="2" Direction="270" Color="#000000" Opacity="0.03"/>
+                                    </Border.Effect>
+
+                                    <Grid>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="*"/>
+                                            <RowDefinition Height="Auto"/>
+                                        </Grid.RowDefinitions>
+
+                                        <TextBlock Grid.Row="0"
+                                                   Text="Trung bình tiêu hao theo năm"
+                                                   FontSize="14.5"
+                                                   FontWeight="Bold"
+                                                   Foreground="#0F172A"
+                                                   Margin="0,0,0,8"/>
+
+                                        <!-- Khu vực vẽ cột động (6 mức chia * 28px = 168px; khoảng plot 0..yMax = 140px) -->
+                                        <Grid Grid.Row="1" VerticalAlignment="Bottom" Margin="0,10,0,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="34"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+
+                                            <!-- Lưới ngang & nhãn trục Y động -->
+                                            <ItemsControl Grid.Column="0"
+                                                          Grid.ColumnSpan="2"
+                                                          ItemsSource="{Binding AnalysisBarYAxisTicks}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Grid Height="28">
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="34"/>
+                                                                <ColumnDefinition Width="*"/>
+                                                            </Grid.ColumnDefinitions>
+                                                            <TextBlock Grid.Column="0"
+                                                                       Text="{Binding}"
+                                                                       FontSize="10.5"
+                                                                       Foreground="#64748B"
+                                                                       HorizontalAlignment="Right"
+                                                                       VerticalAlignment="Center"
+                                                                       Margin="0,0,6,0"/>
+                                                            <Border Grid.Column="1"
+                                                                    Height="1"
+                                                                    Background="#E2E8F0"
+                                                                    VerticalAlignment="Center"/>
+                                                        </Grid>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+
+                                            <!-- Các cột trung bình năm (đặt đúng baseline mức 0 ở 14px từ đáy) -->
+                                            <ItemsControl Grid.Column="1"
+                                                          ItemsSource="{Binding AnalysisYearAvgBars}"
+                                                          VerticalAlignment="Bottom"
+                                                          Margin="6,0,6,14">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate>
+                                                        <UniformGrid Rows="1"/>
+                                                    </ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <StackPanel VerticalAlignment="Bottom" Margin="5,0" ToolTip="{Binding ToolTipText}" Cursor="Hand">
+                                                            <TextBlock Text="{Binding ValueLabel}"
+                                                                       FontSize="10.5"
+                                                                       FontWeight="Bold"
+                                                                       Foreground="#0F172A"
+                                                                       HorizontalAlignment="Center"
+                                                                       TextTrimming="CharacterEllipsis"
+                                                                       Margin="0,0,0,3"/>
+                                                            <Border Height="{Binding BarHeight}"
+                                                                    Background="{Binding BarBrush}"
+                                                                    CornerRadius="4,4,0,0"/>
+                                                        </StackPanel>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </Grid>
+
+                                        <!-- Nhãn trục X động theo các năm -->
+                                        <ItemsControl Grid.Row="2"
+                                                      ItemsSource="{Binding AnalysisYearAvgBars}"
+                                                      Margin="40,0,6,0">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <UniformGrid Rows="1"/>
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding YearLabel}"
+                                                               FontSize="11.5"
+                                                               FontWeight="SemiBold"
+                                                               Foreground="#334155"
+                                                               HorizontalAlignment="Center"/>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </Grid>
+                                </Border>
+                            </Grid>
+                        </Grid>
+
+                        <!-- CỘT PHẢI: CARD NHẬN XÉT DỮ LIỆU ĐỘNG (THEO NhanXet.docx) -->
+                        <Border Grid.Column="2"
+                                Background="White"
+                                BorderBrush="#E2E8F0"
+                                BorderThickness="1"
+                                CornerRadius="12"
+                                Padding="18,16">
+                            <Border.Effect>
+                                <DropShadowEffect BlurRadius="10" ShadowDepth="2" Direction="270" Color="#000000" Opacity="0.03"/>
+                            </Border.Effect>
+
+                            <StackPanel>
+                                <TextBlock Text="NHẬN XÉT DỮ LIỆU"
+                                           FontSize="15"
+                                           FontWeight="Bold"
+                                           Foreground="#0F172A"
+                                           Margin="0,0,0,12"/>
+
+                                <!-- Mục 1: Mức tiêu hao -->
+                                <Border Background="#EFF6FF" CornerRadius="6" Padding="10,6" Margin="0,0,0,8">
+                                    <TextBlock Text="1. Mức tiêu hao" FontSize="13" FontWeight="Bold" Foreground="#1E3A8A"/>
+                                </Border>
+                                <ItemsControl ItemsSource="{Binding LevelInsights}" Margin="6,0,0,12">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding}" FontSize="12.5" Foreground="#1E293B" TextWrapping="Wrap" Margin="0,0,0,5"/>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+
+                                <!-- Mục 2: Xu hướng tiêu hao -->
+                                <Border Background="#EFF6FF" CornerRadius="6" Padding="10,6" Margin="0,0,0,8">
+                                    <TextBlock Text="2. Xu hướng tiêu hao" FontSize="13" FontWeight="Bold" Foreground="#1E3A8A"/>
+                                </Border>
+                                <ItemsControl ItemsSource="{Binding TrendInsights}" Margin="6,0,0,12">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding}" FontSize="12.5" Foreground="#1E293B" TextWrapping="Wrap" Margin="0,0,0,5"/>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+
+                                <!-- Mục 3: Biến động tiêu hao -->
+                                <Border Background="#EFF6FF" CornerRadius="6" Padding="10,6" Margin="0,0,0,8">
+                                    <TextBlock Text="3. Biến động tiêu hao" FontSize="13" FontWeight="Bold" Foreground="#1E3A8A"/>
+                                </Border>
+                                <ItemsControl ItemsSource="{Binding VolatilityInsights}" Margin="6,0,0,0">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding}" FontSize="12.5" Foreground="#1E293B" TextWrapping="Wrap" Margin="0,0,0,5"/>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
                 </StackPanel>
 
                 <!-- =================================================================== -->
@@ -1233,7 +1405,7 @@
                                         <Border Width="4" HorizontalAlignment="Left" Background="#8B5CF6" CornerRadius="10,0,0,10"/>
                                         <StackPanel Margin="16,14" VerticalAlignment="Center">
                                             <TextBlock Text="PHƯƠNG PHÁP DỰ BÁO ĐƯỢC CHỌN" FontSize="10.5" FontWeight="Bold" Foreground="#64748B"/>
-                                            <TextBlock Text="{Binding ActiveModelNameText}" FontSize="20" FontWeight="Bold" Foreground="#7C3AED" Margin="0,6,0,0"/>
+                                            <TextBlock Text="{Binding ActiveModelNameText}" FontSize="16.5" FontWeight="Bold" Foreground="#7C3AED" TextWrapping="Wrap" Margin="0,6,0,0"/>
                                         </StackPanel>
                                     </Grid>
                                 </Border>
@@ -1337,7 +1509,7 @@
                                         <Border Width="4" HorizontalAlignment="Left" Background="#7C3AED" CornerRadius="10,0,0,10"/>
                                         <StackPanel Margin="15,14" VerticalAlignment="Center">
                                             <TextBlock Text="PHƯƠNG PHÁP DỰ BÁO" FontSize="10.5" FontWeight="Bold" Foreground="#64748B"/>
-                                            <TextBlock Text="{Binding LastModelNameText}" FontSize="18.5" FontWeight="Bold" Foreground="#7C3AED" Margin="0,6,0,0"/>
+                                            <TextBlock Text="{Binding LastModelNameText}" FontSize="15.5" FontWeight="Bold" Foreground="#7C3AED" TextWrapping="Wrap" Margin="0,6,0,0"/>
                                         </StackPanel>
                                     </Grid>
                                 </Border>
@@ -1391,77 +1563,156 @@
                         </StackPanel>
                     </Border>
 
-                    <!-- CARD C: KIỂM THỬ THỰC NGHIỆM + BIỂU ĐỒ ĐỐI CHIẾU + BẢNG CHI TIẾT 5 MÔ HÌNH (IMAGE 4 & 5) -->
+                    <!-- CARD C: ĐÁNH GIÁ VÀ LỰA CHỌN MÔ HÌNH DỰ BÁO (3 MÔ HÌNH: WMA, SES, HOLT) -->
                     <Border Background="White"
                             BorderBrush="#E2E8F0"
                             BorderThickness="1"
                             CornerRadius="12"
-                            Padding="20,18">
+                            Padding="22,18">
                         <Border.Effect>
                             <DropShadowEffect BlurRadius="10" ShadowDepth="2" Direction="270" Color="#000000" Opacity="0.03"/>
                         </Border.Effect>
 
                         <StackPanel>
+                            <!-- 0. Header Title + Info Box "Ý nghĩa giai đoạn Train - Test" -->
+                            <Grid Margin="0,0,0,16">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="1.05*"/>
+                                    <ColumnDefinition Width="18"/>
+                                    <ColumnDefinition Width="1.1*"/>
+                                </Grid.ColumnDefinitions>
+
+                                <!-- Left: Icon + Title + Description -->
+                                <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <ui:SymbolIcon Symbol="DataBarVertical24"
+                                                       FontSize="22"
+                                                       Foreground="#4F46E5"
+                                                       VerticalAlignment="Center"
+                                                       Margin="0,0,8,0"/>
+                                        <TextBlock Text="Đánh giá và lựa chọn mô hình dự báo"
+                                                   FontSize="17"
+                                                   FontWeight="Bold"
+                                                   Foreground="#0F172A"
+                                                   VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                    <TextBlock Text="Sử dụng dữ liệu huấn luyện – kiểm thử để tìm tham số tối ưu cho SES (α) và Holt (α, β), đánh giá và chọn mô hình phù hợp."
+                                               FontSize="12.5"
+                                               Foreground="#475569"
+                                               TextWrapping="Wrap"
+                                               Margin="30,5,0,0"/>
+                                </StackPanel>
+
+                                <!-- Right: Train - Test Explanation Callout -->
+                                <Border Grid.Column="2"
+                                        Background="#F8FAFF"
+                                        BorderBrush="#C7D2FE"
+                                        BorderThickness="1"
+                                        CornerRadius="10"
+                                        Padding="14,10"
+                                        VerticalAlignment="Center">
+                                    <StackPanel>
+                                        <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                                            <ui:SymbolIcon Symbol="Info24"
+                                                           FontSize="15"
+                                                           Foreground="#4F46E5"
+                                                           VerticalAlignment="Center"
+                                                           Margin="0,0,6,0"/>
+                                            <TextBlock Text="Ý nghĩa giai đoạn Train – Test"
+                                                       FontSize="12"
+                                                       FontWeight="Bold"
+                                                       Foreground="#3730A3"
+                                                       VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                        <TextBlock FontSize="11.5" Foreground="#334155" TextWrapping="Wrap" Margin="20,1,0,2">
+                                            <Run Text="• "/>
+                                            <Run Text="Tập huấn luyện (Train):" FontWeight="Bold" Foreground="#0F172A"/>
+                                            <Run Text=" dùng để tìm tham số tối ưu cho SES (α) và Holt (α, β)."/>
+                                        </TextBlock>
+                                        <TextBlock FontSize="11.5" Foreground="#334155" TextWrapping="Wrap" Margin="20,1,0,0">
+                                            <Run Text="• "/>
+                                            <Run Text="Tập kiểm thử (Test):" FontWeight="Bold" Foreground="#0F172A"/>
+                                            <Run Text=" dùng để đánh giá độ chính xác (MAE, RMSE, MAPE) và chọn mô hình."/>
+                                        </TextBlock>
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+
                             <!-- 1. Train & Test Range Picker Strip -->
                             <Border Background="#F8FAFC"
                                     BorderBrush="#E2E8F0"
                                     BorderThickness="1"
-                                    CornerRadius="8"
+                                    CornerRadius="10"
                                     Padding="16,10"
                                     Margin="0,0,0,18">
                                 <Grid>
-                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                        <!-- Kỳ huấn luyện -->
-                                        <TextBlock Text="KỲ HUẤN LUYỆN:" FontSize="12" FontWeight="Bold" Foreground="#0284C7" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                                        <TextBlock Text="Từ" FontSize="12" Foreground="#334155" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                                        <ComboBox ItemsSource="{Binding BacktestKyOptions}"
-                                                  SelectedItem="{Binding SelectedTrainStartKy}"
-                                                  DisplayMemberPath="DisplayMMYYYY"
-                                                  Style="{StaticResource BoxedComboBoxStyle}"
-                                                  MinWidth="96"/>
-                                        <TextBlock Text="Đến" FontSize="12" Foreground="#334155" VerticalAlignment="Center" Margin="8,0,6,0"/>
-                                        <ComboBox ItemsSource="{Binding BacktestKyOptions}"
-                                                  SelectedItem="{Binding SelectedTrainEndKy}"
-                                                  DisplayMemberPath="DisplayMMYYYY"
-                                                  Style="{StaticResource BoxedComboBoxStyle}"
-                                                  MinWidth="96"/>
-                                        <TextBlock Text="{Binding TrainCountLabelText}" FontSize="12" Foreground="#64748B" VerticalAlignment="Center" Margin="8,0,16,0"/>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
 
-                                        <Border Width="1" Height="20" Background="#CBD5E1" VerticalAlignment="Center" Margin="0,0,16,0"/>
+                                    <WrapPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <!-- Kỳ huấn luyện -->
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,2,12,2">
+                                            <TextBlock Text="KỲ HUẤN LUYỆN:" FontSize="12" FontWeight="Bold" Foreground="#0284C7" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                            <TextBlock Text="Từ" FontSize="12" Foreground="#334155" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                            <ComboBox ItemsSource="{Binding BacktestKyOptions}"
+                                                      SelectedItem="{Binding SelectedTrainStartKy}"
+                                                      DisplayMemberPath="DisplayMonthVN"
+                                                      Style="{StaticResource BoxedComboBoxStyle}"
+                                                      MinWidth="126"/>
+                                            <TextBlock Text="Đến" FontSize="12" Foreground="#334155" VerticalAlignment="Center" Margin="8,0,6,0"/>
+                                            <ComboBox ItemsSource="{Binding BacktestKyOptions}"
+                                                      SelectedItem="{Binding SelectedTrainEndKy}"
+                                                      DisplayMemberPath="DisplayMonthVN"
+                                                      Style="{StaticResource BoxedComboBoxStyle}"
+                                                      MinWidth="126"/>
+                                            <TextBlock Text="{Binding TrainCountLabelText}" FontSize="12" Foreground="#64748B" VerticalAlignment="Center" Margin="8,0,4,0"/>
+                                        </StackPanel>
+
+                                        <Border Width="1" Height="22" Background="#CBD5E1" VerticalAlignment="Center" Margin="0,2,14,2"/>
 
                                         <!-- Kỳ kiểm thử -->
-                                        <TextBlock Text="KỲ KIỂM THỬ:" FontSize="12" FontWeight="Bold" Foreground="#7C3AED" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                                        <TextBlock Text="Từ" FontSize="12" Foreground="#334155" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                                        <ComboBox ItemsSource="{Binding BacktestKyOptions}"
-                                                  SelectedItem="{Binding SelectedTestStartKy}"
-                                                  DisplayMemberPath="DisplayMMYYYY"
-                                                  Style="{StaticResource BoxedComboBoxStyle}"
-                                                  MinWidth="96"/>
-                                        <TextBlock Text="Đến" FontSize="12" Foreground="#334155" VerticalAlignment="Center" Margin="8,0,6,0"/>
-                                        <ComboBox ItemsSource="{Binding BacktestKyOptions}"
-                                                  SelectedItem="{Binding SelectedTestEndKy}"
-                                                  DisplayMemberPath="DisplayMMYYYY"
-                                                  Style="{StaticResource BoxedComboBoxStyle}"
-                                                  MinWidth="96"/>
-                                        <TextBlock Text="{Binding TestCountLabelText}" FontSize="12" Foreground="#64748B" VerticalAlignment="Center" Margin="8,0,0,0"/>
-                                    </StackPanel>
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,2,8,2">
+                                            <TextBlock Text="KỲ KIỂM THỬ:" FontSize="12" FontWeight="Bold" Foreground="#7C3AED" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                            <TextBlock Text="Từ" FontSize="12" Foreground="#334155" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                            <ComboBox ItemsSource="{Binding BacktestKyOptions}"
+                                                      SelectedItem="{Binding SelectedTestStartKy}"
+                                                      DisplayMemberPath="DisplayMonthVN"
+                                                      Style="{StaticResource BoxedComboBoxStyle}"
+                                                      MinWidth="126"/>
+                                            <TextBlock Text="Đến" FontSize="12" Foreground="#334155" VerticalAlignment="Center" Margin="8,0,6,0"/>
+                                            <ComboBox ItemsSource="{Binding BacktestKyOptions}"
+                                                      SelectedItem="{Binding SelectedTestEndKy}"
+                                                      DisplayMemberPath="DisplayMonthVN"
+                                                      Style="{StaticResource BoxedComboBoxStyle}"
+                                                      MinWidth="126"/>
+                                            <TextBlock Text="{Binding TestCountLabelText}" FontSize="12" Foreground="#64748B" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                                        </StackPanel>
+                                    </WrapPanel>
 
-                                    <Button HorizontalAlignment="Right"
+                                    <Button Grid.Column="1"
+                                            HorizontalAlignment="Right"
                                             VerticalAlignment="Center"
+                                            Margin="12,0,0,0"
                                             Command="{Binding RunBacktestCommand}"
-                                            Style="{StaticResource PrimaryBlueButtonStyle}"
-                                            Content="Chạy lại kiểm thử"/>
+                                            Style="{StaticResource PrimaryBlueButtonStyle}">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <ui:SymbolIcon Symbol="ArrowSync24" FontSize="14" Foreground="White" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                            <TextBlock Text="Chạy đánh giá" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Button>
                                 </Grid>
                             </Border>
 
                             <!-- 2. Multi-Model Comparison Line Chart -->
                             <TextBlock Text="{Binding ComparisonChartTitle}"
-                                       FontSize="13.5"
+                                       FontSize="14.5"
                                        FontWeight="Bold"
                                        Foreground="#0F172A"
                                        Margin="0,0,0,10"/>
 
-                            <!-- Interactive Legend -->
+                            <!-- Interactive Legend (Actual + WMA + SES (α) + Holt (α, β)) -->
                             <ItemsControl ItemsSource="{Binding ForecastChartSeriesList}"
                                           HorizontalAlignment="Center"
                                           Margin="0,0,0,8">
@@ -1472,44 +1723,81 @@
                                 </ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Button Command="{Binding DataContext.ToggleSeriesVisibilityCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                        <Button Style="{x:Null}"
+                                                Command="{Binding DataContext.ToggleSeriesVisibilityCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                 CommandParameter="{Binding}"
                                                 Cursor="Hand"
-                                                Margin="8,2"
+                                                Margin="12,2"
                                                 ToolTip="Nhấn để ẩn/hiện đường biểu diễn này">
                                             <Button.Template>
                                                 <ControlTemplate TargetType="Button">
                                                     <StackPanel x:Name="LegPanel" Orientation="Horizontal" Background="Transparent">
-                                                        <!-- Solid Box for Actual & Active Model -->
-                                                        <Border x:Name="SolidBox"
+                                                        <!-- Red Square for Actual -->
+                                                        <Border x:Name="ActualBox"
                                                                 Width="13" Height="13"
                                                                 Background="{Binding LineBrush}"
-                                                                CornerRadius="2"
+                                                                CornerRadius="3"
+                                                                Visibility="Collapsed"
                                                                 VerticalAlignment="Center"
-                                                                Margin="0,0,6,0"/>
-                                                        <!-- Dashed Box for Secondary Models -->
-                                                        <Grid x:Name="DashedBox"
-                                                              Width="13" Height="13"
+                                                                Margin="0,0,7,0"/>
+
+                                                        <!-- Solid Line + Filled Dot for Active Selected Model -->
+                                                        <Grid x:Name="SolidLineMarker"
+                                                              Width="28" Height="14"
                                                               Visibility="Collapsed"
                                                               VerticalAlignment="Center"
                                                               Margin="0,0,6,0">
-                                                            <Rectangle Fill="#F1F5F9"
-                                                                       Stroke="{Binding LineBrush}"
-                                                                       StrokeThickness="1.4"
-                                                                       StrokeDashArray="2,1.5"
-                                                                       RadiusX="2" RadiusY="2"/>
+                                                            <Line X1="0" Y1="7" X2="28" Y2="7"
+                                                                  Stroke="{Binding LineBrush}"
+                                                                  StrokeThickness="2.2"/>
+                                                            <Ellipse Width="9" Height="9"
+                                                                     Fill="{Binding LineBrush}"
+                                                                     HorizontalAlignment="Center"
+                                                                     VerticalAlignment="Center"/>
                                                         </Grid>
+
+                                                        <!-- Dashed Line + Hollow Dot for Inactive Models -->
+                                                        <Grid x:Name="DashedLineMarker"
+                                                              Width="28" Height="14"
+                                                              Visibility="Collapsed"
+                                                              VerticalAlignment="Center"
+                                                              Margin="0,0,6,0">
+                                                            <Line X1="0" Y1="7" X2="28" Y2="7"
+                                                                  Stroke="{Binding LineBrush}"
+                                                                  StrokeThickness="1.8"
+                                                                  StrokeDashArray="2.5,2"/>
+                                                            <Ellipse Width="8.5" Height="8.5"
+                                                                     Fill="White"
+                                                                     Stroke="{Binding LineBrush}"
+                                                                     StrokeThickness="1.8"
+                                                                     HorizontalAlignment="Center"
+                                                                     VerticalAlignment="Center"/>
+                                                        </Grid>
+
                                                         <TextBlock Text="{Binding Name}"
-                                                                   FontSize="11.5"
+                                                                   FontSize="12"
                                                                    FontWeight="SemiBold"
-                                                                   Foreground="#334155"
+                                                                   Foreground="#1E293B"
                                                                    VerticalAlignment="Center"/>
                                                     </StackPanel>
                                                     <ControlTemplate.Triggers>
-                                                        <DataTrigger Binding="{Binding IsDashed}" Value="True">
-                                                            <Setter TargetName="SolidBox" Property="Visibility" Value="Collapsed"/>
-                                                            <Setter TargetName="DashedBox" Property="Visibility" Value="Visible"/>
+                                                        <DataTrigger Binding="{Binding IsActual}" Value="True">
+                                                            <Setter TargetName="ActualBox" Property="Visibility" Value="Visible"/>
                                                         </DataTrigger>
+                                                        <MultiDataTrigger>
+                                                            <MultiDataTrigger.Conditions>
+                                                                <Condition Binding="{Binding IsActual}" Value="False"/>
+                                                                <Condition Binding="{Binding IsDashed}" Value="False"/>
+                                                            </MultiDataTrigger.Conditions>
+                                                            <Setter TargetName="SolidLineMarker" Property="Visibility" Value="Visible"/>
+                                                        </MultiDataTrigger>
+                                                        <MultiDataTrigger>
+                                                            <MultiDataTrigger.Conditions>
+                                                                <Condition Binding="{Binding IsActual}" Value="False"/>
+                                                                <Condition Binding="{Binding IsDashed}" Value="True"/>
+                                                            </MultiDataTrigger.Conditions>
+                                                            <Setter TargetName="DashedLineMarker" Property="Visibility" Value="Visible"/>
+                                                        </MultiDataTrigger>
                                                         <DataTrigger Binding="{Binding IsVisible}" Value="False">
                                                             <Setter TargetName="LegPanel" Property="Opacity" Value="0.35"/>
                                                         </DataTrigger>
@@ -1522,16 +1810,16 @@
                             </ItemsControl>
 
                             <components:ForecastComparisonChart Series="{Binding ForecastChartSeriesList}"
-                                                                Height="275"
+                                                                Height="265"
                                                                 Margin="0,0,0,22"/>
 
                             <Border Height="1" Background="#E2E8F0" Margin="0,0,0,18"/>
 
-                            <!-- 3. Detailed Model Comparison Table (IMAGE 5) -->
+                            <!-- 3. Detailed Model Comparison Table (3 Models: WMA, SES, Holt) -->
                             <Grid Margin="0,0,0,12">
                                 <StackPanel>
-                                    <TextBlock Text="BẢNG THÔNG TIN CHI TIẾT VÀ CHÊNH LỆCH TỪNG DỰ BÁO SO VỚI THỰC TẾ"
-                                               FontSize="13.5"
+                                    <TextBlock Text="Bảng thông tin chi tiết và chênh lệch từng dự báo so với thực tế"
+                                               FontSize="14.5"
                                                FontWeight="Bold"
                                                Foreground="#0F172A"/>
                                     <TextBlock FontSize="12" Foreground="#64748B" Margin="0,3,0,0">
@@ -1539,38 +1827,37 @@
                                         <Run Text="Số dự báo" FontWeight="Bold" Foreground="#334155"/>
                                         <Run Text=" bên trên và "/>
                                         <Run Text="Độ chênh lệch so với thực tế" FontWeight="Bold" Foreground="#334155"/>
-                                        <Run Text=" bên dưới"/>
+                                        <Run Text=" bên dưới."/>
                                     </TextBlock>
                                 </StackPanel>
 
                                 <TextBlock Text="{Binding ForecastUnitLabelText}"
-                                           FontSize="12"
+                                           FontSize="12.5"
                                            FontWeight="Bold"
-                                           Foreground="#475569"
+                                           Foreground="#1E293B"
                                            HorizontalAlignment="Right"
                                            VerticalAlignment="Bottom"/>
                             </Grid>
 
                             <Border BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" ClipToBounds="True">
                                 <StackPanel>
-                                    <!-- Table Header Row -->
+                                    <!-- Table Header Row (5 Columns) -->
                                     <Border Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="0,0,0,1">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="95"/>
-                                                <ColumnDefinition Width="140"/>
-                                                <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="110"/>
+                                                <ColumnDefinition Width="165"/>
                                                 <ColumnDefinition Width="*"/>
                                                 <ColumnDefinition Width="*"/>
                                                 <ColumnDefinition Width="*"/>
                                             </Grid.ColumnDefinitions>
 
-                                            <Border Grid.Column="0" BorderBrush="#E2E8F0" BorderThickness="0,0,1,0" Padding="8,10">
-                                                <TextBlock Text="THÁNG" FontSize="11" FontWeight="Bold" Foreground="#475569" HorizontalAlignment="Center"/>
+                                            <Border Grid.Column="0" BorderBrush="#E2E8F0" BorderThickness="0,0,1,0" Padding="10,10">
+                                                <TextBlock Text="THÁNG" FontSize="11.5" FontWeight="Bold" Foreground="#334155" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                             </Border>
+
                                             <Border Grid.Column="1" Background="#FFF5F5" BorderBrush="#E2E8F0" BorderThickness="0,0,1,0" Padding="12,10">
-                                                <TextBlock Text="TIÊU HAO THỰC TẾ" FontSize="11" FontWeight="Bold" Foreground="#DC2626" HorizontalAlignment="Right"/>
+                                                <TextBlock Text="TIÊU HAO THỰC TẾ" FontSize="11.5" FontWeight="Bold" Foreground="#DC2626" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                             </Border>
 
                                             <!-- WMA Header -->
@@ -1579,15 +1866,15 @@
                                                     <Style TargetType="Border">
                                                         <Style.Triggers>
                                                             <DataTrigger Binding="{Binding IsWmaActive}" Value="True">
-                                                                <Setter Property="Background" Value="#FAF5FF"/>
+                                                                <Setter Property="Background" Value="#F3E8FF"/>
                                                             </DataTrigger>
                                                         </Style.Triggers>
                                                     </Style>
                                                 </Border.Style>
-                                                <TextBlock Text="WMA" FontSize="11" FontWeight="Bold" HorizontalAlignment="Right">
+                                                <TextBlock Text="WMA" FontSize="12" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center">
                                                     <TextBlock.Style>
                                                         <Style TargetType="TextBlock">
-                                                            <Setter Property="Foreground" Value="#475569"/>
+                                                            <Setter Property="Foreground" Value="#334155"/>
                                                             <Style.Triggers>
                                                                 <DataTrigger Binding="{Binding IsWmaActive}" Value="True">
                                                                     <Setter Property="Foreground" Value="#7C3AED"/>
@@ -1598,171 +1885,133 @@
                                                 </TextBlock>
                                             </Border>
 
-                                            <!-- SES Header -->
-                                            <Border Grid.Column="3" BorderBrush="#E2E8F0" BorderThickness="0,0,1,0" Padding="12,10">
+                                            <!-- SES Header (thể hiện Alpha tối ưu) -->
+                                            <Border Grid.Column="3" BorderBrush="#E2E8F0" BorderThickness="0,0,1,0" Padding="12,8">
                                                 <Border.Style>
                                                     <Style TargetType="Border">
+                                                        <Setter Property="Background" Value="#F8FAFC"/>
                                                         <Style.Triggers>
                                                             <DataTrigger Binding="{Binding IsSesActive}" Value="True">
-                                                                <Setter Property="Background" Value="#FAF5FF"/>
+                                                                <Setter Property="Background" Value="#F3E8FF"/>
                                                             </DataTrigger>
                                                         </Style.Triggers>
                                                     </Style>
                                                 </Border.Style>
-                                                <TextBlock Text="SES" FontSize="11" FontWeight="Bold" HorizontalAlignment="Right">
-                                                    <TextBlock.Style>
-                                                        <Style TargetType="TextBlock">
-                                                            <Setter Property="Foreground" Value="#475569"/>
-                                                            <Style.Triggers>
-                                                                <DataTrigger Binding="{Binding IsSesActive}" Value="True">
-                                                                    <Setter Property="Foreground" Value="#7C3AED"/>
-                                                                </DataTrigger>
-                                                            </Style.Triggers>
-                                                        </Style>
-                                                    </TextBlock.Style>
-                                                </TextBlock>
+                                                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                    <TextBlock Text="SES" FontSize="12" FontWeight="Bold" HorizontalAlignment="Center">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock">
+                                                                <Setter Property="Foreground" Value="#334155"/>
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding IsSesActive}" Value="True">
+                                                                        <Setter Property="Foreground" Value="#7C3AED"/>
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
+                                                    <TextBlock Text="{Binding SesParamHeaderText}" FontSize="11.5" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,2,0,0">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock">
+                                                                <Setter Property="Foreground" Value="#64748B"/>
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding IsSesActive}" Value="True">
+                                                                        <Setter Property="Foreground" Value="#6D28D9"/>
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
+                                                </StackPanel>
                                             </Border>
 
-                                            <!-- HOLT Header -->
-                                            <Border Grid.Column="4" BorderBrush="#E2E8F0" BorderThickness="0,0,1,0" Padding="12,10">
+                                            <!-- Holt Header (thể hiện Alpha và Beta tối ưu) -->
+                                            <Border Grid.Column="4" Padding="12,8">
                                                 <Border.Style>
                                                     <Style TargetType="Border">
+                                                        <Setter Property="Background" Value="#FFF4EB"/>
                                                         <Style.Triggers>
                                                             <DataTrigger Binding="{Binding IsHoltActive}" Value="True">
-                                                                <Setter Property="Background" Value="#FAF5FF"/>
+                                                                <Setter Property="Background" Value="#F3E8FF"/>
                                                             </DataTrigger>
                                                         </Style.Triggers>
                                                     </Style>
                                                 </Border.Style>
-                                                <TextBlock Text="HOLT" FontSize="11" FontWeight="Bold" HorizontalAlignment="Right">
-                                                    <TextBlock.Style>
-                                                        <Style TargetType="TextBlock">
-                                                            <Setter Property="Foreground" Value="#475569"/>
-                                                            <Style.Triggers>
-                                                                <DataTrigger Binding="{Binding IsHoltActive}" Value="True">
-                                                                    <Setter Property="Foreground" Value="#7C3AED"/>
-                                                                </DataTrigger>
-                                                            </Style.Triggers>
-                                                        </Style>
-                                                    </TextBlock.Style>
-                                                </TextBlock>
-                                            </Border>
-
-                                            <!-- HW ADDITIVE Header -->
-                                            <Border Grid.Column="5" BorderBrush="#E2E8F0" BorderThickness="0,0,1,0" Padding="12,10">
-                                                <Border.Style>
-                                                    <Style TargetType="Border">
-                                                        <Style.Triggers>
-                                                            <DataTrigger Binding="{Binding IsHwAddActive}" Value="True">
-                                                                <Setter Property="Background" Value="#FAF5FF"/>
-                                                            </DataTrigger>
-                                                        </Style.Triggers>
-                                                    </Style>
-                                                </Border.Style>
-                                                <TextBlock Text="HW ADDITIVE" FontSize="11" FontWeight="Bold" HorizontalAlignment="Right">
-                                                    <TextBlock.Style>
-                                                        <Style TargetType="TextBlock">
-                                                            <Setter Property="Foreground" Value="#475569"/>
-                                                            <Style.Triggers>
-                                                                <DataTrigger Binding="{Binding IsHwAddActive}" Value="True">
-                                                                    <Setter Property="Foreground" Value="#7C3AED"/>
-                                                                </DataTrigger>
-                                                            </Style.Triggers>
-                                                        </Style>
-                                                    </TextBlock.Style>
-                                                </TextBlock>
-                                            </Border>
-
-                                            <!-- HW MULTIPLICATIVE Header -->
-                                            <Border Grid.Column="6" Padding="12,10">
-                                                <Border.Style>
-                                                    <Style TargetType="Border">
-                                                        <Style.Triggers>
-                                                            <DataTrigger Binding="{Binding IsHwMulActive}" Value="True">
-                                                                <Setter Property="Background" Value="#FAF5FF"/>
-                                                            </DataTrigger>
-                                                        </Style.Triggers>
-                                                    </Style>
-                                                </Border.Style>
-                                                <TextBlock Text="HW MULTIPLICATIVE" FontSize="11" FontWeight="Bold" HorizontalAlignment="Right">
-                                                    <TextBlock.Style>
-                                                        <Style TargetType="TextBlock">
-                                                            <Setter Property="Foreground" Value="#475569"/>
-                                                            <Style.Triggers>
-                                                                <DataTrigger Binding="{Binding IsHwMulActive}" Value="True">
-                                                                    <Setter Property="Foreground" Value="#7C3AED"/>
-                                                                </DataTrigger>
-                                                            </Style.Triggers>
-                                                        </Style>
-                                                    </TextBlock.Style>
-                                                </TextBlock>
+                                                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                    <TextBlock Text="Holt" FontSize="12" FontWeight="Bold" HorizontalAlignment="Center">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock">
+                                                                <Setter Property="Foreground" Value="#C2410C"/>
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding IsHoltActive}" Value="True">
+                                                                        <Setter Property="Foreground" Value="#7C3AED"/>
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
+                                                    <TextBlock Text="{Binding HoltParamHeaderText}" FontSize="11.5" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,2,0,0">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock">
+                                                                <Setter Property="Foreground" Value="#9A3412"/>
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding IsHoltActive}" Value="True">
+                                                                        <Setter Property="Foreground" Value="#6D28D9"/>
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
+                                                </StackPanel>
                                             </Border>
                                         </Grid>
                                     </Border>
 
-                                    <!-- Monthly Backtest Rows -->
+                                    <!-- Monthly Backtest Rows (5 Columns) -->
                                     <ItemsControl ItemsSource="{Binding BacktestRows}">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
                                                 <Border BorderBrush="#F1F5F9" BorderThickness="0,0,0,1">
                                                     <Grid>
                                                         <Grid.ColumnDefinitions>
-                                                            <ColumnDefinition Width="95"/>
-                                                            <ColumnDefinition Width="140"/>
-                                                            <ColumnDefinition Width="*"/>
-                                                            <ColumnDefinition Width="*"/>
+                                                            <ColumnDefinition Width="110"/>
+                                                            <ColumnDefinition Width="165"/>
                                                             <ColumnDefinition Width="*"/>
                                                             <ColumnDefinition Width="*"/>
                                                             <ColumnDefinition Width="*"/>
                                                         </Grid.ColumnDefinitions>
 
                                                         <!-- Tháng -->
-                                                        <Border Grid.Column="0" BorderBrush="#F1F5F9" BorderThickness="0,0,1,0" Padding="8,9">
-                                                            <TextBlock Text="{Binding ThangText}" FontSize="12" FontWeight="Bold" Foreground="#0F172A" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                        <Border Grid.Column="0" BorderBrush="#F1F5F9" BorderThickness="0,0,1,0" Padding="10,9">
+                                                            <TextBlock Text="{Binding ThangText}" FontSize="12.5" FontWeight="Bold" Foreground="#0F172A" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                                         </Border>
 
                                                         <!-- Tiêu hao thực tế -->
                                                         <Border Grid.Column="1" Background="#FFF5F5" BorderBrush="#F1F5F9" BorderThickness="0,0,1,0" Padding="12,9">
-                                                            <TextBlock Text="{Binding ActualText}" FontSize="12.5" FontWeight="Bold" Foreground="#DC2626" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                                            <TextBlock Text="{Binding ActualText}" FontSize="12.5" FontWeight="Bold" Foreground="#DC2626" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                                         </Border>
 
                                                         <!-- WMA Cell -->
                                                         <Border x:Name="WmaCell" Grid.Column="2" BorderBrush="#F1F5F9" BorderThickness="0,0,1,0" Padding="12,8">
-                                                            <StackPanel HorizontalAlignment="Right">
-                                                                <TextBlock x:Name="WmaVal" Text="{Binding Wma.ForecastText}" FontSize="12.5" FontWeight="Bold" Foreground="#0F172A" HorizontalAlignment="Right"/>
-                                                                <TextBlock x:Name="WmaDiff" Text="{Binding Wma.DiffPctText}" FontSize="11" FontWeight="SemiBold" Foreground="#64748B" HorizontalAlignment="Right" Margin="0,2,0,0"/>
+                                                            <StackPanel HorizontalAlignment="Center">
+                                                                <TextBlock x:Name="WmaVal" Text="{Binding Wma.ForecastText}" FontSize="12.5" FontWeight="Bold" Foreground="#0F172A" HorizontalAlignment="Center"/>
+                                                                <TextBlock x:Name="WmaDiff" Text="{Binding Wma.DiffPctText}" FontSize="11.5" FontWeight="SemiBold" Foreground="#64748B" HorizontalAlignment="Center" Margin="0,2,0,0"/>
                                                             </StackPanel>
                                                         </Border>
 
                                                         <!-- SES Cell -->
                                                         <Border x:Name="SesCell" Grid.Column="3" BorderBrush="#F1F5F9" BorderThickness="0,0,1,0" Padding="12,8">
-                                                            <StackPanel HorizontalAlignment="Right">
-                                                                <TextBlock x:Name="SesVal" Text="{Binding Ses.ForecastText}" FontSize="12.5" FontWeight="Bold" Foreground="#0F172A" HorizontalAlignment="Right"/>
-                                                                <TextBlock x:Name="SesDiff" Text="{Binding Ses.DiffPctText}" FontSize="11" FontWeight="SemiBold" Foreground="#64748B" HorizontalAlignment="Right" Margin="0,2,0,0"/>
+                                                            <StackPanel HorizontalAlignment="Center">
+                                                                <TextBlock x:Name="SesVal" Text="{Binding Ses.ForecastText}" FontSize="12.5" FontWeight="Bold" Foreground="#0F172A" HorizontalAlignment="Center"/>
+                                                                <TextBlock x:Name="SesDiff" Text="{Binding Ses.DiffPctText}" FontSize="11.5" FontWeight="SemiBold" Foreground="#64748B" HorizontalAlignment="Center" Margin="0,2,0,0"/>
                                                             </StackPanel>
                                                         </Border>
 
-                                                        <!-- HOLT Cell -->
-                                                        <Border x:Name="HoltCell" Grid.Column="4" BorderBrush="#F1F5F9" BorderThickness="0,0,1,0" Padding="12,8">
-                                                            <StackPanel HorizontalAlignment="Right">
-                                                                <TextBlock x:Name="HoltVal" Text="{Binding Holt.ForecastText}" FontSize="12.5" FontWeight="Bold" Foreground="#0F172A" HorizontalAlignment="Right"/>
-                                                                <TextBlock x:Name="HoltDiff" Text="{Binding Holt.DiffPctText}" FontSize="11" FontWeight="SemiBold" Foreground="#64748B" HorizontalAlignment="Right" Margin="0,2,0,0"/>
-                                                            </StackPanel>
-                                                        </Border>
-
-                                                        <!-- HW ADDITIVE Cell -->
-                                                        <Border x:Name="AddCell" Grid.Column="5" BorderBrush="#F1F5F9" BorderThickness="0,0,1,0" Padding="12,8">
-                                                            <StackPanel HorizontalAlignment="Right">
-                                                                <TextBlock x:Name="AddVal" Text="{Binding HwAdd.ForecastText}" FontSize="12.5" FontWeight="Bold" Foreground="#0F172A" HorizontalAlignment="Right"/>
-                                                                <TextBlock x:Name="AddDiff" Text="{Binding HwAdd.DiffPctText}" FontSize="11" FontWeight="SemiBold" Foreground="#64748B" HorizontalAlignment="Right" Margin="0,2,0,0"/>
-                                                            </StackPanel>
-                                                        </Border>
-
-                                                        <!-- HW MULTIPLICATIVE Cell -->
-                                                        <Border x:Name="MulCell" Grid.Column="6" Padding="12,8">
-                                                            <StackPanel HorizontalAlignment="Right">
-                                                                <TextBlock x:Name="MulVal" Text="{Binding HwMul.ForecastText}" FontSize="12.5" FontWeight="Bold" Foreground="#0F172A" HorizontalAlignment="Right"/>
-                                                                <TextBlock x:Name="MulDiff" Text="{Binding HwMul.DiffPctText}" FontSize="11" FontWeight="SemiBold" Foreground="#64748B" HorizontalAlignment="Right" Margin="0,2,0,0"/>
+                                                        <!-- Holt Cell -->
+                                                        <Border x:Name="HoltCell" Grid.Column="4" Padding="12,8">
+                                                            <StackPanel HorizontalAlignment="Center">
+                                                                <TextBlock x:Name="HoltVal" Text="{Binding Holt.ForecastText}" FontSize="12.5" FontWeight="Bold" Foreground="#0F172A" HorizontalAlignment="Center"/>
+                                                                <TextBlock x:Name="HoltDiff" Text="{Binding Holt.DiffPctText}" FontSize="11.5" FontWeight="SemiBold" Foreground="#64748B" HorizontalAlignment="Center" Margin="0,2,0,0"/>
                                                             </StackPanel>
                                                         </Border>
                                                     </Grid>
@@ -1776,10 +2025,6 @@
                                                     <DataTrigger Binding="{Binding Ses.DiffSign}" Value="-1"><Setter TargetName="SesDiff" Property="Foreground" Value="#DC2626"/></DataTrigger>
                                                     <DataTrigger Binding="{Binding Holt.DiffSign}" Value="1"><Setter TargetName="HoltDiff" Property="Foreground" Value="#16A34A"/></DataTrigger>
                                                     <DataTrigger Binding="{Binding Holt.DiffSign}" Value="-1"><Setter TargetName="HoltDiff" Property="Foreground" Value="#DC2626"/></DataTrigger>
-                                                    <DataTrigger Binding="{Binding HwAdd.DiffSign}" Value="1"><Setter TargetName="AddDiff" Property="Foreground" Value="#16A34A"/></DataTrigger>
-                                                    <DataTrigger Binding="{Binding HwAdd.DiffSign}" Value="-1"><Setter TargetName="AddDiff" Property="Foreground" Value="#DC2626"/></DataTrigger>
-                                                    <DataTrigger Binding="{Binding HwMul.DiffSign}" Value="1"><Setter TargetName="MulDiff" Property="Foreground" Value="#16A34A"/></DataTrigger>
-                                                    <DataTrigger Binding="{Binding HwMul.DiffSign}" Value="-1"><Setter TargetName="MulDiff" Property="Foreground" Value="#DC2626"/></DataTrigger>
 
                                                     <!-- Active column purple tint -->
                                                     <DataTrigger Binding="{Binding DataContext.IsWmaActive, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True">
@@ -1794,14 +2039,6 @@
                                                         <Setter TargetName="HoltCell" Property="Background" Value="#FAF5FF"/>
                                                         <Setter TargetName="HoltVal" Property="Foreground" Value="#7C3AED"/>
                                                     </DataTrigger>
-                                                    <DataTrigger Binding="{Binding DataContext.IsHwAddActive, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True">
-                                                        <Setter TargetName="AddCell" Property="Background" Value="#FAF5FF"/>
-                                                        <Setter TargetName="AddVal" Property="Foreground" Value="#7C3AED"/>
-                                                    </DataTrigger>
-                                                    <DataTrigger Binding="{Binding DataContext.IsHwMulActive, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True">
-                                                        <Setter TargetName="MulCell" Property="Background" Value="#FAF5FF"/>
-                                                        <Setter TargetName="MulVal" Property="Foreground" Value="#7C3AED"/>
-                                                    </DataTrigger>
                                                 </DataTemplate.Triggers>
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
@@ -1811,48 +2048,34 @@
                                     <Border Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="0,1,0,1">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="95"/>
-                                                <ColumnDefinition Width="140"/>
-                                                <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="110"/>
+                                                <ColumnDefinition Width="165"/>
                                                 <ColumnDefinition Width="*"/>
                                                 <ColumnDefinition Width="*"/>
                                                 <ColumnDefinition Width="*"/>
                                             </Grid.ColumnDefinitions>
-                                            <Border Grid.Column="0" BorderBrush="#E2E8F0" BorderThickness="0,0,1,0" Padding="12,9">
-                                                <TextBlock Text="MAE" FontSize="12" FontWeight="Bold" Foreground="#334155"/>
+                                            <Border Grid.Column="0" BorderBrush="#E2E8F0" BorderThickness="0,0,1,0" Padding="14,9">
+                                                <TextBlock Text="MAE" FontSize="12.5" FontWeight="Bold" Foreground="#334155"/>
                                             </Border>
                                             <Border Grid.Column="1" BorderBrush="#E2E8F0" BorderThickness="0,0,1,0" Padding="12,9">
                                                 <TextBlock Text="--" FontSize="12" Foreground="#94A3B8" HorizontalAlignment="Center"/>
                                             </Border>
                                             <Border Grid.Column="2" BorderBrush="#E2E8F0" BorderThickness="0,0,1,0" Padding="12,9">
                                                 <Border.Style><Style TargetType="Border"><Style.Triggers><DataTrigger Binding="{Binding IsWmaActive}" Value="True"><Setter Property="Background" Value="#FAF5FF"/></DataTrigger></Style.Triggers></Style></Border.Style>
-                                                <TextBlock Text="{Binding WmaMaeText}" FontSize="12.5" FontWeight="Bold" HorizontalAlignment="Right">
+                                                <TextBlock Text="{Binding WmaMaeText}" FontSize="12.5" FontWeight="Bold" HorizontalAlignment="Center">
                                                     <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Foreground" Value="#0F172A"/><Style.Triggers><DataTrigger Binding="{Binding IsWmaActive}" Value="True"><Setter Property="Foreground" Value="#7C3AED"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
                                                 </TextBlock>
                                             </Border>
                                             <Border Grid.Column="3" BorderBrush="#E2E8F0" BorderThickness="0,0,1,0" Padding="12,9">
                                                 <Border.Style><Style TargetType="Border"><Style.Triggers><DataTrigger Binding="{Binding IsSesActive}" Value="True"><Setter Property="Background" Value="#FAF5FF"/></DataTrigger></Style.Triggers></Style></Border.Style>
-                                                <TextBlock Text="{Binding SesMaeText}" FontSize="12.5" FontWeight="Bold" HorizontalAlignment="Right">
+                                                <TextBlock Text="{Binding SesMaeText}" FontSize="12.5" FontWeight="Bold" HorizontalAlignment="Center">
                                                     <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Foreground" Value="#0F172A"/><Style.Triggers><DataTrigger Binding="{Binding IsSesActive}" Value="True"><Setter Property="Foreground" Value="#7C3AED"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
                                                 </TextBlock>
                                             </Border>
-                                            <Border Grid.Column="4" BorderBrush="#E2E8F0" BorderThickness="0,0,1,0" Padding="12,9">
+                                            <Border Grid.Column="4" Padding="12,9">
                                                 <Border.Style><Style TargetType="Border"><Style.Triggers><DataTrigger Binding="{Binding IsHoltActive}" Value="True"><Setter Property="Background" Value="#FAF5FF"/></DataTrigger></Style.Triggers></Style></Border.Style>
-                                                <TextBlock Text="{Binding HoltMaeText}" FontSize="12.5" FontWeight="Bold" HorizontalAlignment="Right">
+                                                <TextBlock Text="{Binding HoltMaeText}" FontSize="12.5" FontWeight="Bold" HorizontalAlignment="Center">
                                                     <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Foreground" Value="#0F172A"/><Style.Triggers><DataTrigger Binding="{Binding IsHoltActive}" Value="True"><Setter Property="Foreground" Value="#7C3AED"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
-                                                </TextBlock>
-                                            </Border>
-                                            <Border Grid.Column="5" BorderBrush="#E2E8F0" BorderThickness="0,0,1,0" Padding="12,9">
-                                                <Border.Style><Style TargetType="Border"><Style.Triggers><DataTrigger Binding="{Binding IsHwAddActive}" Value="True"><Setter Property="Background" Value="#FAF5FF"/></DataTrigger></Style.Triggers></Style></Border.Style>
-                                                <TextBlock Text="{Binding HwAddMaeText}" FontSize="12.5" FontWeight="Bold" HorizontalAlignment="Right">
-                                                    <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Foreground" Value="#0F172A"/><Style.Triggers><DataTrigger Binding="{Binding IsHwAddActive}" Value="True"><Setter Property="Foreground" Value="#7C3AED"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
-                                                </TextBlock>
-                                            </Border>
-                                            <Border Grid.Column="6" Padding="12,9">
-                                                <Border.Style><Style TargetType="Border"><Style.Triggers><DataTrigger Binding="{Binding IsHwMulActive}" Value="True"><Setter Property="Background" Value="#FAF5FF"/></DataTrigger></Style.Triggers></Style></Border.Style>
-                                                <TextBlock Text="{Binding HwMulMaeText}" FontSize="12.5" FontWeight="Bold" HorizontalAlignment="Right">
-                                                    <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Foreground" Value="#0F172A"/><Style.Triggers><DataTrigger Binding="{Binding IsHwMulActive}" Value="True"><Setter Property="Foreground" Value="#7C3AED"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
                                                 </TextBlock>
                                             </Border>
                                         </Grid>
@@ -1862,48 +2085,34 @@
                                     <Border Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="0,0,0,1">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="95"/>
-                                                <ColumnDefinition Width="140"/>
-                                                <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="110"/>
+                                                <ColumnDefinition Width="165"/>
                                                 <ColumnDefinition Width="*"/>
                                                 <ColumnDefinition Width="*"/>
                                                 <ColumnDefinition Width="*"/>
                                             </Grid.ColumnDefinitions>
-                                            <Border Grid.Column="0" BorderBrush="#E2E8F0" BorderThickness="0,0,1,0" Padding="12,9">
-                                                <TextBlock Text="RMSE" FontSize="12" FontWeight="Bold" Foreground="#7C3AED"/>
+                                            <Border Grid.Column="0" BorderBrush="#E2E8F0" BorderThickness="0,0,1,0" Padding="14,9">
+                                                <TextBlock Text="RMSE" FontSize="12.5" FontWeight="Bold" Foreground="#7C3AED"/>
                                             </Border>
                                             <Border Grid.Column="1" BorderBrush="#E2E8F0" BorderThickness="0,0,1,0" Padding="12,9">
                                                 <TextBlock Text="--" FontSize="12" Foreground="#94A3B8" HorizontalAlignment="Center"/>
                                             </Border>
                                             <Border Grid.Column="2" BorderBrush="#E2E8F0" BorderThickness="0,0,1,0" Padding="12,9">
                                                 <Border.Style><Style TargetType="Border"><Style.Triggers><DataTrigger Binding="{Binding IsWmaActive}" Value="True"><Setter Property="Background" Value="#FAF5FF"/></DataTrigger></Style.Triggers></Style></Border.Style>
-                                                <TextBlock Text="{Binding WmaRmseText}" FontSize="12.5" FontWeight="Bold" HorizontalAlignment="Right">
+                                                <TextBlock Text="{Binding WmaRmseText}" FontSize="12.5" FontWeight="Bold" HorizontalAlignment="Center">
                                                     <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Foreground" Value="#0F172A"/><Style.Triggers><DataTrigger Binding="{Binding IsWmaActive}" Value="True"><Setter Property="Foreground" Value="#7C3AED"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
                                                 </TextBlock>
                                             </Border>
                                             <Border Grid.Column="3" BorderBrush="#E2E8F0" BorderThickness="0,0,1,0" Padding="12,9">
                                                 <Border.Style><Style TargetType="Border"><Style.Triggers><DataTrigger Binding="{Binding IsSesActive}" Value="True"><Setter Property="Background" Value="#FAF5FF"/></DataTrigger></Style.Triggers></Style></Border.Style>
-                                                <TextBlock Text="{Binding SesRmseText}" FontSize="12.5" FontWeight="Bold" HorizontalAlignment="Right">
+                                                <TextBlock Text="{Binding SesRmseText}" FontSize="12.5" FontWeight="Bold" HorizontalAlignment="Center">
                                                     <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Foreground" Value="#0F172A"/><Style.Triggers><DataTrigger Binding="{Binding IsSesActive}" Value="True"><Setter Property="Foreground" Value="#7C3AED"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
                                                 </TextBlock>
                                             </Border>
-                                            <Border Grid.Column="4" BorderBrush="#E2E8F0" BorderThickness="0,0,1,0" Padding="12,9">
+                                            <Border Grid.Column="4" Padding="12,9">
                                                 <Border.Style><Style TargetType="Border"><Style.Triggers><DataTrigger Binding="{Binding IsHoltActive}" Value="True"><Setter Property="Background" Value="#FAF5FF"/></DataTrigger></Style.Triggers></Style></Border.Style>
-                                                <TextBlock Text="{Binding HoltRmseText}" FontSize="12.5" FontWeight="Bold" HorizontalAlignment="Right">
+                                                <TextBlock Text="{Binding HoltRmseText}" FontSize="12.5" FontWeight="Bold" HorizontalAlignment="Center">
                                                     <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Foreground" Value="#0F172A"/><Style.Triggers><DataTrigger Binding="{Binding IsHoltActive}" Value="True"><Setter Property="Foreground" Value="#7C3AED"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
-                                                </TextBlock>
-                                            </Border>
-                                            <Border Grid.Column="5" BorderBrush="#E2E8F0" BorderThickness="0,0,1,0" Padding="12,9">
-                                                <Border.Style><Style TargetType="Border"><Style.Triggers><DataTrigger Binding="{Binding IsHwAddActive}" Value="True"><Setter Property="Background" Value="#FAF5FF"/></DataTrigger></Style.Triggers></Style></Border.Style>
-                                                <TextBlock Text="{Binding HwAddRmseText}" FontSize="12.5" FontWeight="Bold" HorizontalAlignment="Right">
-                                                    <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Foreground" Value="#0F172A"/><Style.Triggers><DataTrigger Binding="{Binding IsHwAddActive}" Value="True"><Setter Property="Foreground" Value="#7C3AED"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
-                                                </TextBlock>
-                                            </Border>
-                                            <Border Grid.Column="6" Padding="12,9">
-                                                <Border.Style><Style TargetType="Border"><Style.Triggers><DataTrigger Binding="{Binding IsHwMulActive}" Value="True"><Setter Property="Background" Value="#FAF5FF"/></DataTrigger></Style.Triggers></Style></Border.Style>
-                                                <TextBlock Text="{Binding HwMulRmseText}" FontSize="12.5" FontWeight="Bold" HorizontalAlignment="Right">
-                                                    <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Foreground" Value="#0F172A"/><Style.Triggers><DataTrigger Binding="{Binding IsHwMulActive}" Value="True"><Setter Property="Foreground" Value="#7C3AED"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
                                                 </TextBlock>
                                             </Border>
                                         </Grid>
@@ -1913,48 +2122,58 @@
                                     <Border Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="0,0,0,1">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="95"/>
-                                                <ColumnDefinition Width="140"/>
-                                                <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="110"/>
+                                                <ColumnDefinition Width="165"/>
                                                 <ColumnDefinition Width="*"/>
                                                 <ColumnDefinition Width="*"/>
                                                 <ColumnDefinition Width="*"/>
                                             </Grid.ColumnDefinitions>
-                                            <Border Grid.Column="0" BorderBrush="#E2E8F0" BorderThickness="0,0,1,0" Padding="12,9">
-                                                <TextBlock Text="MAPE (%)" FontSize="12" FontWeight="Bold" Foreground="#334155"/>
+                                            <Border Grid.Column="0" BorderBrush="#E2E8F0" BorderThickness="0,0,1,0" Padding="14,9">
+                                                <TextBlock Text="MAPE (%)" FontSize="12.5" FontWeight="Bold" Foreground="#334155"/>
                                             </Border>
                                             <Border Grid.Column="1" BorderBrush="#E2E8F0" BorderThickness="0,0,1,0" Padding="12,9">
                                                 <TextBlock Text="--" FontSize="12" Foreground="#94A3B8" HorizontalAlignment="Center"/>
                                             </Border>
                                             <Border Grid.Column="2" BorderBrush="#E2E8F0" BorderThickness="0,0,1,0" Padding="12,9">
                                                 <Border.Style><Style TargetType="Border"><Style.Triggers><DataTrigger Binding="{Binding IsWmaActive}" Value="True"><Setter Property="Background" Value="#FAF5FF"/></DataTrigger></Style.Triggers></Style></Border.Style>
-                                                <TextBlock Text="{Binding WmaMapeText}" FontSize="12.5" FontWeight="Bold" HorizontalAlignment="Right">
-                                                    <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Foreground" Value="#0F172A"/><Style.Triggers><DataTrigger Binding="{Binding IsWmaLowestMape}" Value="True"><Setter Property="Foreground" Value="#16A34A"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+                                                <TextBlock Text="{Binding WmaMapeText}" FontSize="12.5" FontWeight="Bold" HorizontalAlignment="Center">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Setter Property="Foreground" Value="#0F172A"/>
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsWmaLowestMape}" Value="True"><Setter Property="Foreground" Value="#16A34A"/></DataTrigger>
+                                                                <DataTrigger Binding="{Binding IsWmaActive}" Value="True"><Setter Property="Foreground" Value="#7C3AED"/></DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
                                                 </TextBlock>
                                             </Border>
                                             <Border Grid.Column="3" BorderBrush="#E2E8F0" BorderThickness="0,0,1,0" Padding="12,9">
                                                 <Border.Style><Style TargetType="Border"><Style.Triggers><DataTrigger Binding="{Binding IsSesActive}" Value="True"><Setter Property="Background" Value="#FAF5FF"/></DataTrigger></Style.Triggers></Style></Border.Style>
-                                                <TextBlock Text="{Binding SesMapeText}" FontSize="12.5" FontWeight="Bold" HorizontalAlignment="Right">
-                                                    <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Foreground" Value="#0F172A"/><Style.Triggers><DataTrigger Binding="{Binding IsSesLowestMape}" Value="True"><Setter Property="Foreground" Value="#16A34A"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+                                                <TextBlock Text="{Binding SesMapeText}" FontSize="12.5" FontWeight="Bold" HorizontalAlignment="Center">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Setter Property="Foreground" Value="#0F172A"/>
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsSesLowestMape}" Value="True"><Setter Property="Foreground" Value="#16A34A"/></DataTrigger>
+                                                                <DataTrigger Binding="{Binding IsSesActive}" Value="True"><Setter Property="Foreground" Value="#7C3AED"/></DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
                                                 </TextBlock>
                                             </Border>
-                                            <Border Grid.Column="4" BorderBrush="#E2E8F0" BorderThickness="0,0,1,0" Padding="12,9">
+                                            <Border Grid.Column="4" Padding="12,9">
                                                 <Border.Style><Style TargetType="Border"><Style.Triggers><DataTrigger Binding="{Binding IsHoltActive}" Value="True"><Setter Property="Background" Value="#FAF5FF"/></DataTrigger></Style.Triggers></Style></Border.Style>
-                                                <TextBlock Text="{Binding HoltMapeText}" FontSize="12.5" FontWeight="Bold" HorizontalAlignment="Right">
-                                                    <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Foreground" Value="#0F172A"/><Style.Triggers><DataTrigger Binding="{Binding IsHoltLowestMape}" Value="True"><Setter Property="Foreground" Value="#16A34A"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
-                                                </TextBlock>
-                                            </Border>
-                                            <Border Grid.Column="5" BorderBrush="#E2E8F0" BorderThickness="0,0,1,0" Padding="12,9">
-                                                <Border.Style><Style TargetType="Border"><Style.Triggers><DataTrigger Binding="{Binding IsHwAddActive}" Value="True"><Setter Property="Background" Value="#FAF5FF"/></DataTrigger></Style.Triggers></Style></Border.Style>
-                                                <TextBlock Text="{Binding HwAddMapeText}" FontSize="12.5" FontWeight="Bold" HorizontalAlignment="Right">
-                                                    <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Foreground" Value="#0F172A"/><Style.Triggers><DataTrigger Binding="{Binding IsHwAddLowestMape}" Value="True"><Setter Property="Foreground" Value="#16A34A"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
-                                                </TextBlock>
-                                            </Border>
-                                            <Border Grid.Column="6" Padding="12,9">
-                                                <Border.Style><Style TargetType="Border"><Style.Triggers><DataTrigger Binding="{Binding IsHwMulActive}" Value="True"><Setter Property="Background" Value="#FAF5FF"/></DataTrigger></Style.Triggers></Style></Border.Style>
-                                                <TextBlock Text="{Binding HwMulMapeText}" FontSize="12.5" FontWeight="Bold" HorizontalAlignment="Right">
-                                                    <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Foreground" Value="#0F172A"/><Style.Triggers><DataTrigger Binding="{Binding IsHwMulLowestMape}" Value="True"><Setter Property="Foreground" Value="#16A34A"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+                                                <TextBlock Text="{Binding HoltMapeText}" FontSize="12.5" FontWeight="Bold" HorizontalAlignment="Center">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Setter Property="Foreground" Value="#0F172A"/>
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsHoltLowestMape}" Value="True"><Setter Property="Foreground" Value="#16A34A"/></DataTrigger>
+                                                                <DataTrigger Binding="{Binding IsHoltActive}" Value="True"><Setter Property="Foreground" Value="#7C3AED"/></DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
                                                 </TextBlock>
                                             </Border>
                                         </Grid>
@@ -1964,87 +2183,66 @@
                                     <Border Background="White">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="95"/>
-                                                <ColumnDefinition Width="140"/>
-                                                <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="110"/>
+                                                <ColumnDefinition Width="165"/>
                                                 <ColumnDefinition Width="*"/>
                                                 <ColumnDefinition Width="*"/>
                                                 <ColumnDefinition Width="*"/>
                                             </Grid.ColumnDefinitions>
-                                            <Border Grid.Column="0" BorderBrush="#E2E8F0" BorderThickness="0,0,1,0" Padding="12,10">
-                                                <TextBlock Text="THIẾT LẬP:" FontSize="11.5" FontWeight="Bold" Foreground="#0369A1" VerticalAlignment="Center"/>
+                                            <Border Grid.Column="0" BorderBrush="#E2E8F0" BorderThickness="0,0,1,0" Padding="14,10">
+                                                <TextBlock Text="THIẾT LẬP:" FontSize="12" FontWeight="Bold" Foreground="#0369A1" VerticalAlignment="Center"/>
                                             </Border>
                                             <Border Grid.Column="1" BorderBrush="#E2E8F0" BorderThickness="0,0,1,0" Padding="12,10">
                                                 <TextBlock Text="--" FontSize="12" Foreground="#94A3B8" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                             </Border>
 
-                                            <!-- WMA Button (3) -->
-                                            <Border Grid.Column="2" BorderBrush="#E2E8F0" BorderThickness="0,0,1,0" Padding="10,8">
+                                            <!-- WMA Button (PhuongPhapID = 1) -->
+                                            <Border Grid.Column="2" BorderBrush="#E2E8F0" BorderThickness="0,0,1,0" Padding="10,9">
                                                 <Border.Style><Style TargetType="Border"><Style.Triggers><DataTrigger Binding="{Binding IsWmaActive}" Value="True"><Setter Property="Background" Value="#FAF5FF"/></DataTrigger></Style.Triggers></Style></Border.Style>
-                                                <Grid HorizontalAlignment="Center">
-                                                    <Button Command="{Binding SelectMainModelCommand}" CommandParameter="3"
-                                                            Content="Chọn làm chính" Style="{StaticResource SelectModelButtonStyle}"
-                                                            Visibility="{Binding IsWmaActive, Converter={StaticResource InverseBoolToVisibilityConverter}}"/>
-                                                    <Border Background="#7C3AED" CornerRadius="6" MinWidth="114" Padding="12,5"
-                                                            Visibility="{Binding IsWmaActive, Converter={StaticResource BoolToVisibilityConverter}}">
-                                                        <TextBlock Text="Đang áp dụng" FontSize="11.5" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center"/>
-                                                    </Border>
-                                                </Grid>
-                                            </Border>
-
-                                            <!-- SES Button (4) -->
-                                            <Border Grid.Column="3" BorderBrush="#E2E8F0" BorderThickness="0,0,1,0" Padding="10,8">
-                                                <Border.Style><Style TargetType="Border"><Style.Triggers><DataTrigger Binding="{Binding IsSesActive}" Value="True"><Setter Property="Background" Value="#FAF5FF"/></DataTrigger></Style.Triggers></Style></Border.Style>
-                                                <Grid HorizontalAlignment="Center">
-                                                    <Button Command="{Binding SelectMainModelCommand}" CommandParameter="4"
-                                                            Content="Chọn làm chính" Style="{StaticResource SelectModelButtonStyle}"
-                                                            Visibility="{Binding IsSesActive, Converter={StaticResource InverseBoolToVisibilityConverter}}"/>
-                                                    <Border Background="#7C3AED" CornerRadius="6" MinWidth="114" Padding="12,5"
-                                                            Visibility="{Binding IsSesActive, Converter={StaticResource BoolToVisibilityConverter}}">
-                                                        <TextBlock Text="Đang áp dụng" FontSize="11.5" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center"/>
-                                                    </Border>
-                                                </Grid>
-                                            </Border>
-
-                                            <!-- HOLT Button (5) -->
-                                            <Border Grid.Column="4" BorderBrush="#E2E8F0" BorderThickness="0,0,1,0" Padding="10,8">
-                                                <Border.Style><Style TargetType="Border"><Style.Triggers><DataTrigger Binding="{Binding IsHoltActive}" Value="True"><Setter Property="Background" Value="#FAF5FF"/></DataTrigger></Style.Triggers></Style></Border.Style>
-                                                <Grid HorizontalAlignment="Center">
-                                                    <Button Command="{Binding SelectMainModelCommand}" CommandParameter="5"
-                                                            Content="Chọn làm chính" Style="{StaticResource SelectModelButtonStyle}"
-                                                            Visibility="{Binding IsHoltActive, Converter={StaticResource InverseBoolToVisibilityConverter}}"/>
-                                                    <Border Background="#7C3AED" CornerRadius="6" MinWidth="114" Padding="12,5"
-                                                            Visibility="{Binding IsHoltActive, Converter={StaticResource BoolToVisibilityConverter}}">
-                                                        <TextBlock Text="Đang áp dụng" FontSize="11.5" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center"/>
-                                                    </Border>
-                                                </Grid>
-                                            </Border>
-
-                                            <!-- HW ADDITIVE Button (1) -->
-                                            <Border Grid.Column="5" BorderBrush="#E2E8F0" BorderThickness="0,0,1,0" Padding="10,8">
-                                                <Border.Style><Style TargetType="Border"><Style.Triggers><DataTrigger Binding="{Binding IsHwAddActive}" Value="True"><Setter Property="Background" Value="#FAF5FF"/></DataTrigger></Style.Triggers></Style></Border.Style>
                                                 <Grid HorizontalAlignment="Center">
                                                     <Button Command="{Binding SelectMainModelCommand}" CommandParameter="1"
                                                             Content="Chọn làm chính" Style="{StaticResource SelectModelButtonStyle}"
-                                                            Visibility="{Binding IsHwAddActive, Converter={StaticResource InverseBoolToVisibilityConverter}}"/>
-                                                    <Border Background="#7C3AED" CornerRadius="6" MinWidth="114" Padding="12,5"
-                                                            Visibility="{Binding IsHwAddActive, Converter={StaticResource BoolToVisibilityConverter}}">
-                                                        <TextBlock Text="Đang áp dụng" FontSize="11.5" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center"/>
+                                                            Visibility="{Binding IsWmaActive, Converter={StaticResource InverseBoolToVisibilityConverter}}"/>
+                                                    <Border Background="#7C3AED" CornerRadius="6" MinWidth="128" Padding="14,6"
+                                                            Visibility="{Binding IsWmaActive, Converter={StaticResource BoolToVisibilityConverter}}">
+                                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                            <ui:SymbolIcon Symbol="Checkmark16" FontSize="13" Foreground="White" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                                            <TextBlock Text="Đang áp dụng" FontSize="12" FontWeight="Bold" Foreground="White" VerticalAlignment="Center"/>
+                                                        </StackPanel>
                                                     </Border>
                                                 </Grid>
                                             </Border>
 
-                                            <!-- HW MULTIPLICATIVE Button (2) -->
-                                            <Border Grid.Column="6" Padding="10,8">
-                                                <Border.Style><Style TargetType="Border"><Style.Triggers><DataTrigger Binding="{Binding IsHwMulActive}" Value="True"><Setter Property="Background" Value="#FAF5FF"/></DataTrigger></Style.Triggers></Style></Border.Style>
+                                            <!-- SES Button (PhuongPhapID = 2) -->
+                                            <Border Grid.Column="3" BorderBrush="#E2E8F0" BorderThickness="0,0,1,0" Padding="10,9">
+                                                <Border.Style><Style TargetType="Border"><Style.Triggers><DataTrigger Binding="{Binding IsSesActive}" Value="True"><Setter Property="Background" Value="#FAF5FF"/></DataTrigger></Style.Triggers></Style></Border.Style>
                                                 <Grid HorizontalAlignment="Center">
                                                     <Button Command="{Binding SelectMainModelCommand}" CommandParameter="2"
                                                             Content="Chọn làm chính" Style="{StaticResource SelectModelButtonStyle}"
-                                                            Visibility="{Binding IsHwMulActive, Converter={StaticResource InverseBoolToVisibilityConverter}}"/>
-                                                    <Border Background="#7C3AED" CornerRadius="6" MinWidth="114" Padding="12,5"
-                                                            Visibility="{Binding IsHwMulActive, Converter={StaticResource BoolToVisibilityConverter}}">
-                                                        <TextBlock Text="Đang áp dụng" FontSize="11.5" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center"/>
+                                                            Visibility="{Binding IsSesActive, Converter={StaticResource InverseBoolToVisibilityConverter}}"/>
+                                                    <Border Background="#7C3AED" CornerRadius="6" MinWidth="128" Padding="14,6"
+                                                            Visibility="{Binding IsSesActive, Converter={StaticResource BoolToVisibilityConverter}}">
+                                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                            <ui:SymbolIcon Symbol="Checkmark16" FontSize="13" Foreground="White" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                                            <TextBlock Text="Đang áp dụng" FontSize="12" FontWeight="Bold" Foreground="White" VerticalAlignment="Center"/>
+                                                        </StackPanel>
+                                                    </Border>
+                                                </Grid>
+                                            </Border>
+
+                                            <!-- Holt Button (PhuongPhapID = 3) -->
+                                            <Border Grid.Column="4" Padding="10,9">
+                                                <Border.Style><Style TargetType="Border"><Style.Triggers><DataTrigger Binding="{Binding IsHoltActive}" Value="True"><Setter Property="Background" Value="#FAF5FF"/></DataTrigger></Style.Triggers></Style></Border.Style>
+                                                <Grid HorizontalAlignment="Center">
+                                                    <Button Command="{Binding SelectMainModelCommand}" CommandParameter="3"
+                                                            Content="Chọn làm chính" Style="{StaticResource SelectModelButtonStyle}"
+                                                            Visibility="{Binding IsHoltActive, Converter={StaticResource InverseBoolToVisibilityConverter}}"/>
+                                                    <Border Background="#7C3AED" CornerRadius="6" MinWidth="128" Padding="14,6"
+                                                            Visibility="{Binding IsHoltActive, Converter={StaticResource BoolToVisibilityConverter}}">
+                                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                            <ui:SymbolIcon Symbol="Checkmark16" FontSize="13" Foreground="White" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                                            <TextBlock Text="Đang áp dụng" FontSize="12" FontWeight="Bold" Foreground="White" VerticalAlignment="Center"/>
+                                                        </StackPanel>
                                                     </Border>
                                                 </Grid>
                                             </Border>

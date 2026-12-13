@@ -250,7 +250,7 @@ public class PhieuXuatService : DatabaseContext
             using var conn = GetConnection();
             await conn.OpenAsync();
 
-            var sql = @"SELECT TOP 1 MaPhieuXuat FROM PhieuXuat
+            var sql = @"SELECT TOP 1 MaPhieuXuat FROM PhieuXuat WITH (UPDLOCK, HOLDLOCK)
                        WHERE MaPhieuXuat LIKE 'PX%'
                        ORDER BY PhieuXuatID DESC";
 
@@ -314,7 +314,7 @@ public class PhieuXuatService : DatabaseContext
                            SET NhanVienYeuID = @NhanVienYeuID, NhanVienDuyetID = @NhanVienDuyetID,
                                NgayYeuCau = @NgayYeuCau, NgayDuyet = @NgayDuyet, TrangThai = @TrangThai,
                                LoaiPhieu = @LoaiPhieu, KiemKeID = @KiemKeID, GhiChu = @GhiChu, ChuKyXuat = @ChuKyXuat
-                           WHERE PhieuXuatID = @PhieuXuatID";
+                           WHERE PhieuXuatID = @PhieuXuatID AND TrangThai = 1";
 
                 using var cmd = new SqlCommand(sql, conn, transaction);
                 cmd.Parameters.AddWithValue("@PhieuXuatID", phieuXuatId);
@@ -328,7 +328,11 @@ public class PhieuXuatService : DatabaseContext
                 cmd.Parameters.AddWithValue("@GhiChu", phieuXuat.GhiChu ?? (object)DBNull.Value);
                 cmd.Parameters.AddWithValue("@ChuKyXuat", phieuXuat.ChuKyXuat ?? (object)DBNull.Value);
 
-                await cmd.ExecuteNonQueryAsync();
+                var updatedRows = await cmd.ExecuteNonQueryAsync();
+                if (updatedRows == 0)
+                {
+                    throw new InvalidOperationException("Chỉ được phép chỉnh sửa phiếu xuất đang ở trạng thái Chờ duyệt.");
+                }
 
                 // Xóa chi tiết hiện có
                 var deleteSql = "DELETE FROM CT_PhieuXuat WHERE PhieuXuatID = @PhieuXuatID";
@@ -370,6 +374,35 @@ public class PhieuXuatService : DatabaseContext
 
         try
         {
+            // Khóa và chuyển trạng thái ĐẦU TIÊN với điều kiện TrangThai = 1 để chống duyệt trùng / race condition
+            var lockSql = @"UPDATE PhieuXuat
+                            SET TrangThai = 2, NhanVienDuyetID = @NhanVienDuyetID, NgayDuyet = GETDATE(),
+                                ChuKySoDuyet = @ChuKySo
+                            WHERE PhieuXuatID = @PhieuXuatID AND TrangThai = 1";
+
+            using (var lockCmd = new SqlCommand(lockSql, conn, transaction))
+            {
+                lockCmd.Parameters.AddWithValue("@PhieuXuatID", phieuXuatId);
+                lockCmd.Parameters.AddWithValue("@NhanVienDuyetID", nhanVienDuyetId);
+                lockCmd.Parameters.AddWithValue("@ChuKySo", (object?)chuKySo ?? DBNull.Value);
+                var updated = await lockCmd.ExecuteNonQueryAsync();
+                if (updated == 0)
+                {
+                    transaction.Rollback();
+                    return false;
+                }
+            }
+
+            // Đọc LoaiPhieu: chỉ phiếu xuất hủy hàng / hao hụt mới được phép trừ lô đã hết hạn
+            string loaiPhieu = string.Empty;
+            using (var lpCmd = new SqlCommand("SELECT ISNULL(LoaiPhieu, N'') FROM PhieuXuat WHERE PhieuXuatID = @PhieuXuatID", conn, transaction))
+            {
+                lpCmd.Parameters.AddWithValue("@PhieuXuatID", phieuXuatId);
+                loaiPhieu = await lpCmd.ExecuteScalarAsync() as string ?? string.Empty;
+            }
+            bool allowExpired = loaiPhieu.Contains("hủy", StringComparison.OrdinalIgnoreCase)
+                             || loaiPhieu.Contains("hao hụt", StringComparison.OrdinalIgnoreCase);
+
             // Lay chi tiet de cap nhat TonKho
             var chiTiets = new List<(int NguyenLieuID, decimal SoLuong, int? DonViID)>();
 
@@ -398,7 +431,7 @@ public class PhieuXuatService : DatabaseContext
                     conn, transaction, ct.NguyenLieuID, ct.SoLuong, ct.DonViID,
                     contextCache, unitNameCache);
 
-                var checkSql = "SELECT ISNULL(SoLuongTon, 0) FROM TonKho WHERE NguyenLieuID = @NguyenLieuID";
+                var checkSql = "SELECT ISNULL(SoLuongTon, 0) FROM TonKho WITH (UPDLOCK, ROWLOCK) WHERE NguyenLieuID = @NguyenLieuID";
                 using var checkCmd = new SqlCommand(checkSql, conn, transaction);
                 checkCmd.Parameters.AddWithValue("@NguyenLieuID", ct.NguyenLieuID);
                 var currentTon = Convert.ToDecimal(await checkCmd.ExecuteScalarAsync() ?? 0);
@@ -406,7 +439,6 @@ public class PhieuXuatService : DatabaseContext
                 // Dùng tolerance 0.01 để tránh lỗi sai số quy đổi đơn vị
                 if (currentTon + 0.01m < soLuongTru)
                 {
-                    // Lấy tên nguyên liệu để thông báo rõ ràng hơn
                     var nameSql = "SELECT TenNguyenLieu FROM NguyenLieu WHERE NguyenLieuID = @NguyenLieuID";
                     using var nameCmd = new SqlCommand(nameSql, conn, transaction);
                     nameCmd.Parameters.AddWithValue("@NguyenLieuID", ct.NguyenLieuID);
@@ -417,29 +449,20 @@ public class PhieuXuatService : DatabaseContext
 
                 await DeductLoHangTheoHsdAsync(
                     conn, transaction, ct.NguyenLieuID, soLuongTru,
-                    contextCache, unitNameCache);
+                    contextCache, unitNameCache, allowExpired);
 
                 var updateSql = @"UPDATE TonKho
-                                 SET SoLuongTon = SoLuongTon - @SoLuong, NgayCapNhat = GETDATE()
+                                 SET SoLuongTon = CASE
+                                     WHEN SoLuongTon - @SoLuong < 0 THEN 0
+                                     ELSE SoLuongTon - @SoLuong
+                                 END,
+                                 NgayCapNhat = GETDATE()
                                  WHERE NguyenLieuID = @NguyenLieuID";
                 using var updateCmd = new SqlCommand(updateSql, conn, transaction);
                 updateCmd.Parameters.AddWithValue("@SoLuong", soLuongTru);
                 updateCmd.Parameters.AddWithValue("@NguyenLieuID", ct.NguyenLieuID);
                 await updateCmd.ExecuteNonQueryAsync();
             }
-
-            // Cap nhat trang thai PhieuXuat + chữ ký số
-            var sql = @"UPDATE PhieuXuat
-                       SET TrangThai = 2, NhanVienDuyetID = @NhanVienDuyetID, NgayDuyet = GETDATE(),
-                           ChuKySoDuyet = @ChuKySo
-                       WHERE PhieuXuatID = @PhieuXuatID";
-
-            using var cmd = new SqlCommand(sql, conn, transaction);
-            cmd.Parameters.AddWithValue("@PhieuXuatID", phieuXuatId);
-            cmd.Parameters.AddWithValue("@NhanVienDuyetID", nhanVienDuyetId);
-            cmd.Parameters.AddWithValue("@ChuKySo", (object?)chuKySo ?? DBNull.Value);
-
-            await cmd.ExecuteNonQueryAsync();
 
             transaction.Commit();
             return true;
@@ -456,9 +479,10 @@ public class PhieuXuatService : DatabaseContext
         int nguyenLieuId,
         decimal soLuongTruTheoDonViTon,
         Dictionary<int, IngredientUnitContext> contextCache,
-        Dictionary<int, string> unitNameCache)
+        Dictionary<int, string> unitNameCache,
+        bool allowExpired = false)
     {
-        // Dùng tolerance lớn hơn để xử lý sai số quy đổi đơn vị (đặc biệt khi HeSo có số thập phân)
+        // Dùng tolerance để xử lý sai số quy đổi đơn vị (đặc biệt khi HeSo có số thập phân)
         const decimal tolerance = 0.01m;
         var remaining = soLuongTruTheoDonViTon;
 
@@ -469,12 +493,14 @@ public class PhieuXuatService : DatabaseContext
                     WHERE ct.NguyenLieuID = @NguyenLieuID
                       AND pn.TrangThai = 2
                       AND ct.SoLuongCon > 0
+                      AND (@AllowExpired = 1 OR ct.HSD IS NULL OR ct.HSD >= CAST(GETDATE() AS DATE))
                     ORDER BY CASE WHEN ct.HSD IS NULL THEN 1 ELSE 0 END,
                              ct.HSD ASC, pn.NgayNhap ASC, ct.ChiTietID ASC";
 
         using (var cmd = new SqlCommand(sql, conn, transaction))
         {
             cmd.Parameters.AddWithValue("@NguyenLieuID", nguyenLieuId);
+            cmd.Parameters.AddWithValue("@AllowExpired", allowExpired ? 1 : 0);
             using var reader = await cmd.ExecuteReaderAsync();
             while (await reader.ReadAsync())
             {
@@ -484,41 +510,6 @@ public class PhieuXuatService : DatabaseContext
                     reader.IsDBNull(2) ? null : reader.GetInt32(2),
                     reader.IsDBNull(3) ? null : reader.GetDateTime(3),
                     reader.GetString(4)));
-            }
-        }
-
-        // AUTO-REPAIR: Nếu không có lô nào có SoLuongCon > 0 nhưng TonKho vẫn có tồn,
-        // thử đồng bộ lại SoLuongCon = SoLuong cho các lô hàng đã duyệt
-        if (batches.Count == 0)
-        {
-            var repairSql = @"UPDATE ct SET ct.SoLuongCon = ct.SoLuong
-                              FROM CT_PhieuNhap ct
-                              INNER JOIN PhieuNhap pn ON ct.PhieuNhapID = pn.PhieuNhapID
-                              WHERE ct.NguyenLieuID = @NguyenLieuID
-                                AND pn.TrangThai = 2
-                                AND ct.SoLuong > 0
-                                AND ct.SoLuongCon = 0";
-            using (var repairCmd = new SqlCommand(repairSql, conn, transaction))
-            {
-                repairCmd.Parameters.AddWithValue("@NguyenLieuID", nguyenLieuId);
-                var repairedRows = await repairCmd.ExecuteNonQueryAsync();
-
-                if (repairedRows > 0)
-                {
-                    // Query lại sau khi repair
-                    using var reCmd = new SqlCommand(sql, conn, transaction);
-                    reCmd.Parameters.AddWithValue("@NguyenLieuID", nguyenLieuId);
-                    using var reReader = await reCmd.ExecuteReaderAsync();
-                    while (await reReader.ReadAsync())
-                    {
-                        batches.Add((
-                            reReader.GetInt32(0),
-                            reReader.GetDecimal(1),
-                            reReader.IsDBNull(2) ? null : reReader.GetInt32(2),
-                            reReader.IsDBNull(3) ? null : reReader.GetDateTime(3),
-                            reReader.GetString(4)));
-                    }
-                }
             }
         }
 
@@ -606,7 +597,7 @@ public class PhieuXuatService : DatabaseContext
             var sql = @"UPDATE PhieuXuat
                         SET TrangThai = 3, GhiChu = @LyDoHuy, ChuKySoDuyet = @ChuKyHuy,
                             NhanVienDuyetID = @NhanVienDuyetID, NgayDuyet = GETDATE()
-                        WHERE PhieuXuatID = @PhieuXuatID";
+                        WHERE PhieuXuatID = @PhieuXuatID AND TrangThai = 1";
 
             using var cmd = new SqlCommand(sql, conn);
             cmd.Parameters.AddWithValue("@PhieuXuatID", phieuXuatId);
@@ -614,8 +605,8 @@ public class PhieuXuatService : DatabaseContext
             cmd.Parameters.AddWithValue("@LyDoHuy", (object?)lyDoHuy ?? DBNull.Value);
             cmd.Parameters.AddWithValue("@ChuKyHuy", (object?)chuKyHuy ?? DBNull.Value);
 
-            await cmd.ExecuteNonQueryAsync();
-            return true;
+            var rows = await cmd.ExecuteNonQueryAsync();
+            return rows > 0;
         }
         catch {
             return false;
@@ -630,6 +621,19 @@ public class PhieuXuatService : DatabaseContext
 
         try
         {
+            // Không cho phép xóa phiếu xuất đã duyệt (TrangThai = 2) làm mất lịch sử trừ kho
+            var checkSql = "SELECT TrangThai FROM PhieuXuat WITH (UPDLOCK, ROWLOCK) WHERE PhieuXuatID = @PhieuXuatID";
+            using (var checkCmd = new SqlCommand(checkSql, conn, transaction))
+            {
+                checkCmd.Parameters.AddWithValue("@PhieuXuatID", phieuXuatId);
+                var statusObj = await checkCmd.ExecuteScalarAsync();
+                if (statusObj == null || statusObj == DBNull.Value || Convert.ToByte(statusObj) == 2)
+                {
+                    transaction.Rollback();
+                    return false;
+                }
+            }
+
             // Xóa chi tiết
             var deleteCtSql = "DELETE FROM CT_PhieuXuat WHERE PhieuXuatID = @PhieuXuatID";
             using var deleteCtCmd = new SqlCommand(deleteCtSql, conn, transaction);
@@ -637,10 +641,16 @@ public class PhieuXuatService : DatabaseContext
             await deleteCtCmd.ExecuteNonQueryAsync();
 
             // Xóa PhiếuXuất
-            var deleteSql = "DELETE FROM PhieuXuat WHERE PhieuXuatID = @PhieuXuatID";
+            var deleteSql = "DELETE FROM PhieuXuat WHERE PhieuXuatID = @PhieuXuatID AND TrangThai <> 2";
             using var deleteCmd = new SqlCommand(deleteSql, conn, transaction);
             deleteCmd.Parameters.AddWithValue("@PhieuXuatID", phieuXuatId);
-            await deleteCmd.ExecuteNonQueryAsync();
+            var deleted = await deleteCmd.ExecuteNonQueryAsync();
+
+            if (deleted == 0)
+            {
+                transaction.Rollback();
+                return false;
+            }
 
             transaction.Commit();
             return true;

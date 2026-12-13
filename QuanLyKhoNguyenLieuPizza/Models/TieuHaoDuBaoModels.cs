@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel;
+using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Windows.Media;
 
@@ -6,34 +7,44 @@ namespace QuanLyKhoNguyenLieuPizza.Models;
 
 public static class ForecastMethodHelper
 {
+    public const int WmaId = 1;
+    public const int SesId = 2;
+    public const int HoltId = 3;
+
     public static string ToBadgeName(int ppId, string? dbName = null) => ppId switch
     {
-        1 => "Holt-Winters Cộng",
-        2 => "Holt-Winters Nhân",
-        3 => "WMA",
-        4 => "SES",
-        5 => "Holt Linear",
-        _ => string.IsNullOrWhiteSpace(dbName) ? "Holt-Winters" : dbName
+        WmaId => "WMA",
+        SesId => "SES",
+        HoltId => "Holt",
+        _ => string.IsNullOrWhiteSpace(dbName) ? "WMA" : dbName
     };
 
     public static string ToShortName(int ppId, string? dbName = null) => ppId switch
     {
-        1 => "HW Additive",
-        2 => "HW Multiplicative",
-        3 => "WMA",
-        4 => "SES",
-        5 => "Holt Linear",
-        _ => string.IsNullOrWhiteSpace(dbName) ? "HW Additive" : dbName
+        WmaId => "WMA",
+        SesId => "SES",
+        HoltId => "Holt",
+        _ => string.IsNullOrWhiteSpace(dbName) ? "WMA" : dbName
     };
 
     public static string ToChartName(int ppId) => ppId switch
     {
-        1 => "Holt-Winters Additive",
-        2 => "Holt-Winters Multiplicative",
-        3 => "WMA",
-        4 => "SES",
-        5 => "Holt",
+        WmaId => "WMA",
+        SesId => "SES",
+        HoltId => "Holt",
         _ => $"Model #{ppId}"
+    };
+
+    public static string ToDisplayWithParams(int ppId, decimal? alpha, decimal? beta) => ppId switch
+    {
+        WmaId => "WMA",
+        SesId => alpha.HasValue
+            ? $"SES (α = {alpha.Value.ToString("0.00", CultureInfo.InvariantCulture)})"
+            : "SES",
+        HoltId => alpha.HasValue && beta.HasValue
+            ? $"Holt (α = {alpha.Value.ToString("0.00", CultureInfo.InvariantCulture)}, β = {beta.Value.ToString("0.00", CultureInfo.InvariantCulture)})"
+            : "Holt",
+        _ => ToShortName(ppId)
     };
 }
 
@@ -41,8 +52,6 @@ public class PhuongPhapDuBao
 {
     public int PhuongPhapID { get; set; }
     public string TenPhuongPhap { get; set; } = string.Empty;
-    public string? LoaiMuaVu { get; set; }
-    public int? ChuKyMuaVu { get; set; }
     public bool TrangThai { get; set; } = true;
 }
 
@@ -64,9 +73,13 @@ public class DanhGiaDuBao
     public DateTime DenKyTrain { get; set; }
     public DateTime TuKyTest { get; set; }
     public DateTime DenKyTest { get; set; }
+    public decimal? Alpha { get; set; }
+    public decimal? Beta { get; set; }
+    public decimal? MAE_Train { get; set; }
     public decimal? MAE { get; set; }
     public decimal? RMSE { get; set; }
     public decimal? MAPE { get; set; }
+    public bool LaMoHinhDuocChon { get; set; }
     public DateTime NgayDanhGia { get; set; } = DateTime.Now;
 }
 
@@ -75,9 +88,9 @@ public class DuBao
     public int DuBaoID { get; set; }
     public int NguyenLieuID { get; set; }
     public int PhuongPhapID { get; set; }
+    public int DanhGiaID { get; set; }
     public DateTime KyDuBao { get; set; }
     public decimal SoLuongDuBao { get; set; }
-    public bool LaMoHinhDuocChon { get; set; }
     public DateTime NgayDuBao { get; set; } = DateTime.Now;
     public bool TrangThai { get; set; } = true;
 }
@@ -115,8 +128,8 @@ public class TieuHaoNguyenLieuItem
     public decimal TieuHaoCungKyNamTruoc { get; set; }
 
     // Cột Dự báo kỳ tiếp theo trên Bảng tổng quan
-    public int DuBaoPhuongPhapID { get; set; } = 1;
-    public string DuBaoTenPhuongPhapBadge { get; set; } = "Holt-Winters Cộng";
+    public int DuBaoPhuongPhapID { get; set; } = ForecastMethodHelper.WmaId;
+    public string DuBaoTenPhuongPhapBadge { get; set; } = "WMA";
     public decimal DuBaoKyToi { get; set; }
 
     public string SoMonAnText => $"{SoMonAnDaBan:D2} món";
@@ -381,7 +394,7 @@ public class ModelCellValue
     public decimal Actual { get; set; }
     public string DonViKho { get; set; } = string.Empty;
 
-    public string ForecastText => $"{Forecast:N2}";
+    public string ForecastText => $"{Forecast:N2} {DonViKho}";
     public decimal Diff => Math.Round(Forecast - Actual, 2);
     public decimal Ape => Actual > 0.001m ? Math.Round(Math.Abs(Forecast - Actual) / Actual * 100m, 1) : 0m;
     public int DiffSign => Math.Abs(Diff) < 0.005m ? 0 : (Diff > 0 ? 1 : -1);
@@ -404,16 +417,21 @@ public class BacktestMonthRow
     public ModelCellValue Wma { get; set; } = new();
     public ModelCellValue Ses { get; set; } = new();
     public ModelCellValue Holt { get; set; } = new();
-    public ModelCellValue HwAdd { get; set; } = new();
-    public ModelCellValue HwMul { get; set; } = new();
 }
 
 public class ModelEvalSummary
 {
+    public int DanhGiaID { get; set; }
     public int PhuongPhapID { get; set; }
     public string ShortName => ForecastMethodHelper.ToShortName(PhuongPhapID);
     public string ChartBaseName => ForecastMethodHelper.ToChartName(PhuongPhapID);
+    public string DisplayNameWithParams => ForecastMethodHelper.ToDisplayWithParams(PhuongPhapID, Alpha, Beta);
     public string DonViKho { get; set; } = string.Empty;
+
+    public decimal? Alpha { get; set; }
+    public decimal? Beta { get; set; }
+    public decimal MaeTrain { get; set; }
+    public bool LaMoHinhDuocChon { get; set; }
 
     public decimal NextForecast { get; set; }
     public decimal Mae { get; set; }
@@ -421,6 +439,7 @@ public class ModelEvalSummary
     public decimal Mape { get; set; }
     public double[] TestPredictions { get; set; } = Array.Empty<double>();
 
+    public string MaeTrainText => $"{MaeTrain:N2} {DonViKho}";
     public string MaeText => $"{Mae:N2} {DonViKho}";
     public string RmseText => $"{Rmse:N2} {DonViKho}";
     public string MapeText => $"{Mape:N2}%";
@@ -435,8 +454,8 @@ public class SingleIngredientForecastDetail
 
     public DateTime LatestActualKy { get; set; }
     public DateTime NextForecastKy { get; set; }
-    public int ActivePhuongPhapID { get; set; } = 2;
-    public int OptimalPhuongPhapID { get; set; } = 2;
+    public int ActivePhuongPhapID { get; set; } = ForecastMethodHelper.SesId;
+    public int OptimalPhuongPhapID { get; set; } = ForecastMethodHelper.SesId;
     public decimal TonKhoHienTai { get; set; }
 
     // Kết quả dự báo tháng vừa rồi
@@ -471,4 +490,62 @@ public class LichSuDuBaoRow
     public string TieuHaoThucTeText { get; set; } = "--";
     public string SaiSoLechText { get; set; } = "--";
     public string ApeText { get; set; } = "--";
+}
+
+// =========================================================================
+// MODELS CHO TAB 1: PHÂN TÍCH NHU CẦU NGUYÊN LIỆU & NHẬN XÉT DỮ LIỆU
+// =========================================================================
+
+public class PhanTichTieuHaoPoint
+{
+    public DateTime Ky { get; set; }
+    public decimal SoLuong { get; set; }
+}
+
+public class PhanTichTieuHaoRangeResult
+{
+    public int NguyenLieuID { get; set; }
+    public string MaNguyenLieu { get; set; } = string.Empty;
+    public string TenNguyenLieu { get; set; } = string.Empty;
+    public string DonViKho { get; set; } = "kg";
+    public DateTime FromKy { get; set; }
+    public DateTime ToKy { get; set; }
+    public List<PhanTichTieuHaoPoint> Points { get; set; } = new();
+}
+
+public class MonthlyTableHeaderCell
+{
+    public int Month { get; set; }
+    public string Label => $"T{Month:D2}";
+    public bool IsPeakColumn { get; set; }
+}
+
+public class MonthlyTableValueCell
+{
+    public int Month { get; set; }
+    public string Text { get; set; } = "-";
+    public bool HasValue { get; set; }
+    public bool IsPeakColumn { get; set; }
+}
+
+public class YearMonthlyRowItem
+{
+    public int Nam { get; set; }
+    public string NamText => Nam.ToString();
+    public Brush BadgeBrush { get; set; } = Brushes.RoyalBlue;
+    public Brush AccentBrush { get; set; } = Brushes.RoyalBlue;
+    public List<MonthlyTableValueCell> MonthCells { get; set; } = new();
+    public string TotalText { get; set; } = "0.0";
+    public string AvgText { get; set; } = "0.00";
+}
+
+public class YearAvgBarItem
+{
+    public int Nam { get; set; }
+    public string YearLabel => Nam.ToString();
+    public decimal AvgValue { get; set; }
+    public string ValueLabel { get; set; } = string.Empty;
+    public double BarHeight { get; set; }
+    public Brush BarBrush { get; set; } = Brushes.RoyalBlue;
+    public string ToolTipText { get; set; } = string.Empty;
 }

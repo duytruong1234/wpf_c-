@@ -10,6 +10,7 @@ public class MainViewModel : BaseViewModel
     private readonly OTPViewModel _otpViewModel;
     private readonly ChangePasswordViewModel _changePasswordViewModel;
     private ShellViewModel? _shellViewModel;
+    private bool _isChangingPasswordFromShell;
 
     public object? CurrentView
     {
@@ -37,14 +38,42 @@ public class MainViewModel : BaseViewModel
 
         _otpViewModel.OnVerifySuccess += () =>
         {
+            _isChangingPasswordFromShell = false;
             _changePasswordViewModel.Reset();
             _changePasswordViewModel.Email = _otpViewModel.Email;
             CurrentView = _changePasswordViewModel;
         };
         _otpViewModel.OnClose += () => CurrentView = _loginViewModel;
 
-        _changePasswordViewModel.OnChangePasswordSuccess += () => CurrentView = _loginViewModel;
-        _changePasswordViewModel.OnBack += () => CurrentView = _otpViewModel;
+        _changePasswordViewModel.OnChangePasswordSuccess += () =>
+        {
+            if (_isChangingPasswordFromShell && _shellViewModel != null)
+            {
+                _isChangingPasswordFromShell = false;
+                System.Windows.MessageBox.Show(
+                    "Đổi mật khẩu thành công!",
+                    "Thành công",
+                    System.Windows.MessageBoxButton.OK,
+                    System.Windows.MessageBoxImage.Information);
+                CurrentView = _shellViewModel;
+            }
+            else
+            {
+                CurrentView = _loginViewModel;
+            }
+        };
+        _changePasswordViewModel.OnBack += () =>
+        {
+            if (_isChangingPasswordFromShell && _shellViewModel != null)
+            {
+                _isChangingPasswordFromShell = false;
+                CurrentView = _shellViewModel;
+            }
+            else
+            {
+                CurrentView = _otpViewModel;
+            }
+        };
 
         // Bắt đầu với màn hình đăng nhập
         CurrentView = _loginViewModel;
@@ -83,16 +112,38 @@ public class MainViewModel : BaseViewModel
         // Tạo ShellViewModel SAU khi đăng nhập thành công, khi CurrentUserSession đã được điền
         _shellViewModel = new ShellViewModel();
         _shellViewModel.OnLogout += OnLogout;
+        _shellViewModel.OnChangePassword += OnShellChangePassword;
 
         CurrentView = _shellViewModel;
+    }
+
+    private void OnShellChangePassword()
+    {
+        var email = CurrentUserSession.Instance.CurrentUser?.NhanVien?.Email;
+        if (string.IsNullOrWhiteSpace(email))
+        {
+            System.Windows.MessageBox.Show(
+                "Tài khoản hiện tại chưa có địa chỉ Email để thực hiện đổi mật khẩu. Vui lòng cập nhật Email trong Hồ sơ cá nhân trước.",
+                "Thiếu thông tin Email",
+                System.Windows.MessageBoxButton.OK,
+                System.Windows.MessageBoxImage.Warning);
+            return;
+        }
+
+        _isChangingPasswordFromShell = true;
+        _changePasswordViewModel.Reset();
+        _changePasswordViewModel.Email = email;
+        CurrentView = _changePasswordViewModel;
     }
 
     private void OnLogout()
     {
         // Xóa shell view model khi đăng xuất
+        _isChangingPasswordFromShell = false;
         if (_shellViewModel != null)
         {
             _shellViewModel.OnLogout -= OnLogout;
+            _shellViewModel.OnChangePassword -= OnShellChangePassword;
             _shellViewModel = null;
         }
 

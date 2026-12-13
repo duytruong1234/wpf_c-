@@ -70,35 +70,12 @@ namespace QuanLyKhoNguyenLieuPizza
         {
             base.OnStartup(e);
 
-            // Khởi tạo DI Container
-            Services = ConfigureServices();
-
-            // Tự động tạo Database nếu chưa tồn tại (lần đầu chạy trên máy mới)
-            await DatabaseInitializer.EnsureDatabaseCreatedAsync();
-
-            // Auto-migration: Đảm bảo cột ChuKySo tồn tại (chữ ký số duyệt phiếu)
-            var dbService = Services.GetRequiredService<DatabaseService>();
-            await dbService.EnsureChuKySoColumnsAsync();
-
-            // Migrate hình ảnh cũ sang AppData nếu cần
-            Helpers.ImageStorageHelper.MigrateImagesFromBaseDirectory();
-
-            // Đặt định dạng ngày tháng theo Việt Nam (dd/MM/yyyy)
-            var culture = new CultureInfo("vi-VN");
-            Thread.CurrentThread.CurrentCulture = culture;
-            Thread.CurrentThread.CurrentUICulture = culture;
-            FrameworkElement.LanguageProperty.OverrideMetadata(
-                typeof(FrameworkElement),
-                new FrameworkPropertyMetadata(
-                    XmlLanguage.GetLanguage(culture.IetfLanguageTag)));
-
-            LogToFile("=== App Started ===");
-
+            // Đăng ký bắt ngoại lệ toàn cục NGAY ĐẦU OnStartup trước mọi thao tác DB/async
             DispatcherUnhandledException += (s, args) =>
             {
                 LogToFile($"DISPATCHER EXCEPTION: {args.Exception}");
                 MessageBox.Show(
-                    $"Đã xảy ra lỗi:\n{args.Exception.Message}\n\nChi tiết:\n{args.Exception.StackTrace}",
+                    $"Đã xảy ra lỗi:\n{args.Exception.Message}\n\nChi tiết đã được ghi vào crash.log.",
                     "Lỗi ứng dụng",
                     MessageBoxButton.OK,
                     MessageBoxImage.Error);
@@ -117,29 +94,65 @@ namespace QuanLyKhoNguyenLieuPizza
                 args.SetObserved();
             };
 
-            // Hiển thị màn hình khởi động
-            var splash = new SplashWindow();
-            splash.Show();
-
-            // Đợi màn hình khởi động hiển thị (và khởi tạo bất đồng bộ)
-            await splash.WaitAndCloseAsync();
-            splash.Close();
-
-            // Mở cửa sổ chính
-            ShutdownMode = ShutdownMode.OnMainWindowClose;
-            var mainWindow = new MainWindow();
             try
             {
-                mainWindow.Icon = new System.Windows.Media.Imaging.BitmapImage(
-                    new Uri("pack://application:,,,/Resources/Images/app.ico", UriKind.Absolute));
-            }
-            catch
-            {
-                // Không tìm thấy tài nguyên icon - tiếp tục với icon mặc định
-            }
-            MainWindow = mainWindow;
-            mainWindow.Show();
-        }
+                // Khởi tạo DI Container
+                Services = ConfigureServices();
 
+                // Tự động tạo Database nếu chưa tồn tại (lần đầu chạy trên máy mới)
+                await DatabaseInitializer.EnsureDatabaseCreatedAsync();
+
+                // Auto-migration: Đảm bảo cột ChuKySo và schema chuẩn tồn tại
+                var dbService = Services.GetRequiredService<DatabaseService>();
+                await dbService.EnsureChuKySoColumnsAsync();
+
+                // Migrate hình ảnh cũ sang AppData nếu cần
+                Helpers.ImageStorageHelper.MigrateImagesFromBaseDirectory();
+
+                // Đặt định dạng ngày tháng theo Việt Nam (dd/MM/yyyy)
+                var culture = new CultureInfo("vi-VN");
+                Thread.CurrentThread.CurrentCulture = culture;
+                Thread.CurrentThread.CurrentUICulture = culture;
+                FrameworkElement.LanguageProperty.OverrideMetadata(
+                    typeof(FrameworkElement),
+                    new FrameworkPropertyMetadata(
+                        XmlLanguage.GetLanguage(culture.IetfLanguageTag)));
+
+                LogToFile("=== App Started ===");
+
+                // Hiển thị màn hình khởi động
+                var splash = new SplashWindow();
+                splash.Show();
+
+                // Đợi màn hình khởi động hiển thị (và khởi tạo bất đồng bộ)
+                await splash.WaitAndCloseAsync();
+                splash.Close();
+
+                // Mở cửa sổ chính
+                ShutdownMode = ShutdownMode.OnMainWindowClose;
+                var mainWindow = new MainWindow();
+                try
+                {
+                    mainWindow.Icon = new System.Windows.Media.Imaging.BitmapImage(
+                        new Uri("pack://application:,,,/Resources/Images/app.ico", UriKind.Absolute));
+                }
+                catch
+                {
+                    // Không tìm thấy tài nguyên icon - tiếp tục với icon mặc định
+                }
+                MainWindow = mainWindow;
+                mainWindow.Show();
+            }
+            catch (Exception ex)
+            {
+                LogToFile($"STARTUP EXCEPTION: {ex}");
+                MessageBox.Show(
+                    $"Không thể khởi động ứng dụng:\n{ex.Message}\n\nVui lòng kiểm tra SQL Server và cấu hình kết nối.",
+                    "Lỗi khởi động",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
+                Shutdown(1);
+            }
+        }
     }
 }

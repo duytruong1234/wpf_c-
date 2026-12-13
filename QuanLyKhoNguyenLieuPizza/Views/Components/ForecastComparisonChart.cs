@@ -11,7 +11,7 @@ using QuanLyKhoNguyenLieuPizza.Models;
 namespace QuanLyKhoNguyenLieuPizza.Views.Components;
 
 /// <summary>
-/// Biểu đồ đường đối chiếu thực nghiệm giữa các mô hình dự báo (WMA, SES, Holt, HW Additive, HW Multiplicative)
+/// Biểu đồ đường đối chiếu thực nghiệm giữa 3 mô hình dự báo (WMA, SES, Holt)
 /// với Số lượng tiêu hao thực tế trên tập kiểm thử.
 /// </summary>
 public class ForecastComparisonChart : FrameworkElement
@@ -41,24 +41,42 @@ public class ForecastComparisonChart : FrameworkElement
         set => SetValue(SeriesProperty, value);
     }
 
+    private bool _isSubscribed;
+
     public ForecastComparisonChart()
     {
         _toolTip.PlacementTarget = this;
+        Loaded += (_, _) => AttachSeries(Series);
+        Unloaded += (_, _) =>
+        {
+            _toolTip.IsOpen = false;
+            DetachSeries(Series);
+        };
     }
 
     private static T Freeze<T>(T f) where T : Freezable { f.Freeze(); return f; }
 
+    private void AttachSeries(IEnumerable? series)
+    {
+        if (_isSubscribed || series == null) return;
+        if (series is INotifyCollectionChanged col) col.CollectionChanged += OnCollectionChanged;
+        foreach (var s in series.OfType<INotifyPropertyChanged>()) s.PropertyChanged += OnItemChanged;
+        _isSubscribed = true;
+    }
+
+    private void DetachSeries(IEnumerable? series)
+    {
+        if (!_isSubscribed || series == null) return;
+        if (series is INotifyCollectionChanged col) col.CollectionChanged -= OnCollectionChanged;
+        foreach (var s in series.OfType<INotifyPropertyChanged>()) s.PropertyChanged -= OnItemChanged;
+        _isSubscribed = false;
+    }
+
     private static void OnSeriesChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         var chart = (ForecastComparisonChart)d;
-        if (e.OldValue is INotifyCollectionChanged oldCol) oldCol.CollectionChanged -= chart.OnCollectionChanged;
-        if (e.OldValue is IEnumerable oldItems)
-            foreach (var s in oldItems.OfType<INotifyPropertyChanged>()) s.PropertyChanged -= chart.OnItemChanged;
-
-        if (e.NewValue is INotifyCollectionChanged newCol) newCol.CollectionChanged += chart.OnCollectionChanged;
-        if (e.NewValue is IEnumerable newItems)
-            foreach (var s in newItems.OfType<INotifyPropertyChanged>()) s.PropertyChanged += chart.OnItemChanged;
-
+        chart.DetachSeries(e.OldValue as IEnumerable);
+        chart.AttachSeries(e.NewValue as IEnumerable);
         chart.InvalidateVisual();
     }
 

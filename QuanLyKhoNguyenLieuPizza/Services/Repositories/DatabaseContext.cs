@@ -185,8 +185,110 @@ public abstract class DatabaseContext
             using (var cmd = new SqlCommand(ctKiemKeExtraColumnsSql, conn))
                 await cmd.ExecuteNonQueryAsync();
 
+            // Phase 6: Đảm bảo cấu trúc 3 bảng Dự báo mới (PhuongPhapDuBao, DanhGiaDuBao, DuBao) với 3 phương pháp WMA, SES, Holt
+            const string forecastSchemaMigrationSql = @"
+                IF OBJECT_ID('dbo.DuBao', 'U') IS NULL
+                   OR OBJECT_ID('dbo.DanhGiaDuBao', 'U') IS NULL
+                   OR OBJECT_ID('dbo.PhuongPhapDuBao', 'U') IS NULL
+                   OR NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('dbo.DuBao') AND name = 'DanhGiaID')
+                   OR NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('dbo.DanhGiaDuBao') AND name = 'Alpha')
+                   OR NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('dbo.DanhGiaDuBao') AND name = 'Beta')
+                   OR NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('dbo.DanhGiaDuBao') AND name = 'MAE_Train')
+                   OR NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('dbo.DanhGiaDuBao') AND name = 'LaMoHinhDuocChon')
+                   OR EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('dbo.PhuongPhapDuBao') AND name = 'LoaiMuaVu')
+                BEGIN
+                    DROP TABLE IF EXISTS dbo.DuBao;
+                    DROP TABLE IF EXISTS dbo.DanhGiaDuBao;
+                    DROP TABLE IF EXISTS dbo.PhuongPhapDuBao;
+
+                    CREATE TABLE dbo.PhuongPhapDuBao
+                    (
+                        PhuongPhapID INT IDENTITY(1,1) NOT NULL,
+                        TenPhuongPhap NVARCHAR(100) NOT NULL,
+                        TrangThai BIT NOT NULL DEFAULT (1),
+                        CONSTRAINT PK_PhuongPhapDuBao PRIMARY KEY (PhuongPhapID)
+                    );
+
+                    CREATE TABLE dbo.DanhGiaDuBao
+                    (
+                        DanhGiaID INT IDENTITY(1,1) NOT NULL,
+                        NguyenLieuID INT NOT NULL,
+                        PhuongPhapID INT NOT NULL,
+                        TuKyTrain DATE NOT NULL,
+                        DenKyTrain DATE NOT NULL,
+                        TuKyTest DATE NOT NULL,
+                        DenKyTest DATE NOT NULL,
+                        Alpha DECIMAL(5,4) NULL,
+                        Beta DECIMAL(5,4) NULL,
+                        MAE_Train DECIMAL(18,4) NULL,
+                        MAE DECIMAL(18,4) NULL,
+                        RMSE DECIMAL(18,4) NULL,
+                        MAPE DECIMAL(18,4) NULL,
+                        LaMoHinhDuocChon BIT NOT NULL DEFAULT (0),
+                        NgayDanhGia DATETIME NOT NULL DEFAULT (GETDATE()),
+                        CONSTRAINT PK_DanhGiaDuBao PRIMARY KEY (DanhGiaID),
+                        CONSTRAINT FK_DanhGiaDuBao_NguyenLieu FOREIGN KEY (NguyenLieuID) REFERENCES dbo.NguyenLieu(NguyenLieuID),
+                        CONSTRAINT FK_DanhGiaDuBao_PhuongPhap FOREIGN KEY (PhuongPhapID) REFERENCES dbo.PhuongPhapDuBao(PhuongPhapID),
+                        CONSTRAINT CK_DanhGiaDuBao_Alpha CHECK (Alpha IS NULL OR Alpha BETWEEN 0 AND 1),
+                        CONSTRAINT CK_DanhGiaDuBao_Beta CHECK (Beta IS NULL OR Beta BETWEEN 0 AND 1)
+                    );
+
+                    CREATE TABLE dbo.DuBao
+                    (
+                        DuBaoID INT IDENTITY(1,1) NOT NULL,
+                        NguyenLieuID INT NOT NULL,
+                        PhuongPhapID INT NOT NULL,
+                        DanhGiaID INT NOT NULL,
+                        KyDuBao DATE NOT NULL,
+                        SoLuongDuBao DECIMAL(18,3) NOT NULL,
+                        NgayDuBao DATETIME NOT NULL DEFAULT (GETDATE()),
+                        TrangThai BIT NOT NULL DEFAULT (1),
+                        CONSTRAINT PK_DuBao PRIMARY KEY (DuBaoID),
+                        CONSTRAINT FK_DuBao_NguyenLieu FOREIGN KEY (NguyenLieuID) REFERENCES dbo.NguyenLieu(NguyenLieuID),
+                        CONSTRAINT FK_DuBao_PhuongPhap FOREIGN KEY (PhuongPhapID) REFERENCES dbo.PhuongPhapDuBao(PhuongPhapID),
+                        CONSTRAINT FK_DuBao_DanhGiaDuBao FOREIGN KEY (DanhGiaID) REFERENCES dbo.DanhGiaDuBao(DanhGiaID)
+                    );
+
+                    INSERT INTO dbo.PhuongPhapDuBao (TenPhuongPhap, TrangThai)
+                    VALUES (N'WMA', 1), (N'SES', 1), (N'Holt', 1);
+                END";
+            using (var cmd = new SqlCommand(forecastSchemaMigrationSql, conn))
+                await cmd.ExecuteNonQueryAsync();
+
+            // Phase 7: Đảm bảo ràng buộc UNIQUE trên TonKho(NguyenLieuID), DuLieuTieuHao(NguyenLieuID, KyTieuHao) và NhanVien(Email)
+            const string uniqueIndexMigrationSql = @"
+                IF OBJECT_ID('dbo.TonKho', 'U') IS NOT NULL
+                   AND NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID('dbo.TonKho') AND name = 'UQ_TonKho_NguyenLieuID')
+                   AND NOT EXISTS (SELECT NguyenLieuID FROM dbo.TonKho GROUP BY NguyenLieuID HAVING COUNT(*) > 1)
+                BEGIN
+                    CREATE UNIQUE NONCLUSTERED INDEX UQ_TonKho_NguyenLieuID
+                    ON dbo.TonKho (NguyenLieuID);
+                END
+
+                IF OBJECT_ID('dbo.DuLieuTieuHao', 'U') IS NOT NULL
+                   AND NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID('dbo.DuLieuTieuHao') AND name = 'UQ_DuLieuTieuHao_NL_Ky')
+                   AND NOT EXISTS (SELECT NguyenLieuID, KyTieuHao FROM dbo.DuLieuTieuHao GROUP BY NguyenLieuID, KyTieuHao HAVING COUNT(*) > 1)
+                BEGIN
+                    CREATE UNIQUE NONCLUSTERED INDEX UQ_DuLieuTieuHao_NL_Ky
+                    ON dbo.DuLieuTieuHao (NguyenLieuID, KyTieuHao);
+                END
+
+                IF OBJECT_ID('dbo.NhanVien', 'U') IS NOT NULL
+                   AND NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID('dbo.NhanVien') AND name = 'UX_NhanVien_Email')
+                   AND NOT EXISTS (SELECT Email FROM dbo.NhanVien WHERE Email IS NOT NULL AND LTRIM(RTRIM(Email)) <> '' GROUP BY Email HAVING COUNT(*) > 1)
+                BEGIN
+                    CREATE UNIQUE NONCLUSTERED INDEX UX_NhanVien_Email
+                    ON dbo.NhanVien (Email)
+                    WHERE Email IS NOT NULL AND Email <> '';
+                END";
+            using (var cmd = new SqlCommand(uniqueIndexMigrationSql, conn))
+                await cmd.ExecuteNonQueryAsync();
+
         }
-        catch { }
+        catch (Exception ex)
+        {
+            App.LogToFile($"EnsureChuKySoColumnsAsync migration error: {ex.Message}");
+        }
     }
 
     protected sealed class IngredientUnitContext

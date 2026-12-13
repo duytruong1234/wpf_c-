@@ -112,6 +112,15 @@ public class DonHangViewModel : BaseViewModel
         set => SetProperty(ref _isDetailOpen, value);
     }
 
+    public bool CanViewBanHang
+    {
+        get
+        {
+            var chucVu = (CurrentUserSession.Instance.CurrentUser?.NhanVien?.ChucVu?.TenChucVu?.Trim() ?? "").ToLower();
+            return chucVu.Contains("bán hàng") || chucVu.Contains("ban hang");
+        }
+    }
+
     public bool IsDeleteDialogOpen
     {
         get => _isDeleteDialogOpen;
@@ -318,7 +327,30 @@ public class DonHangViewModel : BaseViewModel
 
         try
         {
-            bool success = await _db.DeleteDonHangAsync(DeletingDonHang);
+            // Áp dụng đúng quy tắc 24h và hoàn kho / hoàn lô FEFO / hoàn DuLieuTieuHao cho PhieuBanHang
+            bool success;
+            if (DeletingDonHang.DonHangID == 0 && !string.IsNullOrEmpty(DeletingDonHang.MaDonHang))
+            {
+                bool isOver24h = (DateTime.Now - DeletingDonHang.NgayTao).TotalHours > 24;
+                if (isOver24h)
+                {
+                    MessageBox.Show(
+                        "Không thể xóa hóa đơn đã quá 24 giờ kể từ thời điểm tạo!",
+                        "Không được phép",
+                        MessageBoxButton.OK,
+                        MessageBoxImage.Warning);
+                    IsDeleteDialogOpen = false;
+                    DeletingDonHang = null;
+                    return;
+                }
+
+                success = await _db.DeletePhieuBanHangWithRestoreAsync(DeletingDonHang.MaDonHang);
+            }
+            else
+            {
+                success = await _db.DeleteDonHangAsync(DeletingDonHang);
+            }
+
             if (success)
             {
                 IsDeleteDialogOpen = false;

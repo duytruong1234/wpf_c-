@@ -423,7 +423,7 @@ public class PhieuNhapService : DatabaseContext
             using var conn = GetConnection();
             await conn.OpenAsync();
 
-            var sql = @"SELECT TOP 1 MaPhieuNhap FROM PhieuNhap
+            var sql = @"SELECT TOP 1 MaPhieuNhap FROM PhieuNhap WITH (UPDLOCK, HOLDLOCK)
                        WHERE MaPhieuNhap LIKE 'PN%'
                        ORDER BY PhieuNhapID DESC";
 
@@ -486,7 +486,7 @@ public class PhieuNhapService : DatabaseContext
                            SET NhanVienNhapID = @NhanVienNhapID, NhaCungCapID = @NhaCungCapID,
                                NgayNhap = @NgayNhap, TongTien = @TongTien, TrangThai = @TrangThai,
                                LoaiPhieu = @LoaiPhieu, KiemKeID = @KiemKeID, ChuKyNhap = @ChuKyNhap
-                           WHERE PhieuNhapID = @PhieuNhapID";
+                           WHERE PhieuNhapID = @PhieuNhapID AND TrangThai = 1";
 
                 using var cmd = new SqlCommand(sql, conn, transaction);
                 cmd.Parameters.AddWithValue("@PhieuNhapID", phieuNhapId);
@@ -499,7 +499,11 @@ public class PhieuNhapService : DatabaseContext
                 cmd.Parameters.AddWithValue("@KiemKeID", phieuNhap.KiemKeID ?? (object)DBNull.Value);
                 cmd.Parameters.AddWithValue("@ChuKyNhap", phieuNhap.ChuKyNhap ?? (object)DBNull.Value);
 
-                await cmd.ExecuteNonQueryAsync();
+                var updatedRows = await cmd.ExecuteNonQueryAsync();
+                if (updatedRows == 0)
+                {
+                    throw new InvalidOperationException("Chỉ được phép chỉnh sửa phiếu nhập đang ở trạng thái Chờ duyệt.");
+                }
 
                 // Xóa chi tiết hiện có
                 var deleteSql = "DELETE FROM CT_PhieuNhap WHERE PhieuNhapID = @PhieuNhapID";
@@ -711,17 +715,21 @@ public class PhieuNhapService : DatabaseContext
             // Chỉ hoàn tác tồn kho nếu phiếu đã được duyệt (TrangThai == 2)
             if (trangThai == 2)
             {
-                // Lấy chi tiết để hoàn tác TồnKho
-                var chiTiets = new List<(int NguyenLieuID, decimal SoLuong, int? DonViID)>();
+                // Lấy chi tiết kèm SoLuongCon để kiểm tra lô đã bị tiêu thụ/xuất chưa
+                var chiTiets = new List<(int NguyenLieuID, decimal SoLuong, decimal SoLuongCon, int? DonViID)>();
 
-                var getSql = "SELECT NguyenLieuID, SoLuong, DonViID FROM CT_PhieuNhap WHERE PhieuNhapID = @PhieuNhapID";
+                var getSql = "SELECT NguyenLieuID, SoLuong, SoLuongCon, DonViID FROM CT_PhieuNhap WITH (UPDLOCK, ROWLOCK) WHERE PhieuNhapID = @PhieuNhapID";
                 using var getCmd = new SqlCommand(getSql, conn, transaction);
                 getCmd.Parameters.AddWithValue("@PhieuNhapID", phieuNhapId);
 
                 using var reader = await getCmd.ExecuteReaderAsync();
                 while (await reader.ReadAsync())
                 {
-                    chiTiets.Add((reader.GetInt32(0), reader.GetDecimal(1), reader.IsDBNull(2) ? null : reader.GetInt32(2)));
+                    chiTiets.Add((
+                        reader.GetInt32(0),
+                        reader.GetDecimal(1),
+                        reader.GetDecimal(2),
+                        reader.IsDBNull(3) ? null : reader.GetInt32(3)));
                 }
                 reader.Close();
 
@@ -731,6 +739,22 @@ public class PhieuNhapService : DatabaseContext
 
                 foreach (var ct in chiTiets)
                 {
+                    // Chặn xóa phiếu nhập nếu lô hàng này đã bị tiêu thụ một phần (tránh lệch TonKho vs SoLuongCon)
+                    if (ct.SoLuongCon + 0.0001m < ct.SoLuong)
+                    {
+                        var getTenLoSql = "SELECT TenNguyenLieu FROM NguyenLieu WHERE NguyenLieuID = @NguyenLieuID";
+                        string tenNLLo = "Nguyên liệu";
+                        using (var getTenLoCmd = new SqlCommand(getTenLoSql, conn, transaction))
+                        {
+                            getTenLoCmd.Parameters.AddWithValue("@NguyenLieuID", ct.NguyenLieuID);
+                            var tenResult = await getTenLoCmd.ExecuteScalarAsync();
+                            if (tenResult != null && tenResult != DBNull.Value)
+                                tenNLLo = tenResult.ToString() ?? "Nguyên liệu";
+                        }
+                        throw new InvalidOperationException(
+                            $"Không thể xóa phiếu nhập vì lô nguyên liệu '{tenNLLo}' đã được sử dụng một phần (Nhập: {ct.SoLuong:N2}, Còn lại: {ct.SoLuongCon:N2}).");
+                    }
+
                     var soLuongHoanTac = await ConvertAmountToStockUnitAsync(
                         conn, transaction, ct.NguyenLieuID, ct.SoLuong, ct.DonViID,
                         contextCache, unitNameCache);

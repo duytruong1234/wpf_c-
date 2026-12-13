@@ -115,14 +115,7 @@ public class ChangePasswordViewModel : BaseViewModel
 
     public ChangePasswordViewModel()
     {
-        try
-        {
-            _databaseService = App.Services.GetRequiredService<DatabaseService>();
-        }
-        catch
-        {
-            _databaseService = App.Services.GetRequiredService<DatabaseService>();
-        }
+        _databaseService = App.Services.GetRequiredService<DatabaseService>();
 
         ChangePasswordCommand = new AsyncRelayCommand(ExecuteChangePasswordAsync, CanExecuteChangePassword);
         BackCommand = new RelayCommand(_ => OnBack?.Invoke());
@@ -147,9 +140,14 @@ public class ChangePasswordViewModel : BaseViewModel
             return;
         }
 
-        int strength = 0;
+        if (NewPassword.Length < 8)
+        {
+            PasswordStrength = 1;
+            PasswordStrengthText = "Yếu (tối thiểu 8 ký tự)";
+            return;
+        }
 
-        if (NewPassword.Length >= 8) strength++;
+        int strength = 1; // Đạt tối thiểu 8 ký tự
         if (NewPassword.Any(char.IsUpper)) strength++;
         if (NewPassword.Any(char.IsDigit)) strength++;
         if (NewPassword.Any(c => !char.IsLetterOrDigit(c))) strength++;
@@ -180,6 +178,7 @@ public class ChangePasswordViewModel : BaseViewModel
     private bool CanExecuteChangePassword(object? parameter)
     {
         return !string.IsNullOrWhiteSpace(NewPassword) &&
+               NewPassword.Length >= 8 &&
                !string.IsNullOrWhiteSpace(ConfirmPassword) &&
                PasswordsMatch &&
                PasswordStrength >= 2 &&

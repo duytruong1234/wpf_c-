@@ -191,19 +191,22 @@ public class SaoLuuViewModel : BaseViewModel
                 var connectionString = GetConnectionString();
                 var builder = new SqlConnectionStringBuilder(connectionString);
                 var dbName = string.IsNullOrWhiteSpace(builder.InitialCatalog) ? "QLKNL_PIZZA" : builder.InitialCatalog;
+                var safeDbName = dbName.Replace("]", "]]");
                 using var connection = new SqlConnection(connectionString);
                 connection.Open();
 
-                // Thực hiện backup
+                // Thực hiện backup bằng tham số hóa đường dẫn (chống SQL Injection & lỗi ký tự ')
                 var sql = $@"
-                    BACKUP DATABASE [{dbName}]
-                    TO DISK = N'{backupPath}'
+                    BACKUP DATABASE [{safeDbName}]
+                    TO DISK = @BackupPath
                     WITH FORMAT, INIT,
-                    NAME = N'PizzaInn Backup - {DateTime.Now:dd/MM/yyyy HH:mm}',
+                    NAME = @BackupName,
                     COMPRESSION,
                     STATS = 10";
 
                 using var command = new SqlCommand(sql, connection);
+                command.Parameters.AddWithValue("@BackupPath", backupPath);
+                command.Parameters.AddWithValue("@BackupName", $"PizzaInn Backup - {DateTime.Now:dd/MM/yyyy HH:mm}");
                 command.CommandTimeout = 300; // 5 phút timeout
                 command.ExecuteNonQuery();
             });
@@ -280,45 +283,67 @@ public class SaoLuuViewModel : BaseViewModel
 
             await Task.Run(() =>
             {
+                // Đóng toàn bộ connection pool trước khi chuyển SINGLE_USER để tránh kẹt kết nối
+                SqlConnection.ClearAllPools();
+
                 // Kết nối vào master database để thực hiện restore
                 var connectionString = GetConnectionString();
                 var builder = new SqlConnectionStringBuilder(connectionString);
                 var dbName = string.IsNullOrWhiteSpace(builder.InitialCatalog) ? "QLKNL_PIZZA" : builder.InitialCatalog;
+                var safeDbName = dbName.Replace("]", "]]");
                 builder.InitialCatalog = "master";
 
                 using var connection = new SqlConnection(builder.ConnectionString);
                 connection.Open();
 
-                // Đặt database về single user mode
+                bool switchedToSingleUser = false;
                 try
                 {
-                    using var cmdSingle = new SqlCommand(
-                        "ALTER DATABASE [{dbName}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE;",
-                        connection);
-                    cmdSingle.CommandTimeout = 60;
-                    cmdSingle.ExecuteNonQuery();
+                    // Đặt database về single user mode (nếu DB đã tồn tại)
+                    using (var cmdSingle = new SqlCommand(
+                        $@"IF DB_ID(@DbName) IS NOT NULL
+                           ALTER DATABASE [{safeDbName}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE;",
+                        connection))
+                    {
+                        cmdSingle.Parameters.AddWithValue("@DbName", dbName);
+                        cmdSingle.CommandTimeout = 60;
+                        cmdSingle.ExecuteNonQuery();
+                        switchedToSingleUser = true;
+                    }
+
+                    // Thực hiện restore với tham số hóa đường dẫn @BackupPath
+                    var sql = $@"
+                        RESTORE DATABASE [{safeDbName}]
+                        FROM DISK = @BackupPath
+                        WITH REPLACE, STATS = 10";
+
+                    using var command = new SqlCommand(sql, connection);
+                    command.Parameters.AddWithValue("@BackupPath", backupPath);
+                    command.CommandTimeout = 600; // 10 phút timeout
+                    command.ExecuteNonQuery();
                 }
-                catch
+                finally
                 {
-                    // Database có thể chưa tồn tại, bỏ qua lỗi
+                    // Luôn đưa database trở lại MULTI_USER để tránh treo DB ở SINGLE_USER khi restore lỗi
+                    if (switchedToSingleUser)
+                    {
+                        try
+                        {
+                            using var cmdMulti = new SqlCommand(
+                                $@"IF DB_ID(@DbName) IS NOT NULL
+                                   ALTER DATABASE [{safeDbName}] SET MULTI_USER;",
+                                connection);
+                            cmdMulti.Parameters.AddWithValue("@DbName", dbName);
+                            cmdMulti.CommandTimeout = 60;
+                            cmdMulti.ExecuteNonQuery();
+                        }
+                        catch (Exception multiEx)
+                        {
+                            App.LogToFile($"Failed to switch DB back to MULTI_USER: {multiEx.Message}");
+                        }
+                    }
+                    SqlConnection.ClearAllPools();
                 }
-
-                // Thực hiện restore
-                var sql = $@"
-                    RESTORE DATABASE [{dbName}]
-                    FROM DISK = N'{backupPath}'
-                    WITH REPLACE, STATS = 10";
-
-                using var command = new SqlCommand(sql, connection);
-                command.CommandTimeout = 600; // 10 phút timeout
-                command.ExecuteNonQuery();
-
-                // Đặt lại multi user mode
-                using var cmdMulti = new SqlCommand(
-                    "ALTER DATABASE [{dbName}] SET MULTI_USER;",
-                    connection);
-                cmdMulti.CommandTimeout = 60;
-                cmdMulti.ExecuteNonQuery();
             });
 
             ProgressValue = 100;

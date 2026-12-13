@@ -89,16 +89,44 @@ public class TieuHaoDuBaoService : DatabaseContext
             using var conn = GetConnection();
             await conn.OpenAsync();
 
-            // Đảm bảo kỳ dự báo nextMonth đã có trong bảng DuBao (nếu vừa phát sinh giao dịch kỳ mới)
-            int dbCountForNext = 0;
-            using (var chkCmd = new SqlCommand("SELECT COUNT(*) FROM DuBao WHERE KyDuBao = @KyNext AND LaMoHinhDuocChon = 1 AND TrangThai = 1", conn))
+            // Đảm bảo đã có dữ liệu đánh giá & dự báo cho 3 mô hình (WMA, SES, Holt)
+            int dgCount = 0;
+            using (var chkDgCmd = new SqlCommand("SELECT COUNT(*) FROM DanhGiaDuBao WHERE LaMoHinhDuocChon = 1", conn))
             {
-                chkCmd.Parameters.AddWithValue("@KyNext", nextMonth);
-                dbCountForNext = Convert.ToInt32(await chkCmd.ExecuteScalarAsync() ?? 0);
+                dgCount = Convert.ToInt32(await chkDgCmd.ExecuteScalarAsync() ?? 0);
             }
-            if (dbCountForNext == 0)
+            if (dgCount == 0)
             {
-                await EnsureFiveModelsForecastForPeriodAsync(conn, kyCur);
+                await EnsureThreeModelsForecastForAllAsync(conn);
+            }
+
+            // Nếu đang xem kỳ mới nhất mà chưa có dự báo cho kỳ tiếp theo (nextMonth) của mô hình được chọn, tự tính theo Trường hợp 2
+            DateTime? maxActualKy = null;
+            using (var maxCmd = new SqlCommand("SELECT MAX(KyTieuHao) FROM DuLieuTieuHao", conn))
+            {
+                var obj = await maxCmd.ExecuteScalarAsync();
+                if (obj != null && obj != DBNull.Value)
+                {
+                    var d = Convert.ToDateTime(obj);
+                    maxActualKy = new DateTime(d.Year, d.Month, 1);
+                }
+            }
+            if (maxActualKy.HasValue && kyCur == maxActualKy.Value)
+            {
+                int nextCount = 0;
+                using (var cntCmd = new SqlCommand(@"
+                    SELECT COUNT(*)
+                    FROM DuBao db
+                    INNER JOIN DanhGiaDuBao dg ON db.DanhGiaID = dg.DanhGiaID
+                    WHERE db.KyDuBao = @KyNext AND db.TrangThai = 1 AND dg.LaMoHinhDuocChon = 1", conn))
+                {
+                    cntCmd.Parameters.AddWithValue("@KyNext", nextMonth);
+                    nextCount = Convert.ToInt32(await cntCmd.ExecuteScalarAsync() ?? 0);
+                }
+                if (nextCount == 0)
+                {
+                    await EnsureNextPeriodForecastFromSelectedModelsAsync(conn, nextMonth);
+                }
             }
 
             var dishCountMap = new Dictionary<int, int>();
@@ -112,7 +140,7 @@ public class TieuHaoDuBaoService : DatabaseContext
                 IngredientDishes AS (
                     SELECT cp.NguyenLieuID, sp.MaHangHoa, sp.SizeID
                     FROM SoldPizzas sp
-                    INNER JOIN CongThuc_Pizza cp ON sp.MaHangHoa = cp.MaHangHoa AND sp.SizeID = RTRIM(cp.SizeID)
+                    INNER JOIN CongThuc_Pizza cp ON RTRIM(sp.MaHangHoa) = RTRIM(cp.MaHangHoa) AND sp.SizeID = RTRIM(cp.SizeID)
                     UNION
                     SELECT 26 AS NguyenLieuID, sp.MaHangHoa, sp.SizeID
                     FROM SoldPizzas sp
@@ -146,8 +174,8 @@ public class TieuHaoDuBaoService : DatabaseContext
                        ISNULL(thCur.SoLuongTieuHao, 0) AS CurVal,
                        ISNULL(thPrevM.SoLuongTieuHao, 0) AS PrevMVal,
                        ISNULL(thPrevY.SoLuongTieuHao, 0) AS PrevYVal,
-                       ISNULL(dbChosen.PhuongPhapID, 1) AS ChosenPpId,
-                       ISNULL(dbChosen.TenPhuongPhap, N'Holt-Winters cộng tính') AS ChosenPpName,
+                       ISNULL(dbChosen.PhuongPhapID, ISNULL(dgChosen.PhuongPhapID, 1)) AS ChosenPpId,
+                       ISNULL(dbChosen.TenPhuongPhap, ISNULL(dgChosen.TenPhuongPhap, N'WMA')) AS ChosenPpName,
                        ISNULL(dbChosen.SoLuongDuBao, 0) AS NextForecastVal
                 FROM NguyenLieu nl
                 LEFT JOIN DonViTinh dvt ON nl.DonViID = dvt.DonViID
@@ -157,12 +185,22 @@ public class TieuHaoDuBaoService : DatabaseContext
                 OUTER APPLY (
                     SELECT TOP 1 db.PhuongPhapID, pp.TenPhuongPhap, db.SoLuongDuBao
                     FROM DuBao db
+                    INNER JOIN DanhGiaDuBao dg ON db.DanhGiaID = dg.DanhGiaID
                     LEFT JOIN PhuongPhapDuBao pp ON db.PhuongPhapID = pp.PhuongPhapID
                     WHERE db.NguyenLieuID = nl.NguyenLieuID
                       AND db.KyDuBao = @KyNext
                       AND db.TrangThai = 1
-                    ORDER BY db.LaMoHinhDuocChon DESC, db.PhuongPhapID ASC
+                      AND dg.LaMoHinhDuocChon = 1
+                    ORDER BY db.NgayDuBao DESC, db.DuBaoID DESC
                 ) dbChosen
+                OUTER APPLY (
+                    SELECT TOP 1 dg.PhuongPhapID, pp.TenPhuongPhap
+                    FROM DanhGiaDuBao dg
+                    LEFT JOIN PhuongPhapDuBao pp ON dg.PhuongPhapID = pp.PhuongPhapID
+                    WHERE dg.NguyenLieuID = nl.NguyenLieuID
+                      AND dg.LaMoHinhDuocChon = 1
+                    ORDER BY dg.NgayDanhGia DESC, dg.DanhGiaID DESC
+                ) dgChosen
                 WHERE ISNULL(nl.TrangThai, 1) = 1";
 
             if (nguyenLieuId.HasValue)
@@ -282,7 +320,7 @@ public class TieuHaoDuBaoService : DatabaseContext
                            sl.SoLuongBan * CAST(cp.SoLuong AS DECIMAL(18,4)) AS TotalBomAmount
                     FROM SoldLines sl
                     INNER JOIN CongThuc_Pizza cp
-                        ON sl.MaHangHoa = cp.MaHangHoa
+                        ON RTRIM(sl.MaHangHoa) = RTRIM(cp.MaHangHoa)
                        AND sl.SizeID = RTRIM(cp.SizeID)
                     WHERE cp.NguyenLieuID = @NguyenLieuID
 
@@ -385,8 +423,21 @@ public class TieuHaoDuBaoService : DatabaseContext
     }
 
     // =========================================================================
-    // DỰ BÁO 5 MÔ HÌNH (WMA, SES, HOLT, HW ADDITIVE, HW MULTIPLICATIVE)
+    // ĐÁNH GIÁ & DỰ BÁO 3 MÔ HÌNH: WMA (1), SES (2), HOLT (3)
     // =========================================================================
+
+    private sealed class ThreeModelRunResult
+    {
+        public int PhuongPhapID { get; init; }
+        public decimal? Alpha { get; init; }
+        public decimal? Beta { get; init; }
+        public double MaeTrain { get; init; }
+        public double Mae { get; init; }
+        public double Rmse { get; init; }
+        public double Mape { get; init; }
+        public double[] TestPredictions { get; init; } = Array.Empty<double>();
+        public double NextForecast { get; init; }
+    }
 
     public async Task<SingleIngredientForecastDetail> GetSingleIngredientForecastDetailAsync(
         int nguyenLieuId,
@@ -457,172 +508,148 @@ public class TieuHaoDuBaoService : DatabaseContext
             if (allDates.Count == 0)
                 return detail;
 
+            // Bù tháng rỗng (giá trị 0) nếu chuỗi tiêu hao bị ngắt quãng giữa kỳ đầu và kỳ cuối
+            FillMonthlyGaps(allDates, allVals);
+
             var latestKy = allDates[^1];
             var nextKy = latestKy.AddMonths(1);
             detail.LatestActualKy = latestKy;
             detail.NextForecastKy = nextKy;
             detail.LastKyActual = (decimal)allVals[^1];
 
-            // Đảm bảo đã có đủ 5 mô hình trong SQL cho nextKy
-            int countNextInSql = 0;
-            using (var cntCmd = new SqlCommand("SELECT COUNT(*) FROM DuBao WHERE NguyenLieuID = @NlId AND KyDuBao = @KyNext AND TrangThai = 1", conn))
-            {
-                cntCmd.Parameters.AddWithValue("@NlId", nguyenLieuId);
-                cntCmd.Parameters.AddWithValue("@KyNext", nextKy);
-                countNextInSql = Convert.ToInt32(await cntCmd.ExecuteScalarAsync() ?? 0);
-            }
-            if (countNextInSql < 5)
-            {
-                await EnsureFiveModelsForecastForPeriodAsync(conn, latestKy);
-            }
+            // Không chạy đánh giá chồng lấn Train == Test khi nguyên liệu mới chưa đủ tối thiểu 3 tháng dữ liệu
+            if (allDates.Count < 3)
+                return detail;
 
-            // 3) Đọc mô hình đang được chọn (LaMoHinhDuocChon = 1) và số lượng dự báo cho nextKy từ SQL DuBao
-            var sqlForecastNextMap = new Dictionary<int, decimal>();
-            int activePpId = 2;
-            using (var dbNextCmd = new SqlCommand(@"
-                SELECT PhuongPhapID, SoLuongDuBao, LaMoHinhDuocChon
-                FROM DuBao
-                WHERE NguyenLieuID = @NlId AND KyDuBao = @KyNext AND TrangThai = 1
-                ORDER BY PhuongPhapID", conn))
-            {
-                dbNextCmd.Parameters.AddWithValue("@NlId", nguyenLieuId);
-                dbNextCmd.Parameters.AddWithValue("@KyNext", nextKy);
-                using var r = await dbNextCmd.ExecuteReaderAsync();
-                while (await r.ReadAsync())
-                {
-                    int pid = r.GetInt32(0);
-                    decimal fval = r.GetDecimal(1);
-                    bool chosen = r.GetBoolean(2);
-                    sqlForecastNextMap[pid] = fval;
-                    if (chosen) activePpId = pid;
-                }
-            }
-            detail.ActivePhuongPhapID = activePpId;
+            // 3) Nếu người dùng bấm "Chạy đánh giá" HOẶC nguyên liệu chưa có bản ghi đánh giá trong DanhGiaDuBao
+            var savedBatch = !persistCustomEval && !customTrainStart.HasValue
+                ? await LoadLatestEvalBatchAsync(conn, nguyenLieuId)
+                : new Dictionary<int, DanhGiaDuBao>();
 
-            // 4) Đọc kết quả dự báo của tháng vừa rồi (latestKy) từ SQL DuBao
-            using (var lastKyCmd = new SqlCommand(@"
-                SELECT TOP 1 db.PhuongPhapID, pp.TenPhuongPhap, db.SoLuongDuBao
-                FROM DuBao db
-                LEFT JOIN PhuongPhapDuBao pp ON db.PhuongPhapID = pp.PhuongPhapID
-                WHERE db.NguyenLieuID = @NlId AND db.KyDuBao = @LatestKy AND db.TrangThai = 1
-                ORDER BY db.LaMoHinhDuocChon DESC, db.PhuongPhapID ASC", conn))
+            bool mustRunAndPersist = persistCustomEval || savedBatch.Count < 3;
+
+            if (mustRunAndPersist)
             {
-                lastKyCmd.Parameters.AddWithValue("@NlId", nguyenLieuId);
-                lastKyCmd.Parameters.AddWithValue("@LatestKy", latestKy);
-                using var r = await lastKyCmd.ExecuteReaderAsync();
-                if (await r.ReadAsync())
-                {
-                    int lPid = r.GetInt32(0);
-                    string lName = r.IsDBNull(1) ? "" : r.GetString(1);
-                    detail.HasLastKyData = true;
-                    detail.LastKyMethodName = ForecastMethodHelper.ToShortName(lPid, lName);
-                    detail.LastKyForecast = Math.Round(r.GetDecimal(2), 2);
-                }
+                var (defTrEndIdx, defTeStartIdx) = DefaultSplitIndices(allDates.Count);
+                DateTime trStartReq = customTrainStart ?? allDates[0];
+                DateTime trEndReq = customTrainEnd ?? allDates[defTrEndIdx];
+                DateTime teStartReq = customTestStart ?? allDates[defTeStartIdx];
+                DateTime teEndReq = customTestEnd ?? latestKy;
+
+                int idxStart = FindNearestIndex(allDates, trStartReq);
+                int idxTrEnd = Math.Max(idxStart, FindNearestIndex(allDates, trEndReq));
+                int idxTeStart = Math.Max(idxTrEnd + 1, FindNearestIndex(allDates, teStartReq));
+                if (idxTeStart >= allDates.Count) idxTeStart = allDates.Count - 1;
+                if (idxTrEnd >= idxTeStart && idxTeStart > idxStart) idxTrEnd = idxTeStart - 1;
+                int idxTeEnd = Math.Max(idxTeStart, FindNearestIndex(allDates, teEndReq));
+
+                savedBatch = await EvaluateAndPersistThreeModelsAsync(
+                    conn, nguyenLieuId, allDates, allVals, idxStart, idxTrEnd, idxTeStart, idxTeEnd);
             }
 
-            // 5) Xác định khoảng Huấn luyện (Train) & Kiểm thử (Test)
-            var (defTrEndIdx, defTeStartIdx) = DefaultSplitIndices(allDates.Count);
-            DateTime trStart = customTrainStart ?? allDates[0];
-            DateTime trEnd = customTrainEnd ?? allDates[defTrEndIdx];
-            DateTime teStart = customTestStart ?? allDates[defTeStartIdx];
-            DateTime teEnd = customTestEnd ?? latestKy;
+            // 4) Đọc dữ liệu từ lần đánh giá đang áp dụng trong DanhGiaDuBao & DuBao
+            var refDg = savedBatch.Values.First();
+            DateTime trStart = new DateTime(refDg.TuKyTrain.Year, refDg.TuKyTrain.Month, 1);
+            DateTime trEnd = new DateTime(refDg.DenKyTrain.Year, refDg.DenKyTrain.Month, 1);
+            DateTime teStart = new DateTime(refDg.TuKyTest.Year, refDg.TuKyTest.Month, 1);
+            DateTime teEnd = new DateTime(refDg.DenKyTest.Year, refDg.DenKyTest.Month, 1);
 
-            // Nếu chưa truyền custom, ưu tiên đọc khoảng Train/Test đã lưu trong DanhGiaDuBao của SQL
-            if (!customTrainStart.HasValue)
-            {
-                using var dgRangeCmd = new SqlCommand(@"
-                    SELECT TOP 1 TuKyTrain, DenKyTrain, TuKyTest, DenKyTest
-                    FROM DanhGiaDuBao
-                    WHERE NguyenLieuID = @NlId AND DenKyTest = @LatestKy
-                    ORDER BY DanhGiaID DESC", conn);
-                dgRangeCmd.Parameters.AddWithValue("@NlId", nguyenLieuId);
-                dgRangeCmd.Parameters.AddWithValue("@LatestKy", latestKy);
-                using var r = await dgRangeCmd.ExecuteReaderAsync();
-                if (await r.ReadAsync())
-                {
-                    trStart = new DateTime(r.GetDateTime(0).Year, r.GetDateTime(0).Month, 1);
-                    trEnd = new DateTime(r.GetDateTime(1).Year, r.GetDateTime(1).Month, 1);
-                    teStart = new DateTime(r.GetDateTime(2).Year, r.GetDateTime(2).Month, 1);
-                    teEnd = new DateTime(r.GetDateTime(3).Year, r.GetDateTime(3).Month, 1);
-                }
-            }
+            int fIdxStart = FindNearestIndex(allDates, trStart);
+            int fIdxTrEnd = Math.Max(fIdxStart, FindNearestIndex(allDates, trEnd));
+            int fIdxTeStart = Math.Max(fIdxTrEnd + 1, FindNearestIndex(allDates, teStart));
+            if (fIdxTeStart >= allDates.Count) fIdxTeStart = allDates.Count - 1;
+            int fIdxTeEnd = Math.Max(fIdxTeStart, FindNearestIndex(allDates, teEnd));
 
-            // Chuẩn hóa chỉ số trên mảng thời gian thực tế
-            int idxStart = FindNearestIndex(allDates, trStart);
-            int idxTrEnd = Math.Max(idxStart, FindNearestIndex(allDates, trEnd));
-            int idxTeStart = Math.Max(idxTrEnd + 1, FindNearestIndex(allDates, teStart));
-            if (idxTeStart >= allDates.Count) idxTeStart = allDates.Count - 1;
-            if (idxTrEnd >= idxTeStart && idxTeStart > idxStart) idxTrEnd = idxTeStart - 1;
-            int idxTeEnd = Math.Max(idxTeStart, FindNearestIndex(allDates, teEnd));
+            detail.TrainStart = allDates[fIdxStart];
+            detail.TrainEnd = allDates[fIdxTrEnd];
+            detail.TestStart = allDates[fIdxTeStart];
+            detail.TestEnd = allDates[fIdxTeEnd];
+            detail.TrainMonthsCount = fIdxTrEnd - fIdxStart + 1;
+            detail.TestMonthsCount = fIdxTeEnd - fIdxTeStart + 1;
 
-            detail.TrainStart = allDates[idxStart];
-            detail.TrainEnd = allDates[idxTrEnd];
-            detail.TestStart = allDates[idxTeStart];
-            detail.TestEnd = allDates[idxTeEnd];
-            detail.TrainMonthsCount = idxTrEnd - idxStart + 1;
-            detail.TestMonthsCount = idxTeEnd - idxTeStart + 1;
-
-            // Cắt chuỗi từ TrainStart..TestEnd để huấn luyện & kiểm thử đúng khoảng chọn
-            int subLen = idxTeEnd - idxStart + 1;
-            double[] ySub = new double[subLen];
-            for (int i = 0; i < subLen; i++)
-                ySub[i] = allVals[idxStart + i];
-
-            int localTrainEnd = idxTrEnd - idxStart;
-            int localTestStart = idxTeStart - idxStart;
-            int localTestEnd = subLen - 1;
-
-            var evalAdd = FitEvalHw(ySub, 12, localTrainEnd, localTestStart, localTestEnd, isMul: false);
-            var evalMul = FitEvalHw(ySub, 12, localTrainEnd, localTestStart, localTestEnd, isMul: true);
-            var evalWma = RunWma(ySub, localTestStart, localTestEnd);
-            var evalSes = FitEvalSes(ySub, localTrainEnd, localTestStart, localTestEnd);
-            var evalHolt = FitEvalHolt(ySub, localTrainEnd, localTestStart, localTestEnd);
-
-            var rawModels = new Dictionary<int, (double NextF, double[] Preds, double Mae, double Rmse, double Mape)>
-            {
-                [1] = evalAdd,
-                [2] = evalMul,
-                [3] = evalWma,
-                [4] = evalSes,
-                [5] = evalHolt
-            };
-
-            int testCount = localTestEnd - localTestStart + 1;
+            int testCount = fIdxTeEnd - fIdxTeStart + 1;
             detail.TestActualValues = new double[testCount];
+            var testDateList = new List<DateTime>(testCount);
             for (int i = 0; i < testCount; i++)
             {
-                var d = allDates[idxTeStart + i];
+                var d = allDates[fIdxTeStart + i];
+                testDateList.Add(d);
                 detail.TestMonthLabels.Add($"{d:MM/yyyy}");
-                detail.TestActualValues[i] = Math.Round(ySub[localTestStart + i], 2);
+                detail.TestActualValues[i] = Math.Round(allVals[fIdxTeStart + i], 2);
             }
 
-            int bestPp = rawModels.OrderBy(kv => kv.Value.Mape).First().Key;
-            detail.OptimalPhuongPhapID = bestPp;
+            // Đọc các bản ghi dự báo tập kiểm tra (Trường hợp 1) từ bảng DuBao theo DanhGiaID
+            var savedTestPreds = await LoadSavedTestForecastsByDanhGiaIdsAsync(
+                conn, savedBatch.Values.Select(x => x.DanhGiaID).ToList());
 
-            foreach (var (ppId, res) in rawModels)
+            // Tìm phương pháp đang được chọn (LaMoHinhDuocChon = 1) và phương pháp tối ưu (MAE -> RMSE -> MAPE nhỏ nhất)
+            int optimalPp = savedBatch.Values
+                .OrderBy(x => x.MAE ?? decimal.MaxValue)
+                .ThenBy(x => x.RMSE ?? decimal.MaxValue)
+                .ThenBy(x => x.MAPE ?? decimal.MaxValue)
+                .First().PhuongPhapID;
+
+            int activePp = savedBatch.Values.FirstOrDefault(x => x.LaMoHinhDuocChon)?.PhuongPhapID ?? optimalPp;
+            detail.OptimalPhuongPhapID = optimalPp;
+            detail.ActivePhuongPhapID = activePp;
+
+            // Đảm bảo đã có bản ghi dự báo kỳ tiếp theo (Trường hợp 2) cho mô hình đang chọn
+            var activeDg = savedBatch[activePp];
+            decimal? savedNextActive = await LoadSavedNextForecastAsync(conn, nguyenLieuId, activeDg.DanhGiaID, nextKy);
+
+            foreach (int ppId in new[] { ForecastMethodHelper.WmaId, ForecastMethodHelper.SesId, ForecastMethodHelper.HoltId })
             {
-                var testPreds = new double[testCount];
-                for (int i = 0; i < testCount; i++)
-                    testPreds[i] = Math.Round(res.Preds[localTestStart + i], 2);
+                if (!savedBatch.TryGetValue(ppId, out var dg)) continue;
 
-                // Nếu đang ở kỳ mới nhất và không chạy custom backtest, lấy đúng số dự báo đã lưu trong bảng DuBao của SQL
-                decimal nextF = (!persistCustomEval && idxTeEnd == allDates.Count - 1 && sqlForecastNextMap.TryGetValue(ppId, out var sqlF))
-                    ? Math.Round(sqlF, 2)
-                    : Math.Round((decimal)res.NextF, 2);
+                // Lấy đường dự báo tập Test từ bảng DuBao (fallback tính theo tham số Alpha/Beta đã lưu nếu thiếu tháng)
+                var preds = new double[testCount];
+                double[]? fallbackPreds = null;
+                savedTestPreds.TryGetValue(dg.DanhGiaID, out var byDate);
+
+                for (int i = 0; i < testCount; i++)
+                {
+                    if (byDate != null && byDate.TryGetValue(testDateList[i], out var dbVal))
+                    {
+                        preds[i] = Math.Round((double)dbVal, 2);
+                    }
+                    else
+                    {
+                        fallbackPreds ??= ComputePredictionsWithFixedParams(allVals, fIdxStart, ppId, dg.Alpha, dg.Beta).Preds;
+                        preds[i] = Math.Round(fallbackPreds[fIdxTeStart + i], 2);
+                    }
+                }
+
+                // Tính dự báo kỳ tiếp theo dựa trên dữ liệu tiêu hao lịch sử mới nhất + tham số tối ưu đã lưu
+                double computedNext = ComputePredictionsWithFixedParams(allVals, fIdxStart, ppId, dg.Alpha, dg.Beta).NextForecast;
+                decimal nextF = (ppId == activePp && savedNextActive.HasValue)
+                    ? Math.Round(savedNextActive.Value, 2)
+                    : Math.Round((decimal)computedNext, 2);
+
+                // Nếu là mô hình đang chọn mà chưa có bản ghi kỳ tiếp theo trong DuBao -> lưu ngay theo Trường hợp 2
+                if (ppId == activePp && !savedNextActive.HasValue)
+                {
+                    await SaveNextPeriodForecastRowAsync(conn, nguyenLieuId, ppId, dg.DanhGiaID, nextKy, Math.Round((decimal)computedNext, 3));
+                    nextF = Math.Round((decimal)computedNext, 2);
+                }
 
                 detail.Models[ppId] = new ModelEvalSummary
                 {
+                    DanhGiaID = dg.DanhGiaID,
                     PhuongPhapID = ppId,
                     DonViKho = detail.DonViKho,
+                    Alpha = dg.Alpha,
+                    Beta = dg.Beta,
+                    MaeTrain = Math.Round(dg.MAE_Train ?? 0m, 2),
+                    LaMoHinhDuocChon = dg.LaMoHinhDuocChon,
                     NextForecast = nextF,
-                    Mae = Math.Round((decimal)res.Mae, 2),
-                    Rmse = Math.Round((decimal)res.Rmse, 2),
-                    Mape = Math.Round((decimal)res.Mape, 2),
-                    TestPredictions = testPreds
+                    Mae = Math.Round(dg.MAE ?? 0m, 2),
+                    Rmse = Math.Round(dg.RMSE ?? 0m, 2),
+                    Mape = Math.Round(dg.MAPE ?? 0m, 2),
+                    TestPredictions = preds
                 };
             }
 
-            // Tạo danh sách các dòng đối chiếu từng tháng kiểm thử
+            // Tạo danh sách các dòng đối chiếu từng tháng kiểm thử (3 mô hình: WMA, SES, Holt)
             for (int i = 0; i < testCount; i++)
             {
                 decimal act = (decimal)detail.TestActualValues[i];
@@ -631,49 +658,49 @@ public class TieuHaoDuBaoService : DatabaseContext
                     ThangText = detail.TestMonthLabels[i],
                     Actual = act,
                     DonViKho = detail.DonViKho,
-                    Wma = new ModelCellValue { Forecast = (decimal)detail.Models[3].TestPredictions[i], Actual = act, DonViKho = detail.DonViKho },
-                    Ses = new ModelCellValue { Forecast = (decimal)detail.Models[4].TestPredictions[i], Actual = act, DonViKho = detail.DonViKho },
-                    Holt = new ModelCellValue { Forecast = (decimal)detail.Models[5].TestPredictions[i], Actual = act, DonViKho = detail.DonViKho },
-                    HwAdd = new ModelCellValue { Forecast = (decimal)detail.Models[1].TestPredictions[i], Actual = act, DonViKho = detail.DonViKho },
-                    HwMul = new ModelCellValue { Forecast = (decimal)detail.Models[2].TestPredictions[i], Actual = act, DonViKho = detail.DonViKho }
+                    Wma = new ModelCellValue
+                    {
+                        Forecast = detail.Models.TryGetValue(ForecastMethodHelper.WmaId, out var mw) ? (decimal)mw.TestPredictions[i] : 0m,
+                        Actual = act,
+                        DonViKho = detail.DonViKho
+                    },
+                    Ses = new ModelCellValue
+                    {
+                        Forecast = detail.Models.TryGetValue(ForecastMethodHelper.SesId, out var ms) ? (decimal)ms.TestPredictions[i] : 0m,
+                        Actual = act,
+                        DonViKho = detail.DonViKho
+                    },
+                    Holt = new ModelCellValue
+                    {
+                        Forecast = detail.Models.TryGetValue(ForecastMethodHelper.HoltId, out var mh) ? (decimal)mh.TestPredictions[i] : 0m,
+                        Actual = act,
+                        DonViKho = detail.DonViKho
+                    }
                 });
             }
 
-            // Nếu người dùng bấm "Chạy lại kiểm thử", lưu kết quả đánh giá mới vào bảng DanhGiaDuBao trong SQL
-            if (persistCustomEval)
+            // 5) Đọc kết quả dự báo tháng vừa rồi (latestKy) của mô hình được chọn từ bảng DuBao + DanhGiaDuBao
+            using (var lastKyCmd = new SqlCommand(@"
+                SELECT TOP 1 db.PhuongPhapID, dg.Alpha, dg.Beta, db.SoLuongDuBao
+                FROM DuBao db
+                INNER JOIN DanhGiaDuBao dg ON db.DanhGiaID = dg.DanhGiaID
+                WHERE db.NguyenLieuID = @NlId
+                  AND db.KyDuBao = @LatestKy
+                  AND db.TrangThai = 1
+                  AND dg.LaMoHinhDuocChon = 1
+                ORDER BY db.NgayDuBao DESC, db.DuBaoID DESC", conn))
             {
-                using var tx = conn.BeginTransaction();
-                try
+                lastKyCmd.Parameters.AddWithValue("@NlId", nguyenLieuId);
+                lastKyCmd.Parameters.AddWithValue("@LatestKy", latestKy);
+                using var r = await lastKyCmd.ExecuteReaderAsync();
+                if (await r.ReadAsync())
                 {
-                    using (var delCmd = new SqlCommand("DELETE FROM DanhGiaDuBao WHERE NguyenLieuID = @NlId AND DenKyTest = @DenTest", conn, tx))
-                    {
-                        delCmd.Parameters.AddWithValue("@NlId", nguyenLieuId);
-                        delCmd.Parameters.AddWithValue("@DenTest", detail.TestEnd);
-                        await delCmd.ExecuteNonQueryAsync();
-                    }
-
-                    foreach (var (ppId, mSum) in detail.Models)
-                    {
-                        using var insCmd = new SqlCommand(@"
-                            INSERT INTO DanhGiaDuBao (NguyenLieuID, PhuongPhapID, TuKyTrain, DenKyTrain, TuKyTest, DenKyTest, MAE, RMSE, MAPE, NgayDanhGia)
-                            VALUES (@NlId, @PpId, @TuTr, @DenTr, @TuTe, @DenTe, @Mae, @Rmse, @Mape, GETDATE())", conn, tx);
-                        insCmd.Parameters.AddWithValue("@NlId", nguyenLieuId);
-                        insCmd.Parameters.AddWithValue("@PpId", ppId);
-                        insCmd.Parameters.AddWithValue("@TuTr", detail.TrainStart);
-                        insCmd.Parameters.AddWithValue("@DenTr", detail.TrainEnd);
-                        insCmd.Parameters.AddWithValue("@TuTe", detail.TestStart);
-                        insCmd.Parameters.AddWithValue("@DenTe", detail.TestEnd);
-                        insCmd.Parameters.AddWithValue("@Mae", mSum.Mae);
-                        insCmd.Parameters.AddWithValue("@Rmse", mSum.Rmse);
-                        insCmd.Parameters.AddWithValue("@Mape", mSum.Mape);
-                        await insCmd.ExecuteNonQueryAsync();
-                    }
-
-                    tx.Commit();
-                }
-                catch
-                {
-                    tx.Rollback();
+                    int lPid = r.GetInt32(0);
+                    decimal? lAlpha = r.IsDBNull(1) ? null : r.GetDecimal(1);
+                    decimal? lBeta = r.IsDBNull(2) ? null : r.GetDecimal(2);
+                    detail.HasLastKyData = true;
+                    detail.LastKyMethodName = ForecastMethodHelper.ToDisplayWithParams(lPid, lAlpha, lBeta);
+                    detail.LastKyForecast = Math.Round(r.GetDecimal(3), 2);
                 }
             }
         }
@@ -683,26 +710,66 @@ public class TieuHaoDuBaoService : DatabaseContext
     }
 
     /// <summary>
-    /// Cập nhật mô hình được chọn làm chính (LaMoHinhDuocChon = 1) trong bảng SQL DuBao.
+    /// Cập nhật mô hình được chọn làm chính (LaMoHinhDuocChon = 1 trong DanhGiaDuBao)
+    /// và lưu bản ghi dự báo kỳ tiếp theo (Trường hợp 2) vào bảng DuBao liên kết qua DanhGiaID.
     /// </summary>
-    public async Task<bool> SetActiveForecastModelAsync(int nguyenLieuId, DateTime kyDuBao, int phuongPhapId, decimal? soLuongDuBao = null)
+    public async Task<bool> SetActiveForecastModelAsync(
+        int nguyenLieuId,
+        int chosenDanhGiaId,
+        int phuongPhapId,
+        DateTime nextKyDuBao,
+        decimal nextForecastValue)
     {
-        var ky = new DateTime(kyDuBao.Year, kyDuBao.Month, 1);
+        var kyNext = new DateTime(nextKyDuBao.Year, nextKyDuBao.Month, 1);
         try
         {
             using var conn = GetConnection();
             await conn.OpenAsync();
-            using var cmd = new SqlCommand(@"
-                UPDATE DuBao
-                SET LaMoHinhDuocChon = CASE WHEN PhuongPhapID = @PpId THEN 1 ELSE 0 END,
-                    SoLuongDuBao = CASE WHEN PhuongPhapID = @PpId AND @NewVal IS NOT NULL THEN @NewVal ELSE SoLuongDuBao END,
-                    NgayDuBao = GETDATE()
-                WHERE NguyenLieuID = @NlId AND KyDuBao = @KyDuBao AND TrangThai = 1", conn);
-            cmd.Parameters.AddWithValue("@NlId", nguyenLieuId);
-            cmd.Parameters.AddWithValue("@KyDuBao", ky);
-            cmd.Parameters.AddWithValue("@PpId", phuongPhapId);
-            cmd.Parameters.AddWithValue("@NewVal", soLuongDuBao.HasValue ? Math.Round(soLuongDuBao.Value, 3) : (object)DBNull.Value);
-            return await cmd.ExecuteNonQueryAsync() > 0;
+            using var tx = conn.BeginTransaction();
+            try
+            {
+                // Bước 1: Đánh dấu LaMoHinhDuocChon = 1 cho bản ghi DanhGiaDuBao được chọn (các bản ghi khác của nguyên liệu = 0)
+                using (var updDg = new SqlCommand(@"
+                    UPDATE DanhGiaDuBao
+                    SET LaMoHinhDuocChon = CASE WHEN DanhGiaID = @DgId THEN 1 ELSE 0 END
+                    WHERE NguyenLieuID = @NlId", conn, tx))
+                {
+                    updDg.Parameters.AddWithValue("@DgId", chosenDanhGiaId);
+                    updDg.Parameters.AddWithValue("@NlId", nguyenLieuId);
+                    await updDg.ExecuteNonQueryAsync();
+                }
+
+                // Bước 2: Vô hiệu hóa bản ghi dự báo kỳ tiếp theo cũ (nếu có) và lưu bản ghi dự báo kỳ tiếp theo mới theo mô hình đã chọn
+                using (var deactCmd = new SqlCommand(@"
+                    UPDATE DuBao
+                    SET TrangThai = 0
+                    WHERE NguyenLieuID = @NlId AND KyDuBao = @KyNext AND TrangThai = 1", conn, tx))
+                {
+                    deactCmd.Parameters.AddWithValue("@NlId", nguyenLieuId);
+                    deactCmd.Parameters.AddWithValue("@KyNext", kyNext);
+                    await deactCmd.ExecuteNonQueryAsync();
+                }
+
+                using (var insDb = new SqlCommand(@"
+                    INSERT INTO DuBao (NguyenLieuID, PhuongPhapID, DanhGiaID, KyDuBao, SoLuongDuBao, NgayDuBao, TrangThai)
+                    VALUES (@NlId, @PpId, @DgId, @KyNext, @Val, GETDATE(), 1)", conn, tx))
+                {
+                    insDb.Parameters.AddWithValue("@NlId", nguyenLieuId);
+                    insDb.Parameters.AddWithValue("@PpId", phuongPhapId);
+                    insDb.Parameters.AddWithValue("@DgId", chosenDanhGiaId);
+                    insDb.Parameters.AddWithValue("@KyNext", kyNext);
+                    insDb.Parameters.AddWithValue("@Val", Math.Round(Math.Max(0m, nextForecastValue), 3));
+                    await insDb.ExecuteNonQueryAsync();
+                }
+
+                tx.Commit();
+                return true;
+            }
+            catch
+            {
+                tx.Rollback();
+                throw;
+            }
         }
         catch
         {
@@ -711,7 +778,7 @@ public class TieuHaoDuBaoService : DatabaseContext
     }
 
     /// <summary>
-    /// Đọc lịch sử dự báo của một nguyên liệu qua các kỳ từ bảng SQL DuBao & DuLieuTieuHao.
+    /// Đọc lịch sử dự báo của một nguyên liệu qua các kỳ từ bảng DuBao kết nối DanhGiaDuBao (LaMoHinhDuocChon = 1).
     /// </summary>
     public async Task<List<LichSuDuBaoRow>> GetLichSuDuBaoAsync(int nguyenLieuId, string donViKho)
     {
@@ -725,16 +792,17 @@ public class TieuHaoDuBaoService : DatabaseContext
                 SELECT db.KyDuBao,
                        db.NgayDuBao,
                        db.PhuongPhapID,
-                       pp.TenPhuongPhap,
+                       dg.Alpha,
+                       dg.Beta,
                        db.SoLuongDuBao,
                        th.SoLuongTieuHao
                 FROM DuBao db
-                LEFT JOIN PhuongPhapDuBao pp ON db.PhuongPhapID = pp.PhuongPhapID
+                INNER JOIN DanhGiaDuBao dg ON db.DanhGiaID = dg.DanhGiaID
                 LEFT JOIN DuLieuTieuHao th ON th.NguyenLieuID = db.NguyenLieuID AND th.KyTieuHao = db.KyDuBao
                 WHERE db.NguyenLieuID = @NlId
-                  AND db.LaMoHinhDuocChon = 1
+                  AND dg.LaMoHinhDuocChon = 1
                   AND db.TrangThai = 1
-                ORDER BY db.KyDuBao DESC";
+                ORDER BY db.KyDuBao DESC, db.DuBaoID DESC";
 
             using var cmd = new SqlCommand(sql, conn);
             cmd.Parameters.AddWithValue("@NlId", nguyenLieuId);
@@ -744,9 +812,10 @@ public class TieuHaoDuBaoService : DatabaseContext
                 var ky = r.GetDateTime(0);
                 var ngayDb = r.IsDBNull(1) ? ky.AddDays(-1) : r.GetDateTime(1);
                 int ppId = r.GetInt32(2);
-                string ppName = r.IsDBNull(3) ? "" : r.GetString(3);
-                decimal duBao = Math.Round(r.GetDecimal(4), 2);
-                bool isPending = r.IsDBNull(5);
+                decimal? alpha = r.IsDBNull(3) ? null : r.GetDecimal(3);
+                decimal? beta = r.IsDBNull(4) ? null : r.GetDecimal(4);
+                decimal duBao = Math.Round(r.GetDecimal(5), 2);
+                bool isPending = r.IsDBNull(6);
 
                 string thucTeStr = "--";
                 string saiSoStr = "--";
@@ -754,7 +823,7 @@ public class TieuHaoDuBaoService : DatabaseContext
 
                 if (!isPending)
                 {
-                    decimal thucTe = Math.Round(r.GetDecimal(5), 2);
+                    decimal thucTe = Math.Round(r.GetDecimal(6), 2);
                     decimal saiSo = Math.Abs(thucTe - duBao);
                     decimal ape = thucTe > 0.001m ? Math.Round(saiSo / thucTe * 100m, 2) : 0m;
                     thucTeStr = $"{thucTe:N2} {donViKho}";
@@ -767,7 +836,7 @@ public class TieuHaoDuBaoService : DatabaseContext
                     KyDuBao = ky,
                     IsPending = isPending,
                     NgayThucHienText = $"{ngayDb:dd/MM/yyyy}",
-                    TenPhuongPhap = ForecastMethodHelper.ToShortName(ppId, ppName),
+                    TenPhuongPhap = ForecastMethodHelper.ToDisplayWithParams(ppId, alpha, beta),
                     TieuHaoDuBaoText = $"{duBao:N2} {donViKho}",
                     TieuHaoThucTeText = thucTeStr,
                     SaiSoLechText = saiSoStr,
@@ -778,126 +847,6 @@ public class TieuHaoDuBaoService : DatabaseContext
         catch { }
 
         return rows;
-    }
-
-    private async Task EnsureFiveModelsForecastForPeriodAsync(SqlConnection conn, DateTime kyEnd)
-    {
-        var kyForecast = kyEnd.AddMonths(1);
-
-        // Đảm bảo đủ 5 dòng trong PhuongPhapDuBao
-        int ppCount = Convert.ToInt32(await new SqlCommand("SELECT COUNT(*) FROM PhuongPhapDuBao", conn).ExecuteScalarAsync() ?? 0);
-        if (ppCount < 5)
-        {
-            const string ensurePpSql = @"
-                IF NOT EXISTS (SELECT 1 FROM PhuongPhapDuBao WHERE PhuongPhapID = 1)
-                    INSERT INTO PhuongPhapDuBao (TenPhuongPhap, LoaiMuaVu, ChuKyMuaVu, TrangThai) VALUES (N'Holt-Winters cộng tính', N'Additive', 12, 1);
-                IF NOT EXISTS (SELECT 1 FROM PhuongPhapDuBao WHERE PhuongPhapID = 2)
-                    INSERT INTO PhuongPhapDuBao (TenPhuongPhap, LoaiMuaVu, ChuKyMuaVu, TrangThai) VALUES (N'Holt-Winters nhân tính', N'Multiplicative', 12, 1);
-                IF NOT EXISTS (SELECT 1 FROM PhuongPhapDuBao WHERE TenPhuongPhap LIKE N'%WMA%')
-                    INSERT INTO PhuongPhapDuBao (TenPhuongPhap, LoaiMuaVu, ChuKyMuaVu, TrangThai) VALUES (N'Trung bình trượt có trọng số (WMA)', N'None', 3, 1);
-                IF NOT EXISTS (SELECT 1 FROM PhuongPhapDuBao WHERE TenPhuongPhap LIKE N'%SES%')
-                    INSERT INTO PhuongPhapDuBao (TenPhuongPhap, LoaiMuaVu, ChuKyMuaVu, TrangThai) VALUES (N'San mũ đơn giản (SES)', N'None', 0, 1);
-                IF NOT EXISTS (SELECT 1 FROM PhuongPhapDuBao WHERE TenPhuongPhap LIKE N'%Holt Linear%' OR TenPhuongPhap LIKE N'%Holt tuyến tính%')
-                    INSERT INTO PhuongPhapDuBao (TenPhuongPhap, LoaiMuaVu, ChuKyMuaVu, TrangThai) VALUES (N'Holt tuyến tính (Holt Linear)', N'Trend', 0, 1);";
-            using var ppCmd = new SqlCommand(ensurePpSql, conn);
-            await ppCmd.ExecuteNonQueryAsync();
-        }
-
-        var nlIds = new List<int>();
-        using (var nlCmd = new SqlCommand("SELECT NguyenLieuID FROM NguyenLieu WHERE ISNULL(TrangThai, 1) = 1 ORDER BY NguyenLieuID", conn))
-        {
-            using var r = await nlCmd.ExecuteReaderAsync();
-            while (await r.ReadAsync()) nlIds.Add(r.GetInt32(0));
-        }
-
-        var seriesMap = new Dictionary<int, List<(DateTime Ky, double Val)>>();
-        using (var thCmd = new SqlCommand("SELECT NguyenLieuID, KyTieuHao, SoLuongTieuHao FROM DuLieuTieuHao WHERE KyTieuHao <= @KyEnd ORDER BY NguyenLieuID, KyTieuHao", conn))
-        {
-            thCmd.Parameters.AddWithValue("@KyEnd", kyEnd);
-            using var r = await thCmd.ExecuteReaderAsync();
-            while (await r.ReadAsync())
-            {
-                int id = r.GetInt32(0);
-                if (!seriesMap.TryGetValue(id, out var list))
-                {
-                    list = new List<(DateTime, double)>();
-                    seriesMap[id] = list;
-                }
-                list.Add((r.GetDateTime(1), (double)r.GetDecimal(2)));
-            }
-        }
-
-        using var tx = conn.BeginTransaction();
-        try
-        {
-            using (var delDb = new SqlCommand("DELETE FROM DuBao WHERE KyDuBao = @KyDuBao", conn, tx))
-            {
-                delDb.Parameters.AddWithValue("@KyDuBao", kyForecast);
-                await delDb.ExecuteNonQueryAsync();
-            }
-            using (var delDg = new SqlCommand("DELETE FROM DanhGiaDuBao WHERE DenKyTest = @KyEnd", conn, tx))
-            {
-                delDg.Parameters.AddWithValue("@KyEnd", kyEnd);
-                await delDg.ExecuteNonQueryAsync();
-            }
-
-            foreach (var nlId in nlIds)
-            {
-                if (!seriesMap.TryGetValue(nlId, out var pts) || pts.Count == 0) continue;
-                var y = pts.Select(x => x.Val).ToArray();
-                int n = y.Length;
-                var (trEnd, teStart) = DefaultSplitIndices(n);
-                int teEnd = n - 1;
-
-                var models = new Dictionary<int, (double NextF, double[] Preds, double Mae, double Rmse, double Mape)>
-                {
-                    [1] = FitEvalHw(y, 12, trEnd, teStart, teEnd, false),
-                    [2] = FitEvalHw(y, 12, trEnd, teStart, teEnd, true),
-                    [3] = RunWma(y, teStart, teEnd),
-                    [4] = FitEvalSes(y, trEnd, teStart, teEnd),
-                    [5] = FitEvalHolt(y, trEnd, teStart, teEnd)
-                };
-
-                int bestPp = models.OrderBy(kv => kv.Value.Mape).First().Key;
-
-                foreach (var (ppId, m) in models)
-                {
-                    using (var insDg = new SqlCommand(@"
-                        INSERT INTO DanhGiaDuBao (NguyenLieuID, PhuongPhapID, TuKyTrain, DenKyTrain, TuKyTest, DenKyTest, MAE, RMSE, MAPE, NgayDanhGia)
-                        VALUES (@NlId, @PpId, @TuTr, @DenTr, @TuTe, @DenTe, @Mae, @Rmse, @Mape, GETDATE())", conn, tx))
-                    {
-                        insDg.Parameters.AddWithValue("@NlId", nlId);
-                        insDg.Parameters.AddWithValue("@PpId", ppId);
-                        insDg.Parameters.AddWithValue("@TuTr", pts[0].Ky);
-                        insDg.Parameters.AddWithValue("@DenTr", pts[trEnd].Ky);
-                        insDg.Parameters.AddWithValue("@TuTe", pts[teStart].Ky);
-                        insDg.Parameters.AddWithValue("@DenTe", kyEnd);
-                        insDg.Parameters.AddWithValue("@Mae", Math.Round((decimal)m.Mae, 4));
-                        insDg.Parameters.AddWithValue("@Rmse", Math.Round((decimal)m.Rmse, 4));
-                        insDg.Parameters.AddWithValue("@Mape", Math.Round((decimal)m.Mape, 4));
-                        await insDg.ExecuteNonQueryAsync();
-                    }
-
-                    using (var insDb = new SqlCommand(@"
-                        INSERT INTO DuBao (NguyenLieuID, PhuongPhapID, KyDuBao, SoLuongDuBao, LaMoHinhDuocChon, NgayDuBao, TrangThai)
-                        VALUES (@NlId, @PpId, @KyDuBao, @Val, @Chosen, GETDATE(), 1)", conn, tx))
-                    {
-                        insDb.Parameters.AddWithValue("@NlId", nlId);
-                        insDb.Parameters.AddWithValue("@PpId", ppId);
-                        insDb.Parameters.AddWithValue("@KyDuBao", kyForecast);
-                        insDb.Parameters.AddWithValue("@Val", Math.Round((decimal)m.NextF, 3));
-                        insDb.Parameters.AddWithValue("@Chosen", ppId == bestPp);
-                        await insDb.ExecuteNonQueryAsync();
-                    }
-                }
-            }
-
-            tx.Commit();
-        }
-        catch
-        {
-            tx.Rollback();
-        }
     }
 
     public async Task<List<KetQuaDuBaoItem>> RunHoltWintersForecastAsync(DateTime currentKy, int? filterNguyenLieuId = null)
@@ -921,38 +870,29 @@ public class TieuHaoDuBaoService : DatabaseContext
                                  ELSE ISNULL(qdTk.HeSo, 1.0) / NULLIF(ISNULL(qdNl.HeSo, 1.0), 0)
                              END, 2) AS SoLuongTon,
                        ISNULL(thCur.SoLuongTieuHao, 0) AS TieuHaoHienTai,
-                       ISNULL(dbAdd.SoLuongDuBao, 0) AS DuBaoAdd,
-                       ISNULL(dgAdd.MAE, 0) AS MaeAdd,
-                       ISNULL(dgAdd.RMSE, 0) AS RmseAdd,
-                       ISNULL(dgAdd.MAPE, 0) AS MapeAdd,
-                       ISNULL(dbMul.SoLuongDuBao, 0) AS DuBaoMul,
-                       ISNULL(dgMul.MAE, 0) AS MaeMul,
-                       ISNULL(dgMul.RMSE, 0) AS RmseMul,
-                       ISNULL(dgMul.MAPE, 0) AS MapeMul,
                        ISNULL(dbChon.PhuongPhapID, 1) AS ChonPpId,
-                       ISNULL(dbChon.TenPhuongPhap, N'Holt-Winters cộng tính') AS ChonTen,
+                       dbChon.Alpha AS ChonAlpha,
+                       dbChon.Beta AS ChonBeta,
                        ISNULL(dbChon.SoLuongDuBao, 0) AS ChonVal,
-                       ISNULL(dgChon.MAE, 0) AS ChonMae,
-                       ISNULL(dgChon.RMSE, 0) AS ChonRmse,
-                       ISNULL(dgChon.MAPE, 0) AS ChonMape
+                       ISNULL(dbChon.MAE, 0) AS ChonMae,
+                       ISNULL(dbChon.RMSE, 0) AS ChonRmse,
+                       ISNULL(dbChon.MAPE, 0) AS ChonMape
                 FROM NguyenLieu nl
                 LEFT JOIN DonViTinh dvt ON nl.DonViID = dvt.DonViID
                 LEFT JOIN TonKho tk ON nl.NguyenLieuID = tk.NguyenLieuID
                 LEFT JOIN QuyDoiDonVi qdTk ON qdTk.NguyenLieuID = nl.NguyenLieuID AND qdTk.DonViID = tk.DonViID
                 LEFT JOIN QuyDoiDonVi qdNl ON qdNl.NguyenLieuID = nl.NguyenLieuID AND qdNl.DonViID = nl.DonViID
                 LEFT JOIN DuLieuTieuHao thCur ON nl.NguyenLieuID = thCur.NguyenLieuID AND thCur.KyTieuHao = @KyEnd
-                LEFT JOIN DuBao dbAdd ON nl.NguyenLieuID = dbAdd.NguyenLieuID AND dbAdd.KyDuBao = @KyDuBao AND dbAdd.PhuongPhapID = 1 AND dbAdd.TrangThai = 1
-                LEFT JOIN DuBao dbMul ON nl.NguyenLieuID = dbMul.NguyenLieuID AND dbMul.KyDuBao = @KyDuBao AND dbMul.PhuongPhapID = 2 AND dbMul.TrangThai = 1
-                LEFT JOIN DanhGiaDuBao dgAdd ON nl.NguyenLieuID = dgAdd.NguyenLieuID AND dgAdd.DenKyTest = @KyEnd AND dgAdd.PhuongPhapID = 1
-                LEFT JOIN DanhGiaDuBao dgMul ON nl.NguyenLieuID = dgMul.NguyenLieuID AND dgMul.DenKyTest = @KyEnd AND dgMul.PhuongPhapID = 2
                 OUTER APPLY (
-                    SELECT TOP 1 db.PhuongPhapID, pp.TenPhuongPhap, db.SoLuongDuBao
+                    SELECT TOP 1 db.PhuongPhapID, dg.Alpha, dg.Beta, db.SoLuongDuBao, dg.MAE, dg.RMSE, dg.MAPE
                     FROM DuBao db
-                    LEFT JOIN PhuongPhapDuBao pp ON db.PhuongPhapID = pp.PhuongPhapID
-                    WHERE db.NguyenLieuID = nl.NguyenLieuID AND db.KyDuBao = @KyDuBao AND db.TrangThai = 1
-                    ORDER BY db.LaMoHinhDuocChon DESC, db.PhuongPhapID ASC
+                    INNER JOIN DanhGiaDuBao dg ON db.DanhGiaID = dg.DanhGiaID
+                    WHERE db.NguyenLieuID = nl.NguyenLieuID
+                      AND db.KyDuBao = @KyDuBao
+                      AND db.TrangThai = 1
+                      AND dg.LaMoHinhDuocChon = 1
+                    ORDER BY db.NgayDuBao DESC, db.DuBaoID DESC
                 ) dbChon
-                LEFT JOIN DanhGiaDuBao dgChon ON nl.NguyenLieuID = dgChon.NguyenLieuID AND dgChon.DenKyTest = @KyEnd AND dgChon.PhuongPhapID = dbChon.PhuongPhapID
                 WHERE ISNULL(nl.TrangThai, 1) = 1";
 
             if (filterNguyenLieuId.HasValue)
@@ -970,6 +910,9 @@ public class TieuHaoDuBaoService : DatabaseContext
             while (await r.ReadAsync())
             {
                 int id = r.GetInt32(0);
+                int ppId = r.GetInt32(5);
+                decimal? alpha = r.IsDBNull(6) ? null : r.GetDecimal(6);
+                decimal? beta = r.IsDBNull(7) ? null : r.GetDecimal(7);
                 results.Add(new KetQuaDuBaoItem
                 {
                     STT = stt++,
@@ -979,19 +922,11 @@ public class TieuHaoDuBaoService : DatabaseContext
                     DonViKho = r.GetString(2),
                     TonKhoHienTai = r.GetDecimal(3),
                     TieuHaoKyHienTai = Math.Round(r.GetDecimal(4), 2),
-                    DuBaoCongTinh = Math.Round(r.GetDecimal(5), 2),
-                    MaeCongTinh = Math.Round(r.GetDecimal(6), 2),
-                    RmseCongTinh = Math.Round(r.GetDecimal(7), 2),
-                    MapeCongTinh = Math.Round(r.GetDecimal(8), 2),
-                    DuBaoNhanTinh = Math.Round(r.GetDecimal(9), 2),
-                    MaeNhanTinh = Math.Round(r.GetDecimal(10), 2),
-                    RmseNhanTinh = Math.Round(r.GetDecimal(11), 2),
-                    MapeNhanTinh = Math.Round(r.GetDecimal(12), 2),
-                    PhuongPhapDuocChon = ForecastMethodHelper.ToShortName(r.GetInt32(13), r.GetString(14)),
-                    SoLuongDuBaoChon = Math.Round(r.GetDecimal(15), 2),
-                    MaeChon = Math.Round(r.GetDecimal(16), 2),
-                    RmseChon = Math.Round(r.GetDecimal(17), 2),
-                    MapeChon = Math.Round(r.GetDecimal(18), 2)
+                    PhuongPhapDuocChon = ForecastMethodHelper.ToDisplayWithParams(ppId, alpha, beta),
+                    SoLuongDuBaoChon = Math.Round(r.GetDecimal(8), 2),
+                    MaeChon = Math.Round(r.GetDecimal(9), 2),
+                    RmseChon = Math.Round(r.GetDecimal(10), 2),
+                    MapeChon = Math.Round(r.GetDecimal(11), 2)
                 });
             }
         }
@@ -1001,8 +936,382 @@ public class TieuHaoDuBaoService : DatabaseContext
     }
 
     // =========================================================================
-    // THUẬT TOÁN 5 MÔ HÌNH DỰ BÁO CHUỖI THỜI GIAN
+    // TRUY XUẤT & LƯU TRỮ CSDL THEO QUY TRÌNH ĐÁNH GIÁ - DỰ BÁO (2 TRƯỜNG HỢP)
     // =========================================================================
+
+    private async Task<Dictionary<int, DanhGiaDuBao>> LoadLatestEvalBatchAsync(SqlConnection conn, int nguyenLieuId)
+    {
+        var map = new Dictionary<int, DanhGiaDuBao>();
+        const string sql = @"
+            WITH Ranked AS (
+                SELECT DanhGiaID, NguyenLieuID, PhuongPhapID,
+                       TuKyTrain, DenKyTrain, TuKyTest, DenKyTest,
+                       Alpha, Beta, MAE_Train, MAE, RMSE, MAPE,
+                       LaMoHinhDuocChon, NgayDanhGia,
+                       ROW_NUMBER() OVER (PARTITION BY PhuongPhapID ORDER BY NgayDanhGia DESC, DanhGiaID DESC) AS rn
+                FROM DanhGiaDuBao
+                WHERE NguyenLieuID = @NlId AND PhuongPhapID IN (1, 2, 3)
+            )
+            SELECT DanhGiaID, NguyenLieuID, PhuongPhapID,
+                   TuKyTrain, DenKyTrain, TuKyTest, DenKyTest,
+                   Alpha, Beta, MAE_Train, MAE, RMSE, MAPE,
+                   LaMoHinhDuocChon, NgayDanhGia
+            FROM Ranked
+            WHERE rn = 1
+            ORDER BY PhuongPhapID ASC";
+
+        using var cmd = new SqlCommand(sql, conn);
+        cmd.Parameters.AddWithValue("@NlId", nguyenLieuId);
+        using var r = await cmd.ExecuteReaderAsync();
+        while (await r.ReadAsync())
+        {
+            var dg = new DanhGiaDuBao
+            {
+                DanhGiaID = r.GetInt32(0),
+                NguyenLieuID = r.GetInt32(1),
+                PhuongPhapID = r.GetInt32(2),
+                TuKyTrain = r.GetDateTime(3),
+                DenKyTrain = r.GetDateTime(4),
+                TuKyTest = r.GetDateTime(5),
+                DenKyTest = r.GetDateTime(6),
+                Alpha = r.IsDBNull(7) ? null : r.GetDecimal(7),
+                Beta = r.IsDBNull(8) ? null : r.GetDecimal(8),
+                MAE_Train = r.IsDBNull(9) ? null : r.GetDecimal(9),
+                MAE = r.IsDBNull(10) ? null : r.GetDecimal(10),
+                RMSE = r.IsDBNull(11) ? null : r.GetDecimal(11),
+                MAPE = r.IsDBNull(12) ? null : r.GetDecimal(12),
+                LaMoHinhDuocChon = !r.IsDBNull(13) && r.GetBoolean(13),
+                NgayDanhGia = r.IsDBNull(14) ? DateTime.Now : r.GetDateTime(14)
+            };
+            map[dg.PhuongPhapID] = dg;
+        }
+        return map;
+    }
+
+    private async Task<Dictionary<int, Dictionary<DateTime, decimal>>> LoadSavedTestForecastsByDanhGiaIdsAsync(
+        SqlConnection conn, List<int> danhGiaIds)
+    {
+        var map = new Dictionary<int, Dictionary<DateTime, decimal>>();
+        if (danhGiaIds.Count == 0) return map;
+
+        var idParams = danhGiaIds.Select((id, i) => new SqlParameter($"@Dg{i}", id)).ToArray();
+        var inClause = string.Join(",", idParams.Select(p => p.ParameterName));
+        var sql = $@"
+            SELECT DanhGiaID, KyDuBao, SoLuongDuBao
+            FROM DuBao
+            WHERE DanhGiaID IN ({inClause}) AND TrangThai = 1
+            ORDER BY KyDuBao ASC";
+
+        using var cmd = new SqlCommand(sql, conn);
+        cmd.Parameters.AddRange(idParams);
+        using var r = await cmd.ExecuteReaderAsync();
+        while (await r.ReadAsync())
+        {
+            int dgId = r.GetInt32(0);
+            var d = r.GetDateTime(1);
+            var ky = new DateTime(d.Year, d.Month, 1);
+            decimal val = r.GetDecimal(2);
+            if (!map.TryGetValue(dgId, out var dict))
+            {
+                dict = new Dictionary<DateTime, decimal>();
+                map[dgId] = dict;
+            }
+            dict[ky] = val;
+        }
+        return map;
+    }
+
+    private async Task<decimal?> LoadSavedNextForecastAsync(SqlConnection conn, int nguyenLieuId, int danhGiaId, DateTime kyNext)
+    {
+        const string sql = @"
+            SELECT TOP 1 SoLuongDuBao
+            FROM DuBao
+            WHERE NguyenLieuID = @NlId
+              AND DanhGiaID = @DgId
+              AND KyDuBao = @KyNext
+              AND TrangThai = 1
+            ORDER BY DuBaoID DESC";
+        using var cmd = new SqlCommand(sql, conn);
+        cmd.Parameters.AddWithValue("@NlId", nguyenLieuId);
+        cmd.Parameters.AddWithValue("@DgId", danhGiaId);
+        cmd.Parameters.AddWithValue("@KyNext", kyNext);
+        var obj = await cmd.ExecuteScalarAsync();
+        return (obj != null && obj != DBNull.Value) ? Convert.ToDecimal(obj) : null;
+    }
+
+    private async Task SaveNextPeriodForecastRowAsync(
+        SqlConnection conn, int nguyenLieuId, int phuongPhapId, int danhGiaId, DateTime kyNext, decimal soLuongDuBao)
+    {
+        using var tx = conn.BeginTransaction();
+        try
+        {
+            using (var deact = new SqlCommand(@"
+                UPDATE DuBao SET TrangThai = 0
+                WHERE NguyenLieuID = @NlId AND KyDuBao = @KyNext AND TrangThai = 1", conn, tx))
+            {
+                deact.Parameters.AddWithValue("@NlId", nguyenLieuId);
+                deact.Parameters.AddWithValue("@KyNext", kyNext);
+                await deact.ExecuteNonQueryAsync();
+            }
+            using (var ins = new SqlCommand(@"
+                INSERT INTO DuBao (NguyenLieuID, PhuongPhapID, DanhGiaID, KyDuBao, SoLuongDuBao, NgayDuBao, TrangThai)
+                VALUES (@NlId, @PpId, @DgId, @KyNext, @Val, GETDATE(), 1)", conn, tx))
+            {
+                ins.Parameters.AddWithValue("@NlId", nguyenLieuId);
+                ins.Parameters.AddWithValue("@PpId", phuongPhapId);
+                ins.Parameters.AddWithValue("@DgId", danhGiaId);
+                ins.Parameters.AddWithValue("@KyNext", kyNext);
+                ins.Parameters.AddWithValue("@Val", Math.Round(Math.Max(0m, soLuongDuBao), 3));
+                await ins.ExecuteNonQueryAsync();
+            }
+            tx.Commit();
+        }
+        catch (Exception ex)
+        {
+            tx.Rollback();
+            App.LogToFile($"SaveNextPeriodForecastRowAsync error (NL={nguyenLieuId}, Ky={kyNext:yyyy-MM}): {ex.Message}");
+        }
+    }
+
+    private async Task EnsureThreeModelsForecastForAllAsync(SqlConnection conn)
+    {
+        // Đảm bảo bảng PhuongPhapDuBao có đủ 3 phương pháp WMA, SES, Holt
+        int ppCount = Convert.ToInt32(await new SqlCommand("SELECT COUNT(*) FROM PhuongPhapDuBao", conn).ExecuteScalarAsync() ?? 0);
+        if (ppCount == 0)
+        {
+            using var insPp = new SqlCommand(
+                "INSERT INTO PhuongPhapDuBao (TenPhuongPhap, TrangThai) VALUES (N'WMA', 1), (N'SES', 1), (N'Holt', 1);", conn);
+            await insPp.ExecuteNonQueryAsync();
+        }
+
+        var seriesMap = new Dictionary<int, (List<DateTime> Dates, List<double> Vals)>();
+        using (var cmd = new SqlCommand("SELECT NguyenLieuID, KyTieuHao, SoLuongTieuHao FROM DuLieuTieuHao ORDER BY NguyenLieuID, KyTieuHao ASC", conn))
+        {
+            using var r = await cmd.ExecuteReaderAsync();
+            while (await r.ReadAsync())
+            {
+                int id = r.GetInt32(0);
+                if (!seriesMap.TryGetValue(id, out var tuple))
+                {
+                    tuple = (new List<DateTime>(), new List<double>());
+                    seriesMap[id] = tuple;
+                }
+                var d = r.GetDateTime(1);
+                tuple.Dates.Add(new DateTime(d.Year, d.Month, 1));
+                tuple.Vals.Add((double)r.GetDecimal(2));
+            }
+        }
+
+        foreach (var (nlId, (dates, vals)) in seriesMap)
+        {
+            FillMonthlyGaps(dates, vals);
+            if (vals.Count < 3) continue;
+            var (trEnd, teStart) = DefaultSplitIndices(vals.Count);
+            await EvaluateAndPersistThreeModelsAsync(conn, nlId, dates, vals, 0, trEnd, teStart, vals.Count - 1);
+        }
+    }
+
+    private async Task EnsureNextPeriodForecastFromSelectedModelsAsync(SqlConnection conn, DateTime kyNext)
+    {
+        var chosenList = new List<(int NlId, int DgId, int PpId, DateTime TuTrain, decimal? Alpha, decimal? Beta)>();
+        using (var cmd = new SqlCommand(@"
+            SELECT dg.NguyenLieuID, dg.DanhGiaID, dg.PhuongPhapID, dg.TuKyTrain, dg.Alpha, dg.Beta
+            FROM DanhGiaDuBao dg
+            WHERE dg.LaMoHinhDuocChon = 1", conn))
+        {
+            using var r = await cmd.ExecuteReaderAsync();
+            while (await r.ReadAsync())
+            {
+                chosenList.Add((
+                    r.GetInt32(0),
+                    r.GetInt32(1),
+                    r.GetInt32(2),
+                    r.GetDateTime(3),
+                    r.IsDBNull(4) ? null : r.GetDecimal(4),
+                    r.IsDBNull(5) ? null : r.GetDecimal(5)
+                ));
+            }
+        }
+
+        foreach (var item in chosenList)
+        {
+            var dates = new List<DateTime>();
+            var vals = new List<double>();
+            using (var thCmd = new SqlCommand(@"
+                SELECT KyTieuHao, SoLuongTieuHao
+                FROM DuLieuTieuHao
+                WHERE NguyenLieuID = @NlId
+                ORDER BY KyTieuHao ASC", conn))
+            {
+                thCmd.Parameters.AddWithValue("@NlId", item.NlId);
+                using var r = await thCmd.ExecuteReaderAsync();
+                while (await r.ReadAsync())
+                {
+                    var d = r.GetDateTime(0);
+                    dates.Add(new DateTime(d.Year, d.Month, 1));
+                    vals.Add((double)r.GetDecimal(1));
+                }
+            }
+            if (vals.Count == 0) continue;
+            FillMonthlyGaps(dates, vals);
+            int idxStart = FindNearestIndex(dates, item.TuTrain);
+            var (_, nextVal) = ComputePredictionsWithFixedParams(vals, idxStart, item.PpId, item.Alpha, item.Beta);
+            await SaveNextPeriodForecastRowAsync(conn, item.NlId, item.PpId, item.DgId, kyNext, Math.Round((decimal)nextVal, 3));
+        }
+    }
+
+    /// <summary>
+    /// Chạy trọn gói quy trình đánh giá 3 mô hình (WMA, SES, Holt) trên RAM,
+    /// lưu kết quả đánh giá + tham số tối ưu vào DanhGiaDuBao,
+    /// lưu dự báo tập kiểm tra cho cả 3 phương pháp (Trường hợp 1)
+    /// và lưu dự báo kỳ tiếp theo cho phương pháp được chọn (Trường hợp 2) vào bảng DuBao.
+    /// </summary>
+    private async Task<Dictionary<int, DanhGiaDuBao>> EvaluateAndPersistThreeModelsAsync(
+        SqlConnection conn,
+        int nguyenLieuId,
+        List<DateTime> allDates,
+        List<double> allVals,
+        int idxStart,
+        int idxTrEnd,
+        int idxTeStart,
+        int idxTeEnd)
+    {
+        var results = RunThreeModelsInRam(allVals, idxStart, idxTrEnd, idxTeStart, idxTeEnd);
+
+        // Bước 5: So sánh MAE, RMSE, MAPE để chọn mô hình phù hợp nhất (LaMoHinhDuocChon = 1)
+        int bestPp = results.Values
+            .OrderBy(r => Math.Round(r.Mae, 4))
+            .ThenBy(r => Math.Round(r.Rmse, 4))
+            .ThenBy(r => Math.Round(r.Mape, 4))
+            .First().PhuongPhapID;
+
+        var savedMap = new Dictionary<int, DanhGiaDuBao>();
+        DateTime tuTrain = allDates[idxStart];
+        DateTime denTrain = allDates[idxTrEnd];
+        DateTime tuTest = allDates[idxTeStart];
+        DateTime denTest = allDates[idxTeEnd];
+        DateTime nextKy = allDates[^1].AddMonths(1);
+        DateTime now = DateTime.Now;
+
+        using var tx = conn.BeginTransaction();
+        try
+        {
+            // Bỏ cờ đang chọn ở các lần đánh giá cũ của nguyên liệu và tắt trạng thái hoạt động các bản ghi DuBao cũ
+            using (var resetDg = new SqlCommand(
+                "UPDATE DanhGiaDuBao SET LaMoHinhDuocChon = 0 WHERE NguyenLieuID = @NlId AND LaMoHinhDuocChon = 1", conn, tx))
+            {
+                resetDg.Parameters.AddWithValue("@NlId", nguyenLieuId);
+                await resetDg.ExecuteNonQueryAsync();
+            }
+
+            using (var resetDb = new SqlCommand(
+                "UPDATE DuBao SET TrangThai = 0 WHERE NguyenLieuID = @NlId AND TrangThai = 1", conn, tx))
+            {
+                resetDb.Parameters.AddWithValue("@NlId", nguyenLieuId);
+                await resetDb.ExecuteNonQueryAsync();
+            }
+
+            // Bước 4 & 5: Lưu 3 bản ghi đánh giá vào DanhGiaDuBao + Trường hợp 1: Lưu dự báo tập kiểm tra cho cả 3 phương pháp
+            foreach (int ppId in new[] { ForecastMethodHelper.WmaId, ForecastMethodHelper.SesId, ForecastMethodHelper.HoltId })
+            {
+                var r = results[ppId];
+                bool isChosen = ppId == bestPp;
+
+                int dgId;
+                using (var insDg = new SqlCommand(@"
+                    INSERT INTO DanhGiaDuBao
+                        (NguyenLieuID, PhuongPhapID, TuKyTrain, DenKyTrain, TuKyTest, DenKyTest,
+                         Alpha, Beta, MAE_Train, MAE, RMSE, MAPE, LaMoHinhDuocChon, NgayDanhGia)
+                    OUTPUT INSERTED.DanhGiaID
+                    VALUES
+                        (@NlId, @PpId, @TuTr, @DenTr, @TuTe, @DenTe,
+                         @Alpha, @Beta, @MaeTrain, @Mae, @Rmse, @Mape, @Chosen, @NgayDg)", conn, tx))
+                {
+                    insDg.Parameters.AddWithValue("@NlId", nguyenLieuId);
+                    insDg.Parameters.AddWithValue("@PpId", ppId);
+                    insDg.Parameters.AddWithValue("@TuTr", tuTrain);
+                    insDg.Parameters.AddWithValue("@DenTr", denTrain);
+                    insDg.Parameters.AddWithValue("@TuTe", tuTest);
+                    insDg.Parameters.AddWithValue("@DenTe", denTest);
+                    insDg.Parameters.AddWithValue("@Alpha", r.Alpha.HasValue ? r.Alpha.Value : (object)DBNull.Value);
+                    insDg.Parameters.AddWithValue("@Beta", r.Beta.HasValue ? r.Beta.Value : (object)DBNull.Value);
+                    insDg.Parameters.AddWithValue("@MaeTrain", Math.Round((decimal)r.MaeTrain, 4));
+                    insDg.Parameters.AddWithValue("@Mae", Math.Round((decimal)r.Mae, 4));
+                    insDg.Parameters.AddWithValue("@Rmse", Math.Round((decimal)r.Rmse, 4));
+                    insDg.Parameters.AddWithValue("@Mape", Math.Round((decimal)r.Mape, 4));
+                    insDg.Parameters.AddWithValue("@Chosen", isChosen);
+                    insDg.Parameters.AddWithValue("@NgayDg", now);
+                    dgId = Convert.ToInt32(await insDg.ExecuteScalarAsync());
+                }
+
+                savedMap[ppId] = new DanhGiaDuBao
+                {
+                    DanhGiaID = dgId,
+                    NguyenLieuID = nguyenLieuId,
+                    PhuongPhapID = ppId,
+                    TuKyTrain = tuTrain,
+                    DenKyTrain = denTrain,
+                    TuKyTest = tuTest,
+                    DenKyTest = denTest,
+                    Alpha = r.Alpha,
+                    Beta = r.Beta,
+                    MAE_Train = Math.Round((decimal)r.MaeTrain, 4),
+                    MAE = Math.Round((decimal)r.Mae, 4),
+                    RMSE = Math.Round((decimal)r.Rmse, 4),
+                    MAPE = Math.Round((decimal)r.Mape, 4),
+                    LaMoHinhDuocChon = isChosen,
+                    NgayDanhGia = now
+                };
+
+                // Trường hợp 1: Lưu dự báo từng tháng trên tập kiểm tra cho phương pháp này
+                int testCount = idxTeEnd - idxTeStart + 1;
+                for (int i = 0; i < testCount; i++)
+                {
+                    using var insTestDb = new SqlCommand(@"
+                        INSERT INTO DuBao (NguyenLieuID, PhuongPhapID, DanhGiaID, KyDuBao, SoLuongDuBao, NgayDuBao, TrangThai)
+                        VALUES (@NlId, @PpId, @DgId, @KyDb, @Val, @NgayDb, 1)", conn, tx);
+                    insTestDb.Parameters.AddWithValue("@NlId", nguyenLieuId);
+                    insTestDb.Parameters.AddWithValue("@PpId", ppId);
+                    insTestDb.Parameters.AddWithValue("@DgId", dgId);
+                    insTestDb.Parameters.AddWithValue("@KyDb", allDates[idxTeStart + i]);
+                    insTestDb.Parameters.AddWithValue("@Val", Math.Round((decimal)Math.Max(0.0, r.TestPredictions[i]), 3));
+                    insTestDb.Parameters.AddWithValue("@NgayDb", now);
+                    await insTestDb.ExecuteNonQueryAsync();
+                }
+            }
+
+            // Trường hợp 2: Lưu kết quả dự báo kỳ tiếp theo cho phương pháp được chọn (LaMoHinhDuocChon = 1)
+            var chosenDg = savedMap[bestPp];
+            var chosenRes = results[bestPp];
+            using (var insNextDb = new SqlCommand(@"
+                INSERT INTO DuBao (NguyenLieuID, PhuongPhapID, DanhGiaID, KyDuBao, SoLuongDuBao, NgayDuBao, TrangThai)
+                VALUES (@NlId, @PpId, @DgId, @KyNext, @Val, @NgayDb, 1)", conn, tx))
+            {
+                insNextDb.Parameters.AddWithValue("@NlId", nguyenLieuId);
+                insNextDb.Parameters.AddWithValue("@PpId", bestPp);
+                insNextDb.Parameters.AddWithValue("@DgId", chosenDg.DanhGiaID);
+                insNextDb.Parameters.AddWithValue("@KyNext", nextKy);
+                insNextDb.Parameters.AddWithValue("@Val", Math.Round((decimal)Math.Max(0.0, chosenRes.NextForecast), 3));
+                insNextDb.Parameters.AddWithValue("@NgayDb", now);
+                await insNextDb.ExecuteNonQueryAsync();
+            }
+
+            tx.Commit();
+        }
+        catch
+        {
+            tx.Rollback();
+            throw;
+        }
+
+        return savedMap;
+    }
+
+    // =========================================================================
+    // CÁC CÔNG THỨC DỰ BÁO CHÍNH XÁC: WMA (1,2,3), SES (α), HOLT (α, β)
+    // =========================================================================
+
+    private static readonly decimal[] GridSteps = { 0.1m, 0.2m, 0.3m, 0.4m, 0.5m, 0.6m, 0.7m, 0.8m, 0.9m };
 
     private static (int TrainEndIdx, int TestStartIdx) DefaultSplitIndices(int n)
     {
@@ -1027,245 +1336,345 @@ public class TieuHaoDuBaoService : DatabaseContext
         return dates.Count - 1;
     }
 
-    private static (double Mae, double Rmse, double Mape) CalcMetrics(double[] y, double[] preds, int startIdx, int endIdx)
+    /// <summary>
+    /// Điền giá trị 0 cho các tháng bị khuyết giữa tháng đầu và tháng cuối để chuỗi thời gian liên tục theo tháng.
+    /// </summary>
+    private static void FillMonthlyGaps(List<DateTime> dates, List<double> vals)
     {
-        int n = y.Length;
+        if (dates.Count <= 1) return;
+
+        var byMonth = new Dictionary<DateTime, double>();
+        for (int i = 0; i < dates.Count; i++)
+        {
+            var key = new DateTime(dates[i].Year, dates[i].Month, 1);
+            byMonth[key] = byMonth.TryGetValue(key, out var existing) ? existing + vals[i] : vals[i];
+        }
+
+        var first = byMonth.Keys.Min();
+        var last = byMonth.Keys.Max();
+        dates.Clear();
+        vals.Clear();
+
+        for (var cur = first; cur <= last; cur = cur.AddMonths(1))
+        {
+            dates.Add(cur);
+            vals.Add(byMonth.TryGetValue(cur, out var v) ? v : 0.0);
+        }
+    }
+
+    private static (double Mae, double Rmse, double Mape) CalcMetrics(IReadOnlyList<double> actual, double[] preds, int startIdx, int endIdx)
+    {
+        int n = actual.Count;
         if (n == 0) return (0, 0, 0);
         int s = Math.Clamp(startIdx, 0, n - 1);
         int e = Math.Clamp(endIdx, s, n - 1);
         double sumAbs = 0, sumSq = 0, sumPct = 0;
         int cnt = 0;
+        int pctCnt = 0;
         for (int t = s; t <= e; t++)
         {
-            double err = Math.Abs(y[t] - preds[t]);
+            double err = Math.Abs(actual[t] - preds[t]);
             sumAbs += err;
             sumSq += err * err;
-            if (y[t] > 0.001) sumPct += (err / y[t]) * 100.0;
+            if (actual[t] > 0.001)
+            {
+                sumPct += (err / actual[t]) * 100.0;
+                pctCnt++;
+            }
             cnt++;
         }
         if (cnt == 0) return (0, 0, 0);
-        return (sumAbs / cnt, Math.Sqrt(sumSq / cnt), sumPct / cnt);
+        return (sumAbs / cnt, Math.Sqrt(sumSq / cnt), pctCnt > 0 ? sumPct / pctCnt : 0.0);
     }
 
-    private static (double NextF, double[] Preds, double Mae, double Rmse, double Mape) RunWma(double[] y, int testStart, int testEnd)
+    private static Dictionary<int, ThreeModelRunResult> RunThreeModelsInRam(
+        List<double> allVals, int idxStart, int idxTrEnd, int idxTeStart, int idxTeEnd)
     {
-        int n = y.Length;
+        int totalLen = allVals.Count;
+        int testCount = idxTeEnd - idxTeStart + 1;
+
+        // ---------------------------------------------------------------------
+        // 1. WMA: F(t+1) = (1*Y(t-2) + 2*Y(t-1) + 3*Y(t)) / (1 + 2 + 3)
+        // ---------------------------------------------------------------------
+        var (wmaFullPreds, wmaNext) = RunWmaSeries(allVals);
+        int wmaTrEvalStart = (idxTrEnd - idxStart >= 3) ? idxStart + 3 : Math.Min(idxStart + 1, idxTrEnd);
+        var (wmaMaeTrain, _, _) = CalcMetrics(allVals, wmaFullPreds, wmaTrEvalStart, idxTrEnd);
+        var (wmaMae, wmaRmse, wmaMape) = CalcMetrics(allVals, wmaFullPreds, idxTeStart, idxTeEnd);
+        var wmaTestPreds = new double[testCount];
+        for (int i = 0; i < testCount; i++) wmaTestPreds[i] = wmaFullPreds[idxTeStart + i];
+
+        // ---------------------------------------------------------------------
+        // 2. SES: L1 = Y1, Lt = α*Yt + (1 - α)*L(t-1), F(t+1) = Lt
+        //    Ma trận Alpha 0.1 -> 0.9 bước nhảy 0.1 trên RAM, chọn Alpha có MAE_Train nhỏ nhất
+        // ---------------------------------------------------------------------
+        decimal bestSesAlpha = 0.1m;
+        double bestSesMaeTrain = double.MaxValue;
+        int sesTrainEvalStart = Math.Min(idxStart + 1, idxTrEnd);
+        foreach (decimal aDec in GridSteps)
+        {
+            var (p, _) = RunSesSeries(allVals, idxStart, idxTrEnd, (double)aDec);
+            var (maeTr, _, _) = CalcMetrics(allVals, p, sesTrainEvalStart, idxTrEnd);
+            if (maeTr < bestSesMaeTrain)
+            {
+                bestSesMaeTrain = maeTr;
+                bestSesAlpha = aDec;
+            }
+        }
+        var (sesFullPreds, sesNext) = RunSesSeries(allVals, idxStart, totalLen - 1, (double)bestSesAlpha);
+        var (sesMae, sesRmse, sesMape) = CalcMetrics(allVals, sesFullPreds, idxTeStart, idxTeEnd);
+        var sesTestPreds = new double[testCount];
+        for (int i = 0; i < testCount; i++) sesTestPreds[i] = sesFullPreds[idxTeStart + i];
+
+        // ---------------------------------------------------------------------
+        // 3. Holt: L2 = Y2, B2 = Y2 - Y1,
+        //          Lt = α*Yt + (1 - α)*(L(t-1) + B(t-1)),
+        //          Bt = β*(Lt - L(t-1)) + (1 - β)*B(t-1),
+        //          F(t+1) = Lt + Bt
+        //    Ma trận cặp (Alpha, Beta) 0.1 -> 0.9 bước nhảy 0.1 trên RAM, chọn cặp có MAE_Train nhỏ nhất
+        // ---------------------------------------------------------------------
+        decimal bestHoltAlpha = 0.1m;
+        decimal bestHoltBeta = 0.1m;
+        double bestHoltMaeTrain = double.MaxValue;
+        int holtTrainEvalStart = (idxTrEnd - idxStart >= 2) ? idxStart + 2 : Math.Min(idxStart + 1, idxTrEnd);
+        if (idxTrEnd - idxStart >= 2)
+        {
+            foreach (decimal aDec in GridSteps)
+            {
+                foreach (decimal bDec in GridSteps)
+                {
+                    var (p, _) = RunHoltSeries(allVals, idxStart, idxTrEnd, (double)aDec, (double)bDec);
+                    var (maeTr, _, _) = CalcMetrics(allVals, p, holtTrainEvalStart, idxTrEnd);
+                    if (maeTr < bestHoltMaeTrain)
+                    {
+                        bestHoltMaeTrain = maeTr;
+                        bestHoltAlpha = aDec;
+                        bestHoltBeta = bDec;
+                    }
+                }
+            }
+        }
+        else
+        {
+            bestHoltMaeTrain = 0;
+        }
+        var (holtFullPreds, holtNext) = RunHoltSeries(allVals, idxStart, totalLen - 1, (double)bestHoltAlpha, (double)bestHoltBeta);
+        var (holtMae, holtRmse, holtMape) = CalcMetrics(allVals, holtFullPreds, idxTeStart, idxTeEnd);
+        var holtTestPreds = new double[testCount];
+        for (int i = 0; i < testCount; i++) holtTestPreds[i] = holtFullPreds[idxTeStart + i];
+
+        return new Dictionary<int, ThreeModelRunResult>
+        {
+            [ForecastMethodHelper.WmaId] = new ThreeModelRunResult
+            {
+                PhuongPhapID = ForecastMethodHelper.WmaId,
+                Alpha = null,
+                Beta = null,
+                MaeTrain = wmaMaeTrain,
+                Mae = wmaMae,
+                Rmse = wmaRmse,
+                Mape = wmaMape,
+                TestPredictions = wmaTestPreds,
+                NextForecast = wmaNext
+            },
+            [ForecastMethodHelper.SesId] = new ThreeModelRunResult
+            {
+                PhuongPhapID = ForecastMethodHelper.SesId,
+                Alpha = bestSesAlpha,
+                Beta = null,
+                MaeTrain = bestSesMaeTrain,
+                Mae = sesMae,
+                Rmse = sesRmse,
+                Mape = sesMape,
+                TestPredictions = sesTestPreds,
+                NextForecast = sesNext
+            },
+            [ForecastMethodHelper.HoltId] = new ThreeModelRunResult
+            {
+                PhuongPhapID = ForecastMethodHelper.HoltId,
+                Alpha = bestHoltAlpha,
+                Beta = bestHoltBeta,
+                MaeTrain = bestHoltMaeTrain,
+                Mae = holtMae,
+                Rmse = holtRmse,
+                Mape = holtMape,
+                TestPredictions = holtTestPreds,
+                NextForecast = holtNext
+            }
+        };
+    }
+
+    private static (double[] Preds, double NextForecast) ComputePredictionsWithFixedParams(
+        List<double> allVals, int idxStart, int ppId, decimal? alpha, decimal? beta)
+    {
+        return ppId switch
+        {
+            ForecastMethodHelper.WmaId => RunWmaSeries(allVals),
+            ForecastMethodHelper.SesId => RunSesSeries(allVals, idxStart, allVals.Count - 1, (double)(alpha ?? 0.5m)),
+            ForecastMethodHelper.HoltId => RunHoltSeries(allVals, idxStart, allVals.Count - 1, (double)(alpha ?? 0.5m), (double)(beta ?? 0.2m)),
+            _ => RunWmaSeries(allVals)
+        };
+    }
+
+    private static (double[] Preds, double NextForecast) RunWmaSeries(IReadOnlyList<double> y)
+    {
+        int n = y.Count;
         var preds = new double[n];
         for (int t = 0; t < n; t++)
         {
             if (t == 0) preds[t] = y[0];
             else if (t == 1) preds[t] = y[0];
-            else if (t == 2) preds[t] = 0.6 * y[1] + 0.4 * y[0];
-            else preds[t] = 0.5 * y[t - 1] + 0.3 * y[t - 2] + 0.2 * y[t - 3];
+            else if (t == 2) preds[t] = (1.0 * y[0] + 2.0 * y[1]) / 3.0;
+            else preds[t] = (1.0 * y[t - 3] + 2.0 * y[t - 2] + 3.0 * y[t - 1]) / 6.0;
+            preds[t] = Math.Max(0.0, preds[t]);
         }
 
         double nextF = n switch
         {
-            0 => 0.1,
+            0 => 0.0,
             1 => y[0],
-            2 => 0.6 * y[1] + 0.4 * y[0],
-            _ => 0.5 * y[n - 1] + 0.3 * y[n - 2] + 0.2 * y[n - 3]
+            2 => (1.0 * y[0] + 2.0 * y[1]) / 3.0,
+            _ => (1.0 * y[n - 3] + 2.0 * y[n - 2] + 3.0 * y[n - 1]) / 6.0
         };
-
-        var (mae, rmse, mape) = CalcMetrics(y, preds, testStart, testEnd);
-        return (Math.Max(0.1, nextF), preds, mae, rmse, mape);
+        return (preds, Math.Max(0.0, nextF));
     }
 
-    private static (double NextF, double[] Preds) SimSes(double[] y, int len, double alpha)
+    private static (double[] Preds, double NextForecast) RunSesSeries(
+        IReadOnlyList<double> y, int startIdx, int endIdx, double alpha)
     {
-        var preds = new double[len];
-        double level = len > 0 && y[0] > 0 ? y[0] : 1.0;
-        for (int t = 0; t < len; t++)
+        var preds = new double[y.Count];
+        if (y.Count == 0 || startIdx > endIdx) return (preds, 0.0);
+
+        // Khởi tạo: L1 = Y1 (tháng đầu tiên của tập huấn luyện)
+        double level = y[startIdx];
+        preds[startIdx] = Math.Max(0.0, level);
+
+        for (int t = startIdx + 1; t <= endIdx; t++)
         {
-            preds[t] = Math.Max(0.1, level);
+            // F_t = L_{t-1}
+            preds[t] = Math.Max(0.0, level);
+            // L_t = α * Y_t + (1 - α) * L_{t-1}
             level = alpha * y[t] + (1.0 - alpha) * level;
         }
-        return (Math.Max(0.1, level), preds);
+
+        // F_{T+1} = L_T
+        return (preds, Math.Max(0.0, level));
     }
 
-    private static (double NextF, double[] Preds, double Mae, double Rmse, double Mape) FitEvalSes(double[] y, int trainEnd, int testStart, int testEnd)
+    private static (double[] Preds, double NextForecast) RunHoltSeries(
+        IReadOnlyList<double> y, int startIdx, int endIdx, double alpha, double beta)
     {
-        double bestA = 0.35;
-        int trainLen = trainEnd + 1;
-        if (trainEnd >= 2)
+        var preds = new double[y.Count];
+        if (y.Count == 0 || startIdx > endIdx) return (preds, 0.0);
+
+        if (endIdx == startIdx)
         {
-            double bestMp = double.MaxValue;
-            foreach (var a in new[] { 0.15, 0.30, 0.45, 0.60, 0.75 })
-            {
-                var (_, p) = SimSes(y, trainLen, a);
-                var (_, _, mp) = CalcMetrics(y, p, 1, trainEnd);
-                if (mp < bestMp) { bestMp = mp; bestA = a; }
-            }
+            preds[startIdx] = Math.Max(0.0, y[startIdx]);
+            return (preds, Math.Max(0.0, y[startIdx]));
         }
-        var (nextF, preds) = SimSes(y, y.Length, bestA);
-        var (mae, rmse, mape) = CalcMetrics(y, preds, testStart, testEnd);
-        return (nextF, preds, mae, rmse, mape);
-    }
 
-    private static (double NextF, double[] Preds) SimHolt(double[] y, int len, double alpha, double beta)
-    {
-        var preds = new double[len];
-        if (len == 0) return (0.1, preds);
-        double level = y[0] > 0 ? y[0] : 1.0;
-        int stepRef = Math.Min(len - 1, 3);
-        double trend = len > 1 ? (y[stepRef] - y[0]) / Math.Max(1, stepRef) : 0.0;
-        preds[0] = level;
-        for (int t = 1; t < len; t++)
+        // Khởi tạo theo 2 tháng đầu của tập huấn luyện: L2 = Y2, B2 = Y2 - Y1
+        preds[startIdx] = Math.Max(0.0, y[startIdx]);
+        preds[startIdx + 1] = Math.Max(0.0, y[startIdx + 1]);
+        double level = y[startIdx + 1];
+        double trend = y[startIdx + 1] - y[startIdx];
+
+        // Bắt đầu dự báo từ tháng thứ 3 (startIdx + 2)
+        for (int t = startIdx + 2; t <= endIdx; t++)
         {
-            preds[t] = Math.Max(0.1, level + trend);
-            double prevL = level;
-            level = alpha * y[t] + (1.0 - alpha) * (prevL + trend);
-            trend = beta * (level - prevL) + (1.0 - beta) * trend;
+            // F_t = L_{t-1} + B_{t-1}
+            preds[t] = Math.Max(0.0, level + trend);
+            double prevLevel = level;
+            // L_t = α * Y_t + (1 - α) * (L_{t-1} + B_{t-1})
+            level = alpha * y[t] + (1.0 - alpha) * (prevLevel + trend);
+            // B_t = β * (L_t - L_{t-1}) + (1 - β) * B_{t-1}
+            trend = beta * (level - prevLevel) + (1.0 - beta) * trend;
         }
-        return (Math.Max(0.1, level + trend), preds);
+
+        // F_{T+1} = L_T + B_T
+        return (preds, Math.Max(0.0, level + trend));
     }
 
-    private static (double NextF, double[] Preds, double Mae, double Rmse, double Mape) FitEvalHolt(double[] y, int trainEnd, int testStart, int testEnd)
+    // =========================================================================
+    // PHÂN TÍCH TIÊU HAO THEO KHOẢNG THỜI GIAN (TAB 1 + NHẬN XÉT DỮ LIỆU)
+    // =========================================================================
+
+    public async Task<PhanTichTieuHaoRangeResult> GetPhanTichTieuHaoRangeAsync(
+        int nguyenLieuId,
+        DateTime fromKy,
+        DateTime toKy)
     {
-        double bestA = 0.35, bestB = 0.15;
-        int trainLen = trainEnd + 1;
-        if (trainEnd >= 2)
+        var kyFrom = new DateTime(fromKy.Year, fromKy.Month, 1);
+        var kyTo = new DateTime(toKy.Year, toKy.Month, 1);
+        if (kyFrom > kyTo) (kyFrom, kyTo) = (kyTo, kyFrom);
+
+        var res = new PhanTichTieuHaoRangeResult
         {
-            double bestMp = double.MaxValue;
-            foreach (var a in new[] { 0.20, 0.35, 0.50, 0.65 })
+            NguyenLieuID = nguyenLieuId,
+            MaNguyenLieu = $"NL{nguyenLieuId:D3}",
+            TenNguyenLieu = $"Nguyên liệu #{nguyenLieuId}",
+            DonViKho = "kg",
+            FromKy = kyFrom,
+            ToKy = kyTo
+        };
+
+        try
+        {
+            using var conn = GetConnection();
+            await conn.OpenAsync();
+
+            const string nlSql = @"
+                SELECT nl.TenNguyenLieu, ISNULL(dvt.TenDonVi, 'kg')
+                FROM NguyenLieu nl
+                LEFT JOIN DonViTinh dvt ON nl.DonViID = dvt.DonViID
+                WHERE nl.NguyenLieuID = @NguyenLieuID";
+            using (var nlCmd = new SqlCommand(nlSql, conn))
             {
-                foreach (var b in new[] { 0.05, 0.15, 0.25 })
+                nlCmd.Parameters.AddWithValue("@NguyenLieuID", nguyenLieuId);
+                using var r = await nlCmd.ExecuteReaderAsync();
+                if (await r.ReadAsync())
                 {
-                    var (_, p) = SimHolt(y, trainLen, a, b);
-                    var (_, _, mp) = CalcMetrics(y, p, 1, trainEnd);
-                    if (mp < bestMp) { bestMp = mp; bestA = a; bestB = b; }
+                    res.TenNguyenLieu = r.GetString(0);
+                    res.DonViKho = r.GetString(1);
                 }
             }
-        }
-        var (nextF, preds) = SimHolt(y, y.Length, bestA, bestB);
-        var (mae, rmse, mape) = CalcMetrics(y, preds, testStart, testEnd);
-        return (nextF, preds, mae, rmse, mape);
-    }
 
-    private static (double NextF, double[] Preds) SimHw(double[] y, int len, int L, double alpha, double beta, double gamma, bool isMul)
-    {
-        var preds = new double[len];
-        if (len == 0) return (0.1, preds);
-        if (len < L)
-        {
-            double lvl = y[0] > 0 ? y[0] : 1.0;
-            double tr = isMul
-                ? Math.Clamp(len > 1 && y[0] > 0.001 ? y[1] / y[0] : 1.0, 0.85, 1.15)
-                : (len > 1 ? y[1] - y[0] : 0.0);
-            preds[0] = lvl;
-            for (int t = 1; t < len; t++)
+            const string thSql = @"
+                SELECT KyTieuHao, SUM(SoLuongTieuHao) AS TongTieuHao
+                FROM DuLieuTieuHao
+                WHERE NguyenLieuID = @NguyenLieuID
+                  AND KyTieuHao >= @FromKy
+                  AND KyTieuHao <= @ToKy
+                GROUP BY KyTieuHao
+                ORDER BY KyTieuHao ASC";
+            using (var thCmd = new SqlCommand(thSql, conn))
             {
-                preds[t] = Math.Max(0.1, isMul ? lvl * tr : lvl + tr);
-                double prevL = lvl;
-                if (isMul)
+                thCmd.Parameters.AddWithValue("@NguyenLieuID", nguyenLieuId);
+                thCmd.Parameters.AddWithValue("@FromKy", kyFrom);
+                thCmd.Parameters.AddWithValue("@ToKy", kyTo);
+                using var r = await thCmd.ExecuteReaderAsync();
+                while (await r.ReadAsync())
                 {
-                    double safeT = Math.Abs(tr) > 0.001 ? tr : 1.0;
-                    lvl = alpha * y[t] + (1.0 - alpha) * (prevL * safeT);
-                    double safeP = Math.Abs(prevL) > 0.001 ? prevL : 1.0;
-                    tr = Math.Clamp(beta * (lvl / safeP) + (1.0 - beta) * safeT, 0.85, 1.15);
-                }
-                else
-                {
-                    lvl = alpha * y[t] + (1.0 - alpha) * (prevL + tr);
-                    tr = beta * (lvl - prevL) + (1.0 - beta) * tr;
-                }
-            }
-            return (Math.Max(0.1, isMul ? lvl * tr : lvl + tr), preds);
-        }
-
-        var seasonals = new double[len + L + 4];
-        double level, trend;
-        if (len >= 2 * L)
-        {
-            double avg1 = 0, avg2 = 0;
-            for (int i = 0; i < L; i++) { avg1 += y[i]; avg2 += y[i + L]; }
-            avg1 /= L; avg2 /= L;
-            level = avg1 > 0 ? avg1 : 1.0;
-            trend = (avg2 - avg1) / (L * L);
-        }
-        else
-        {
-            double avg1 = 0;
-            for (int i = 0; i < L; i++) avg1 += y[i];
-            avg1 /= L;
-            level = avg1 > 0 ? avg1 : 1.0;
-            trend = (y[len - 1] - y[0]) / Math.Max(1.0, (len - 1) * 2.0);
-        }
-
-        for (int i = 0; i < L; i++)
-        {
-            seasonals[i] = isMul
-                ? (level > 0.001 ? Math.Max(0.1, y[i] / level) : 1.0)
-                : (y[i] - level);
-            preds[i] = y[i];
-        }
-
-        for (int t = L; t < len; t++)
-        {
-            double sPrev = seasonals[t - L];
-            double yHat = isMul ? (level + trend) * sPrev : (level + trend) + sPrev;
-            preds[t] = Math.Max(0.1, yHat);
-
-            double prevL = level;
-            if (isMul)
-            {
-                double safeS = Math.Abs(sPrev) > 0.001 ? sPrev : 1.0;
-                level = alpha * (y[t] / safeS) + (1.0 - alpha) * (prevL + trend);
-                trend = beta * (level - prevL) + (1.0 - beta) * trend;
-                double safeL = Math.Abs(level) > 0.001 ? level : 1.0;
-                seasonals[t] = gamma * (y[t] / safeL) + (1.0 - gamma) * sPrev;
-            }
-            else
-            {
-                level = alpha * (y[t] - sPrev) + (1.0 - alpha) * (prevL + trend);
-                trend = beta * (level - prevL) + (1.0 - beta) * trend;
-                seasonals[t] = gamma * (y[t] - level) + (1.0 - gamma) * sPrev;
-            }
-        }
-
-        double nextS = seasonals[len - L];
-        double nextF = Math.Max(0.1, isMul ? (level + trend) * nextS : (level + trend) + nextS);
-        return (nextF, preds);
-    }
-
-    private static (double NextF, double[] Preds, double Mae, double Rmse, double Mape) FitEvalHw(
-        double[] y, int L, int trainEnd, int testStart, int testEnd, bool isMul)
-    {
-        double bestA = 0.35, bestB = 0.15, bestG = 0.35;
-        int trainLen = trainEnd + 1;
-        double[] alphas = { 0.20, 0.35, 0.50, 0.65 };
-        double[] betas = { 0.05, 0.15, 0.25 };
-        double[] gammas = { 0.20, 0.35, 0.50 };
-
-        if (trainLen > L)
-        {
-            double bestMp = double.MaxValue;
-            foreach (var a in alphas)
-                foreach (var b in betas)
-                    foreach (var g in gammas)
+                    var d = r.GetDateTime(0);
+                    var val = r.GetDecimal(1);
+                    if (val > 0)
                     {
-                        var (_, p) = SimHw(y, trainLen, L, a, b, g, isMul);
-                        var (_, _, mp) = CalcMetrics(y, p, L, trainEnd);
-                        if (mp < bestMp) { bestMp = mp; bestA = a; bestB = b; bestG = g; }
+                        res.Points.Add(new PhanTichTieuHaoPoint
+                        {
+                            Ky = new DateTime(d.Year, d.Month, 1),
+                            SoLuong = val
+                        });
                     }
+                }
+            }
         }
-        else if (y.Length > L)
-        {
-            double bestMp = double.MaxValue;
-            foreach (var a in alphas)
-                foreach (var b in betas)
-                    foreach (var g in gammas)
-                    {
-                        var (_, p) = SimHw(y, y.Length, L, a, b, g, isMul);
-                        var (_, _, mp) = CalcMetrics(y, p, Math.Max(L, testStart), testEnd);
-                        if (mp < bestMp) { bestMp = mp; bestA = a; bestB = b; bestG = g; }
-                    }
-        }
+        catch { }
 
-        var (nextF, preds) = SimHw(y, y.Length, L, bestA, bestB, bestG, isMul);
-        var (mae, rmse, mape) = CalcMetrics(y, preds, testStart, testEnd);
-        return (nextF, preds, mae, rmse, mape);
+        return res;
     }
+
+    // =========================================================================
+    // THỐNG KÊ MÙA VỤ 12 THÁNG (TAB 1)
+    // =========================================================================
 
     public async Task<ThongKeMuaVu12ThangResult> GetThongKeMuaVu12ThangAsync(int nguyenLieuId, int nam)
     {

@@ -147,4 +147,5 @@ public interface IDatabaseService
     Task<List<MonAnTieuHaoItem>> GetMonAnDaBanTheoNguyenLieuAsync(int nguyenLieuId, string donViKho, DateTime kyTieuHao);
     Task<List<KetQuaDuBaoItem>> RunHoltWintersForecastAsync(DateTime currentKy, int? filterNguyenLieuId = null);
     Task<ThongKeMuaVu12ThangResult> GetThongKeMuaVu12ThangAsync(int nguyenLieuId, int nam);
+    Task<PhanTichTieuHaoRangeResult> GetPhanTichTieuHaoRangeAsync(int nguyenLieuId, DateTime fromKy, DateTime toKy);
 }

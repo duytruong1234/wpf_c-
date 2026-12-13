@@ -1,12 +1,16 @@
-﻿using System.Net;
+﻿using System.Collections.Concurrent;
+using System.Net;
 using System.Net.Mail;
 using System.Security.Cryptography;
+using System.Text;
 using QuanLyKhoNguyenLieuPizza.Core.Interfaces;
 
 namespace QuanLyKhoNguyenLieuPizza.Services;
 
 public class EmailService : IEmailService
 {
+    private const int MaxOtpFailedAttempts = 5;
+
     // Cấu hình SMTP
     private readonly string _smtpHost = GetSetting("SMTP_HOST", "SmtpHost", "smtp.gmail.com");
     private readonly int _smtpPort = GetIntSetting("SMTP_PORT", "SmtpPort", 587);
@@ -15,7 +19,7 @@ public class EmailService : IEmailService
     private readonly string _senderDisplayName = GetSetting("SMTP_SENDER_NAME", "SmtpSenderName", "Pizza Warehouse System");
     private readonly bool _enableSsl = GetBoolSetting("SMTP_ENABLE_SSL", "SmtpEnableSsl", true);
 
-    private static readonly Dictionary<string, (string OTP, DateTime Expiry)> _otpStorage = new();
+    private static readonly ConcurrentDictionary<string, (string OTP, DateTime Expiry, int FailedAttempts)> _otpStorage = new();
 
     private static string GetSetting(string environmentKey, string appSettingKey, string fallback)
     {
@@ -45,15 +49,10 @@ public class EmailService : IEmailService
 
     public string GenerateOTP(int length = 6)
     {
-        const string chars = "0123456789";
-        var random = RandomNumberGenerator.Create();
-        var bytes = new byte[length];
-        random.GetBytes(bytes);
-
         var otp = new char[length];
         for (int i = 0; i < length; i++)
         {
-            otp[i] = chars[bytes[i] % chars.Length];
+            otp[i] = (char)('0' + RandomNumberGenerator.GetInt32(0, 10));
         }
 
         return new string(otp);
@@ -63,18 +62,18 @@ public class EmailService : IEmailService
     {
         if (string.IsNullOrWhiteSpace(email))
         {
-            return (false, "Email kh\u00f4ng \u0111\u01b0\u1ee3c \u0111\u1ec3 tr\u1ed1ng!");
+            return (false, "Email không được để trống!");
         }
 
         if (!IsValidEmail(email))
         {
-            return (false, "\u0110\u1ecbnh d\u1ea1ng email kh\u00f4ng h\u1ee3p l\u1ec7!");
+            return (false, "Định dạng email không hợp lệ!");
         }
 
-        var key = email.ToLower();
-        _otpStorage[key] = (otpCode, DateTime.Now.AddMinutes(5));
+        var key = email.Trim().ToLowerInvariant();
+        _otpStorage[key] = (otpCode, DateTime.Now.AddMinutes(5), 0);
 
-        var subject = "M\u00e3 OTP X\u00e1c Th\u1ef1c - Pizza Warehouse System";
+        var subject = "Mã OTP Xác Thực - Pizza Warehouse System";
         var body = $@"
 <!DOCTYPE html>
 <html>
@@ -112,7 +111,10 @@ public class EmailService : IEmailService
 </body>
 </html>";
 
-        return await SendEmailAsync(email, subject, body);
+        var res = await SendEmailAsync(email, subject, body);
+        return res.Success
+            ? (true, "Mã OTP đã được gửi đến email của bạn!")
+            : res;
     }
 
     public async Task<(bool Success, string Message)> SendEmailAsync(string toEmail, string subject, string body)
@@ -121,8 +123,7 @@ public class EmailService : IEmailService
         {
             if (_senderEmail.Contains("your-email") || _senderPassword.Contains("your-app-password"))
             {
-
-                return (true, $"[DEV MODE] M\u00e3 OTP \u0111\u00e3 \u0111\u01b0\u1ee3c g\u1eedi \u0111\u1ebfn {toEmail}");
+                return (true, $"[DEV MODE] Email đã được xử lý cho {toEmail}");
             }
 
             using var client = new SmtpClient(_smtpHost, _smtpPort)
@@ -144,40 +145,50 @@ public class EmailService : IEmailService
 
             await client.SendMailAsync(message);
 
-            return (true, "M\u00e3 OTP \u0111\u00e3 \u0111\u01b0\u1ee3c g\u1eedi \u0111\u1ebfn email c\u1ee7a b\u1ea1n!");
+            return (true, "Gửi email thành công!");
         }
         catch (SmtpException smtpEx)
         {
-            return (false, $"L\u1ed7i g\u1eedi email: {smtpEx.Message}");
+            return (false, $"Lỗi gửi email: {smtpEx.Message}");
         }
-        catch (Exception ex) {
-            return (false, $"Kh\u00f4ng th\u1ec3 g\u1eedi email: {ex.Message}");
+        catch (Exception ex)
+        {
+            return (false, $"Không thể gửi email: {ex.Message}");
         }
     }
 
     public bool VerifyOTP(string email, string otpCode)
     {
-        var key = email.ToLower();
+        if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(otpCode))
+            return false;
+
+        var key = email.Trim().ToLowerInvariant();
 
         if (!_otpStorage.TryGetValue(key, out var stored))
-        {
-            foreach (var k in _otpStorage.Keys)
-            {
-            }
             return false;
-        }
 
         if (DateTime.Now > stored.Expiry)
         {
-            _otpStorage.Remove(key);
+            _otpStorage.TryRemove(key, out _);
             return false;
         }
 
-        if (stored.OTP == otpCode)
+        var trimmedInput = otpCode.Trim();
+        var a = Encoding.UTF8.GetBytes(stored.OTP);
+        var b = Encoding.UTF8.GetBytes(trimmedInput);
+        bool matched = a.Length == b.Length && CryptographicOperations.FixedTimeEquals(a, b);
+
+        if (matched)
         {
-            _otpStorage.Remove(key);
+            _otpStorage.TryRemove(key, out _);
             return true;
         }
+
+        int attempts = stored.FailedAttempts + 1;
+        if (attempts >= MaxOtpFailedAttempts)
+            _otpStorage.TryRemove(key, out _);
+        else
+            _otpStorage[key] = (stored.OTP, stored.Expiry, attempts);
 
         return false;
     }

@@ -252,14 +252,27 @@ public class BanHangViewModel : BaseViewModel
         }
     }
 
-    // VietQR Config (đổi sang tài khoản thật khi deploy)
-    private const string BANK_ID = "MB";
-    private const string BANK_ACCOUNT = "0123456789";
-    private const string BANK_NAME = "MB Bank";
-    private const string ACCOUNT_NAME = "PIZZINN";
+    // Cấu hình VietQR đọc tập trung từ appsettings.json (đồng bộ với PrintService)
+    private static string BankId
+    {
+        get
+        {
+            var val = ConfigurationService.Instance.GetAppSetting("BankId");
+            return string.IsNullOrWhiteSpace(val) ? "MB" : val;
+        }
+    }
+
+    private static string BankAccount
+    {
+        get
+        {
+            var val = ConfigurationService.Instance.GetAppSetting("BankAccountNo");
+            return string.IsNullOrWhiteSpace(val) ? "0123456789" : val;
+        }
+    }
 
     public bool IsChuyenKhoan => SelectedPhuongThucTT == "Chuyển khoản";
-    public string QrCodeUrl => $"https://img.vietqr.io/image/{BANK_ID}-{BANK_ACCOUNT}-compact2.png?amount={KhachCanTra:0}&addInfo=Thanh+toan+Pizza";
+    public string QrCodeUrl => $"https://img.vietqr.io/image/{BankId}-{BankAccount}-compact2.png?amount={KhachCanTra:0}&addInfo=Thanh+toan+Pizza";
     #endregion
 
     #region Lệnh
@@ -332,7 +345,7 @@ public class BanHangViewModel : BaseViewModel
         CheckoutCommand = new RelayCommand(ExecuteOpenCheckoutDialog);
         CancelCheckoutCommand = new RelayCommand(_ => IsCheckoutConfirmOpen = false);
         ConfirmCheckoutCommand = new AsyncRelayCommand(ExecuteConfirmCheckoutAsync);
-        CloseCheckoutSuccessCommand = new RelayCommand(ExecuteCloseCheckoutSuccess);
+        CloseCheckoutSuccessCommand = new AsyncRelayCommand(ExecuteCloseCheckoutSuccessAsync);
         ClearCartCommand = new RelayCommand(_ => { CartItems.Clear(); RefreshCartTotals(); });
         RefreshCommand = new AsyncRelayCommand(async _ => await InitializeAsync());
         PrintTamTinhCommand = new RelayCommand(_ => ExecutePrintTamTinh());
@@ -690,24 +703,61 @@ public class BanHangViewModel : BaseViewModel
         PrintService.PrintHoaDonBanHang(tempDonHang, chiTiets);
     }
 
-    private void ExecuteOpenCheckoutDialog(object? parameter)
+    private bool ValidateCheckoutInput()
     {
         if (!CartItems.Any())
         {
             MessageBox.Show("Giỏ hàng trống!", "Thông báo", MessageBoxButton.OK, MessageBoxImage.Warning);
-            return;
+            return false;
         }
+
+        if (GiamGia.HasValue && GiamGia.Value < 0)
+        {
+            MessageBox.Show("Số tiền giảm giá không được nhỏ hơn 0!", "Cảnh báo", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return false;
+        }
+
+        if (GiamGia.HasValue && GiamGia.Value > TongTienGioHang)
+        {
+            MessageBox.Show(
+                $"Số tiền giảm giá ({GiamGia.Value:N0}đ) không được vượt quá tổng tiền đơn hàng ({TongTienGioHang:N0}đ)!",
+                "Cảnh báo", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return false;
+        }
+
+        if (!IsChuyenKhoan && KhachCanTra > 0 && (!TienKhachDua.HasValue || TienKhachDua.Value < KhachCanTra))
+        {
+            MessageBox.Show(
+                $"Tiền khách đưa chưa đủ để thanh toán (cần {KhachCanTra:N0}đ)!",
+                "Thiếu tiền thanh toán", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return false;
+        }
+
+        return true;
+    }
+
+    private void ExecuteOpenCheckoutDialog(object? parameter)
+    {
+        if (!ValidateCheckoutInput())
+            return;
         IsCheckoutConfirmOpen = true;
     }
 
     private async Task ExecuteConfirmCheckoutAsync(object? parameter)
     {
+        if (!ValidateCheckoutInput())
+        {
+            IsCheckoutConfirmOpen = false;
+            return;
+        }
+
         IsCheckoutConfirmOpen = false;
         IsLoading = true;
         try
         {
             var nhanVienId = CurrentUserSession.Instance.CurrentUser?.NhanVien?.NhanVienID;
             var maPhieuBan = await _db.GenerateMaPhieuBanAsync();
+            var giamGiaHopLe = Math.Clamp(GiamGia ?? 0, 0, TongTienGioHang);
 
             var phieuBan = new PhieuBanHang
             {
@@ -715,8 +765,8 @@ public class BanHangViewModel : BaseViewModel
                 NhanVienBanID = nhanVienId,
                 NgayBan = DateTime.Now,
                 TongTien = TongTienGioHang,
-                GiamGia = GiamGia ?? 0,
-                ThanhToan = KhachCanTra,
+                GiamGia = giamGiaHopLe,
+                ThanhToan = Math.Max(0, TongTienGioHang - giamGiaHopLe),
                 GhiChu = string.IsNullOrWhiteSpace(GhiChu) ? null : GhiChu.Trim(),
                 PhuongThucTT = SelectedPhuongThucTT
             };
@@ -747,9 +797,17 @@ public class BanHangViewModel : BaseViewModel
             }
         }
         catch (Exception ex) {
+            App.LogToFile($"ExecuteConfirmCheckoutAsync error: {ex}");
+            bool isStockError = ex.Message.Contains("Không đủ", StringComparison.OrdinalIgnoreCase)
+                             || ex.Message.Contains("tồn kho", StringComparison.OrdinalIgnoreCase)
+                             || ex.Message.Contains("SoLuongCon", StringComparison.OrdinalIgnoreCase);
             MessageBox.Show(
-                $"Không thể thanh toán: Nguyên liệu trong kho không đủ để chế biến.\n\nChi tiết: {ex.Message}",
-                "Lỗi tồn kho", MessageBoxButton.OK, MessageBoxImage.Error);
+                isStockError
+                    ? $"Không thể thanh toán do nguyên liệu trong kho không đủ.\n\nChi tiết: {ex.Message}"
+                    : $"Không thể hoàn tất thanh toán.\n\nChi tiết: {ex.Message}",
+                isStockError ? "Lỗi tồn kho" : "Lỗi thanh toán",
+                MessageBoxButton.OK,
+                MessageBoxImage.Error);
         }
         finally
         {
@@ -757,7 +815,7 @@ public class BanHangViewModel : BaseViewModel
         }
     }
 
-    private void ExecuteCloseCheckoutSuccess(object? parameter)
+    private async Task ExecuteCloseCheckoutSuccessAsync(object? parameter)
     {
         IsCheckoutSuccessOpen = false;
         CartItems.Clear();
@@ -766,8 +824,8 @@ public class BanHangViewModel : BaseViewModel
         GiamGia = null;
         TienKhachDua = null;
         RefreshCartTotals();
-        _ = LoadStatsAsync();
-        _ = RefreshStockStatusAsync();
+        await LoadStatsAsync();
+        await RefreshStockStatusAsync();
         FilterHangHoas();
     }
     #endregion

@@ -33,34 +33,65 @@ public class ConfigurationService
 
             if (File.Exists(configPath))
             {
-                var json = File.ReadAllText(configPath);
-                var config = JsonSerializer.Deserialize<JsonElement>(json);
-
-                // Tải ConnectionStrings
-                if (config.TryGetProperty("ConnectionStrings", out var connStrings))
-                {
-                    foreach (var prop in connStrings.EnumerateObject())
-                    {
-                        _connectionStrings[prop.Name] = prop.Value.GetString() ?? string.Empty;
-                    }
-                }
-
-                // Tải AppSettings
-                if (config.TryGetProperty("AppSettings", out var appSettings))
-                {
-                    foreach (var prop in appSettings.EnumerateObject())
-                    {
-                        _appSettings[prop.Name] = prop.Value.GetString() ?? string.Empty;
-                    }
-                }
+                MergeJsonFile(configPath);
             }
             else
             {
                 // Đặt chuỗi kết nối mặc định
                 _connectionStrings["DefaultConnection"] = "Server=localhost;Database=QLKNL_PIZZA;Trusted_Connection=True;TrustServerCertificate=True;";
             }
+
+            // Ghi đè cấu hình bí mật cục bộ (không commit lên Git) nếu tồn tại
+            var localCandidates = new[]
+            {
+                Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "appsettings.local.json"),
+                Path.Combine(Directory.GetCurrentDirectory(), "appsettings.local.json"),
+                Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                    "QuanLyKhoNguyenLieuPizza",
+                    "appsettings.local.json")
+            };
+
+            foreach (var localPath in localCandidates)
+            {
+                if (File.Exists(localPath))
+                {
+                    MergeJsonFile(localPath);
+                }
+            }
         }
-        catch { }
+        catch (Exception ex)
+        {
+            App.LogToFile($"ConfigurationService.LoadConfiguration error: {ex.Message}");
+        }
+    }
+
+    private void MergeJsonFile(string path)
+    {
+        var json = File.ReadAllText(path);
+        var config = JsonSerializer.Deserialize<JsonElement>(json);
+
+        // Tải ConnectionStrings
+        if (config.TryGetProperty("ConnectionStrings", out var connStrings))
+        {
+            foreach (var prop in connStrings.EnumerateObject())
+            {
+                var val = prop.Value.GetString();
+                if (!string.IsNullOrWhiteSpace(val))
+                    _connectionStrings[prop.Name] = val;
+            }
+        }
+
+        // Tải AppSettings
+        if (config.TryGetProperty("AppSettings", out var appSettings))
+        {
+            foreach (var prop in appSettings.EnumerateObject())
+            {
+                var val = prop.Value.GetString();
+                if (!string.IsNullOrWhiteSpace(val))
+                    _appSettings[prop.Name] = val;
+            }
+        }
     }
 
     public string GetConnectionString(string name = "DefaultConnection")

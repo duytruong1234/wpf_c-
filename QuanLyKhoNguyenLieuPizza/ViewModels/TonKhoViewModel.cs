@@ -556,6 +556,7 @@ public class TonKhoViewModel : BaseViewModel
         });
         ViewPhieuNhapCommand = new RelayCommand(p =>
         {
+            if (!CanViewThemTonKho) return;
             if (p is int phieuNhapId)
             {
                 OnNavigateToPhieuNhapDetail?.Invoke(phieuNhapId);
@@ -1378,12 +1379,13 @@ public class TonKhoViewModel : BaseViewModel
                         DonViTinhs.Add(dv);
                 });
 
+                bool wasEditing = IsEditingDonViTinh;
                 NewDonViTinhName = string.Empty;
                 EditingDonViTinh = null;
                 IsEditingDonViTinh = false;
 
                 System.Windows.MessageBox.Show(
-                    IsEditingDonViTinh ? "Đã cập nhật đơn vị tính!" : "Đã thêm đơn vị tính mới!",
+                    wasEditing ? "Đã cập nhật đơn vị tính!" : "Đã thêm đơn vị tính mới!",
                     "Thành công", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
             }
         }

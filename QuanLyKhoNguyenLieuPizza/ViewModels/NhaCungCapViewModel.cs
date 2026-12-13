@@ -182,16 +182,32 @@ public class NhaCungCapViewModel : BaseViewModel
                     Wards.Clear();
                     if (value != null)
                     {
-                        Task.Run(async () => {
-                            var wards = await LocationService.Instance.GetWardsAsync(value.code);
-                            System.Windows.Application.Current.Dispatcher.Invoke(() => {
-                                Wards.Clear();
-                                foreach (var w in wards) Wards.Add(w);
-                            });
-                        });
+                        var selectedCode = value.code;
+                        _ = LoadWardsSafelyAsync(() => LocationService.Instance.GetWardsAsync(selectedCode));
                     }
                 }
             }
+        }
+    }
+
+    private CancellationTokenSource? _wardLoadCts;
+
+    private async Task LoadWardsSafelyAsync(Func<Task<List<ApiWard>>> loader)
+    {
+        _wardLoadCts?.Cancel();
+        _wardLoadCts?.Dispose();
+        var cts = new CancellationTokenSource();
+        _wardLoadCts = cts;
+        try
+        {
+            var wards = await loader();
+            if (cts.IsCancellationRequested) return;
+            Wards.Clear();
+            foreach (var w in wards) Wards.Add(w);
+        }
+        catch (Exception ex)
+        {
+            App.LogToFile($"NhaCungCapViewModel.LoadWardsSafelyAsync error: {ex.Message}");
         }
     }
 
@@ -210,12 +226,8 @@ public class NhaCungCapViewModel : BaseViewModel
                     Wards.Clear();
                     if (value != null)
                     {
-                        Task.Run(async () => {
-                            var wards = await LocationService.Instance.GetWardsAsync(value.code);
-                            System.Windows.Application.Current.Dispatcher.Invoke(() => {
-                                Wards = new ObservableCollection<ApiWard>(wards);
-                            });
-                        });
+                        var selectedCode = value.code;
+                        _ = LoadWardsSafelyAsync(() => LocationService.Instance.GetWardsAsync(selectedCode));
                     }
                 }
             }

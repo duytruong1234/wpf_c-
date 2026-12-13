@@ -268,7 +268,9 @@ public class BanHangService : DatabaseContext
                         await DeductSoLuongConTheoLoAsync(
                             conn, transaction, recipe.NguyenLieuID, convertedAmount,
                             unitContextCache, unitNameCache);
-                        await UpsertDuLieuTieuHaoAsync(conn, transaction, recipe.NguyenLieuID, donHang.NgayTao, convertedAmount);
+                        await UpsertDuLieuTieuHaoAsync(
+                            conn, transaction, recipe.NguyenLieuID, donHang.NgayTao,
+                            convertedAmount, unitContextCache, unitNameCache);
                     }
                 }
 
@@ -346,14 +348,9 @@ public class BanHangService : DatabaseContext
                 }
                 else if (!string.IsNullOrEmpty(donHang.MaDonHang))
                 {
-                    // Xóa từ bảng PhieuBanHang (xóa CT trước)
-                    using var delCt = new SqlCommand("DELETE FROM CT_PhieuBan WHERE MaPhieuBan = @MaPhieu", conn, transaction);
-                    delCt.Parameters.AddWithValue("@MaPhieu", donHang.MaDonHang);
-                    await delCt.ExecuteNonQueryAsync();
-
-                    using var delPb = new SqlCommand("DELETE FROM PhieuBanHang WHERE MaPhieuBan = @MaPhieu", conn, transaction);
-                    delPb.Parameters.AddWithValue("@MaPhieu", donHang.MaDonHang);
-                    await delPb.ExecuteNonQueryAsync();
+                    // Đối với PhieuBanHang, sử dụng cùng nghiệp vụ xóa có hoàn tồn kho, hoàn lô FEFO & hoàn DuLieuTieuHao
+                    transaction.Rollback();
+                    return await DeletePhieuBanHangWithRestoreAsync(donHang.MaDonHang);
                 }
 
                 transaction.Commit();
@@ -512,7 +509,7 @@ public class BanHangService : DatabaseContext
         {
             using var conn = GetConnection();
             await conn.OpenAsync();
-            var sql = @"SELECT TOP 1 MaPhieuBan FROM PhieuBanHang
+            var sql = @"SELECT TOP 1 MaPhieuBan FROM PhieuBanHang WITH (UPDLOCK, HOLDLOCK)
                        WHERE MaPhieuBan LIKE 'PB%'
                        ORDER BY MaPhieuBan DESC";
             using var cmd = new SqlCommand(sql, conn);
@@ -734,7 +731,7 @@ public class BanHangService : DatabaseContext
                     }
                 }
 
-                // 3) Hoàn trả nguyên liệu vào tồn kho
+                // 3) Hoàn trả nguyên liệu vào tồn kho, hoàn trả SoLuongCon theo lô FEFO (ngược) và trừ lại DuLieuTieuHao
                 foreach (var kvp in restoreMap)
                 {
                     var restoreSql = @"UPDATE TonKho
@@ -744,7 +741,14 @@ public class BanHangService : DatabaseContext
                     restoreCmd.Parameters.AddWithValue("@SoLuong", kvp.Value);
                     restoreCmd.Parameters.AddWithValue("@NguyenLieuID", kvp.Key);
                     await restoreCmd.ExecuteNonQueryAsync();
-                    await UpsertDuLieuTieuHaoAsync(conn, transaction, kvp.Key, ngayBanRestore, -kvp.Value);
+
+                    await RestoreSoLuongConTheoLoAsync(
+                        conn, transaction, kvp.Key, kvp.Value,
+                        unitCtxCache, unitNmCache);
+
+                    await UpsertDuLieuTieuHaoAsync(
+                        conn, transaction, kvp.Key, ngayBanRestore,
+                        -kvp.Value, unitCtxCache, unitNmCache);
                 }
 
                 // 4) Xóa chi tiết và phiếu bán hàng
@@ -793,13 +797,13 @@ public class BanHangService : DatabaseContext
 
             foreach (var ct in chiTiets)
             {
-                if (ct.MaHangHoa == null || ct.SizeID == null) continue;
+                if (string.IsNullOrWhiteSpace(ct.MaHangHoa)) continue;
                 var soLuongMua = ct.SoLuong ?? 0;
                 if (soLuongMua <= 0) continue;
 
                 var ingredientMap = new Dictionary<int, decimal>();
 
-                // Bước 1: CongThuc_Pizza (nhân bánh)
+                // Bước 1: CongThuc_Pizza (ánh xạ HangHoa -> NguyenLieu cấu hình trong CongThuc_Pizza)
                 var congThucs = await GetCongThucPizzaInternalAsync(conn, transaction, ct.MaHangHoa, ct.SizeID);
                 foreach (var recipe in congThucs)
                 {
@@ -819,12 +823,12 @@ public class BanHangService : DatabaseContext
                 }
 
                 // Bước 2: QuyDinh_Bot (bột mì) - lookup bằng SizeID + LoaiCotBanh từ DoanhMuc_De
-                if (!string.IsNullOrEmpty(ct.MaDeBanh))
+                if (!string.IsNullOrWhiteSpace(ct.SizeID) && !string.IsNullOrWhiteSpace(ct.MaDeBanh))
                 {
                     var botSql = @"SELECT qb.TrongLuongBot, qb.DonViID
                                    FROM QuyDinh_Bot qb
-                                   INNER JOIN DoanhMuc_De dd ON qb.LoaiCotBanh = dd.LoaiCotBanh
-                                   WHERE qb.SizeID = @SizeID AND dd.MaDeBanh = @MaDeBanh";
+                                   INNER JOIN DoanhMuc_De dd ON RTRIM(qb.LoaiCotBanh) = RTRIM(dd.LoaiCotBanh)
+                                   WHERE RTRIM(qb.SizeID) = RTRIM(@SizeID) AND RTRIM(dd.MaDeBanh) = RTRIM(@MaDeBanh)";
                     using var botCmd = CreateCommand(botSql, conn, transaction);
                     botCmd.Parameters.AddWithValue("@SizeID", ct.SizeID);
                     botCmd.Parameters.AddWithValue("@MaDeBanh", ct.MaDeBanh);
@@ -865,10 +869,10 @@ public class BanHangService : DatabaseContext
                 }
 
                 // Bước 3: QuyDinh_Vien (viền) - lookup bằng MaDeBanh + SizeID
-                if (!string.IsNullOrEmpty(ct.MaDeBanh))
+                if (!string.IsNullOrWhiteSpace(ct.SizeID) && !string.IsNullOrWhiteSpace(ct.MaDeBanh))
                 {
                     var vienSql = @"SELECT NguyenLieuID, SoLuongVien, DonViID FROM QuyDinh_Vien
-                                    WHERE MaDeBanh = @MaDeBanh AND SizeID = @SizeID";
+                                    WHERE RTRIM(MaDeBanh) = RTRIM(@MaDeBanh) AND RTRIM(SizeID) = RTRIM(@SizeID)";
                     var vienItems = new List<(int NguyenLieuId, decimal SoLuong, int? DonViId)>();
                     using var vienCmd = CreateCommand(vienSql, conn, transaction);
                     vienCmd.Parameters.AddWithValue("@MaDeBanh", ct.MaDeBanh);
@@ -999,7 +1003,9 @@ public class BanHangService : DatabaseContext
                 await DeductSoLuongConTheoLoAsync(
                     conn, transaction, kvp.Key, kvp.Value,
                     unitContextCache, unitNameCache);
-                await UpsertDuLieuTieuHaoAsync(conn, transaction, kvp.Key, phieuBan.NgayBan ?? DateTime.Now, kvp.Value);
+                await UpsertDuLieuTieuHaoAsync(
+                    conn, transaction, kvp.Key, phieuBan.NgayBan ?? DateTime.Now,
+                    kvp.Value, unitContextCache, unitNameCache);
             }
 
             transaction.Commit();
@@ -1029,6 +1035,7 @@ public class BanHangService : DatabaseContext
                     WHERE ct.NguyenLieuID = @NguyenLieuID
                       AND pn.TrangThai = 2
                       AND ct.SoLuongCon > 0
+                      AND (ct.HSD IS NULL OR ct.HSD >= CAST(GETDATE() AS DATE))
                     ORDER BY CASE WHEN ct.HSD IS NULL THEN 1 ELSE 0 END,
                              ct.HSD ASC, pn.NgayNhap ASC, ct.ChiTietID ASC";
 
@@ -1081,7 +1088,87 @@ public class BanHangService : DatabaseContext
         }
 
         if (remaining > tolerance)
-            throw new InvalidOperationException("Không đủ SoLuongCon theo lô để trừ tồn bán hàng.");
+            throw new InvalidOperationException("Không đủ SoLuongCon theo lô (còn hạn sử dụng) để trừ tồn bán hàng.");
+    }
+
+    /// <summary>
+    /// Hoàn trả SoLuongCon vào các lô nhập đã duyệt khi hủy/xóa phiếu bán hàng (ngược thứ tự FEFO, không vượt quá SoLuong nhập ban đầu).
+    /// </summary>
+    private async Task RestoreSoLuongConTheoLoAsync(
+        SqlConnection conn,
+        SqlTransaction transaction,
+        int nguyenLieuId,
+        decimal soLuongHoanTheoDonViTon,
+        Dictionary<int, IngredientUnitContext> contextCache,
+        Dictionary<int, string> unitNameCache)
+    {
+        const decimal tolerance = 0.0001m;
+        var remaining = soLuongHoanTheoDonViTon;
+        if (remaining <= tolerance)
+            return;
+
+        var batches = new List<(int ChiTietID, decimal SoLuong, decimal SoLuongCon, int? DonViID)>();
+        var sql = @"SELECT ct.ChiTietID, ct.SoLuong, ct.SoLuongCon, ct.DonViID
+                    FROM CT_PhieuNhap ct WITH (UPDLOCK, ROWLOCK)
+                    INNER JOIN PhieuNhap pn ON ct.PhieuNhapID = pn.PhieuNhapID
+                    WHERE ct.NguyenLieuID = @NguyenLieuID
+                      AND pn.TrangThai = 2
+                      AND ct.SoLuongCon < ct.SoLuong
+                      AND (ct.HSD IS NULL OR ct.HSD >= CAST(GETDATE() AS DATE))
+                    ORDER BY CASE WHEN ct.HSD IS NULL THEN 0 ELSE 1 END DESC,
+                             ct.HSD DESC, pn.NgayNhap DESC, ct.ChiTietID DESC";
+
+        using (var cmd = new SqlCommand(sql, conn, transaction))
+        {
+            cmd.Parameters.AddWithValue("@NguyenLieuID", nguyenLieuId);
+            using var reader = await cmd.ExecuteReaderAsync();
+            while (await reader.ReadAsync())
+            {
+                batches.Add((
+                    reader.GetInt32(0),
+                    reader.GetDecimal(1),
+                    reader.GetDecimal(2),
+                    reader.IsDBNull(3) ? null : reader.GetInt32(3)));
+            }
+        }
+
+        foreach (var batch in batches)
+        {
+            if (remaining <= tolerance)
+                break;
+
+            var missingBatchAmount = batch.SoLuong - batch.SoLuongCon;
+            if (missingBatchAmount <= tolerance)
+                continue;
+
+            var maxRestoreStock = await ConvertAmountToStockUnitAsync(
+                conn, transaction, nguyenLieuId, missingBatchAmount, batch.DonViID,
+                contextCache, unitNameCache);
+
+            if (maxRestoreStock <= tolerance)
+                continue;
+
+            var restoreStock = remaining <= maxRestoreStock ? remaining : maxRestoreStock;
+            var restoreBatchAmount = await ConvertStockAmountToUnitAsync(
+                conn, transaction, nguyenLieuId, restoreStock, batch.DonViID,
+                contextCache, unitNameCache);
+
+            if (restoreBatchAmount > missingBatchAmount || maxRestoreStock - restoreStock <= tolerance)
+                restoreBatchAmount = missingBatchAmount;
+
+            var updateSql = @"UPDATE CT_PhieuNhap
+                              SET SoLuongCon = CASE
+                                  WHEN SoLuongCon + @SoLuongCong >= SoLuong THEN SoLuong
+                                  ELSE SoLuongCon + @SoLuongCong
+                              END
+                              WHERE ChiTietID = @ChiTietID";
+            using var updateCmd = new SqlCommand(updateSql, conn, transaction);
+            updateCmd.Parameters.AddWithValue("@SoLuongCong", restoreBatchAmount);
+            updateCmd.Parameters.AddWithValue("@ChiTietID", batch.ChiTietID);
+            await updateCmd.ExecuteNonQueryAsync();
+
+            remaining -= restoreStock;
+        }
     }
 
     private async Task<List<(int Id, string Name, decimal Required, decimal Available)>> GetInsufficientIngredientsAsync(
@@ -1132,13 +1219,20 @@ public class BanHangService : DatabaseContext
         return result;
     }
 
-    private async Task<List<CongThuc_Pizza>> GetCongThucPizzaInternalAsync(SqlConnection conn, SqlTransaction transaction, string maHangHoa, string sizeId)
+    private async Task<List<CongThuc_Pizza>> GetCongThucPizzaInternalAsync(SqlConnection conn, SqlTransaction transaction, string maHangHoa, string? sizeId)
     {
         var result = new List<CongThuc_Pizza>();
-        var sql = @"SELECT MaHangHoa, SizeID, NguyenLieuID, SoLuong, DonViID FROM CongThuc_Pizza WHERE MaHangHoa = @MaHangHoa AND SizeID = @SizeID";
+        var sql = string.IsNullOrWhiteSpace(sizeId)
+            ? @"SELECT MaHangHoa, SizeID, NguyenLieuID, SoLuong, DonViID
+                FROM CongThuc_Pizza
+                WHERE RTRIM(MaHangHoa) = RTRIM(@MaHangHoa)"
+            : @"SELECT MaHangHoa, SizeID, NguyenLieuID, SoLuong, DonViID
+                FROM CongThuc_Pizza
+                WHERE RTRIM(MaHangHoa) = RTRIM(@MaHangHoa) AND RTRIM(SizeID) = RTRIM(@SizeID)";
         using var cmd = new SqlCommand(sql, conn, transaction);
         cmd.Parameters.AddWithValue("@MaHangHoa", maHangHoa);
-        cmd.Parameters.AddWithValue("@SizeID", sizeId);
+        if (!string.IsNullOrWhiteSpace(sizeId))
+            cmd.Parameters.AddWithValue("@SizeID", sizeId);
         using var reader = await cmd.ExecuteReaderAsync();
         while (await reader.ReadAsync())
         {
@@ -1154,50 +1248,96 @@ public class BanHangService : DatabaseContext
         return result;
     }
 
-    private async Task UpsertDuLieuTieuHaoAsync(SqlConnection conn, SqlTransaction transaction, int nguyenLieuId, DateTime ngayGiaoDich, decimal deltaSoLuong)
+    private async Task UpsertDuLieuTieuHaoAsync(
+        SqlConnection conn,
+        SqlTransaction transaction,
+        int nguyenLieuId,
+        DateTime ngayGiaoDich,
+        decimal deltaStockAmount,
+        Dictionary<int, IngredientUnitContext> unitContextCache,
+        Dictionary<int, string> unitNameCache)
     {
-        try
+        if (deltaStockAmount == 0)
+            return;
+
+        var kyTieuHao = new DateTime(ngayGiaoDich.Year, ngayGiaoDich.Month, 1);
+
+        int? existingId = null;
+        int? targetDonViId = null;
+
+        const string checkSql = @"SELECT TOP 1 TieuHaoID, DonViID
+                                  FROM DuLieuTieuHao
+                                  WHERE NguyenLieuID = @NguyenLieuID AND KyTieuHao = @KyTieuHao";
+        using (var checkCmd = new SqlCommand(checkSql, conn, transaction))
         {
-            var kyTieuHao = new DateTime(ngayGiaoDich.Year, ngayGiaoDich.Month, 1);
-            var checkSql = @"SELECT TieuHaoID FROM DuLieuTieuHao WHERE NguyenLieuID = @NguyenLieuID AND KyTieuHao = @KyTieuHao";
-            using var checkCmd = new SqlCommand(checkSql, conn, transaction);
             checkCmd.Parameters.AddWithValue("@NguyenLieuID", nguyenLieuId);
             checkCmd.Parameters.AddWithValue("@KyTieuHao", kyTieuHao);
-            var existingId = await checkCmd.ExecuteScalarAsync();
-
-            if (existingId != null && existingId != DBNull.Value)
+            using var reader = await checkCmd.ExecuteReaderAsync();
+            if (await reader.ReadAsync())
             {
-                var updateSql = @"UPDATE DuLieuTieuHao
-                                  SET SoLuongTieuHao = CASE WHEN SoLuongTieuHao + @Delta < 0 THEN 0 ELSE SoLuongTieuHao + @Delta END
-                                  WHERE TieuHaoID = @TieuHaoID";
-                using var updateCmd = new SqlCommand(updateSql, conn, transaction);
-                updateCmd.Parameters.AddWithValue("@Delta", (double)deltaSoLuong);
-                updateCmd.Parameters.AddWithValue("@TieuHaoID", Convert.ToInt32(existingId));
-                await updateCmd.ExecuteNonQueryAsync();
+                existingId = reader.GetInt32(0);
+                targetDonViId = reader.GetInt32(1);
             }
-            else if (deltaSoLuong > 0)
-            {
-                var insertSql = @"INSERT INTO DuLieuTieuHao (NguyenLieuID, DonViID, KyTieuHao, SoLuongTieuHao)
-                                  SELECT @NguyenLieuID, ISNULL(DonViID, 1), @KyTieuHao, @SoLuong
-                                  FROM NguyenLieu WHERE NguyenLieuID = @NguyenLieuID";
-                using var insertCmd = new SqlCommand(insertSql, conn, transaction);
-                insertCmd.Parameters.AddWithValue("@NguyenLieuID", nguyenLieuId);
-                insertCmd.Parameters.AddWithValue("@KyTieuHao", kyTieuHao);
-                insertCmd.Parameters.AddWithValue("@SoLuong", (double)deltaSoLuong);
-                await insertCmd.ExecuteNonQueryAsync();
-            }
+        }
 
-            // Làm mới dự báo của kỳ kế tiếp khi lượng tiêu hao thực tế trong kỳ thay đổi
-            const string invalidateSql = @"
-                DELETE FROM DuBao WHERE NguyenLieuID = @NguyenLieuID AND KyDuBao = DATEADD(MONTH, 1, @KyTieuHao);
-                DELETE FROM DanhGiaDuBao WHERE NguyenLieuID = @NguyenLieuID AND DenKyTest = @KyTieuHao;";
-            using var invCmd = new SqlCommand(invalidateSql, conn, transaction);
-            invCmd.Parameters.AddWithValue("@NguyenLieuID", nguyenLieuId);
-            invCmd.Parameters.AddWithValue("@KyTieuHao", kyTieuHao);
-            await invCmd.ExecuteNonQueryAsync();
+        if (!targetDonViId.HasValue)
+        {
+            const string nlUnitSql = "SELECT ISNULL(DonViID, 1) FROM NguyenLieu WHERE NguyenLieuID = @NguyenLieuID";
+            using var nlUnitCmd = new SqlCommand(nlUnitSql, conn, transaction);
+            nlUnitCmd.Parameters.AddWithValue("@NguyenLieuID", nguyenLieuId);
+            var obj = await nlUnitCmd.ExecuteScalarAsync();
+            targetDonViId = (obj != null && obj != DBNull.Value) ? Convert.ToInt32(obj) : 1;
+        }
+
+        // Quy đổi lượng trừ tồn kho (đơn vị chuẩn lưu kho g/ml) về đơn vị tiêu hao chuẩn của nguyên liệu (kg/hộp/chai)
+        decimal absStock = Math.Abs(deltaStockAmount);
+        decimal convertedAbs;
+        int finalDonViId = targetDonViId.Value;
+        try
+        {
+            convertedAbs = await ConvertStockAmountToUnitAsync(
+                conn, transaction, nguyenLieuId, absStock, finalDonViId,
+                unitContextCache, unitNameCache);
         }
         catch
         {
+            // Dự phòng nếu nguyên liệu mới chưa khai báo hệ số cho NguyenLieu.DonViID trong QuyDoiDonVi
+            var ctx = await GetIngredientUnitContextAsync(conn, transaction, nguyenLieuId, unitContextCache);
+            convertedAbs = absStock;
+            if (!existingId.HasValue && ctx.StockUnitId.HasValue)
+                finalDonViId = ctx.StockUnitId.Value;
+        }
+
+        decimal deltaTieuHao = deltaStockAmount < 0 ? -convertedAbs : convertedAbs;
+
+        if (existingId.HasValue)
+        {
+            const string updateSql = @"
+                UPDATE DuLieuTieuHao
+                SET SoLuongTieuHao = CASE WHEN SoLuongTieuHao + @Delta < 0 THEN 0 ELSE SoLuongTieuHao + @Delta END
+                WHERE TieuHaoID = @TieuHaoID";
+            using var updateCmd = new SqlCommand(updateSql, conn, transaction);
+            var pDelta = updateCmd.Parameters.Add("@Delta", SqlDbType.Decimal);
+            pDelta.Precision = 18;
+            pDelta.Scale = 4;
+            pDelta.Value = deltaTieuHao;
+            updateCmd.Parameters.AddWithValue("@TieuHaoID", existingId.Value);
+            await updateCmd.ExecuteNonQueryAsync();
+        }
+        else if (deltaTieuHao > 0)
+        {
+            const string insertSql = @"
+                INSERT INTO DuLieuTieuHao (NguyenLieuID, DonViID, KyTieuHao, SoLuongTieuHao)
+                VALUES (@NguyenLieuID, @DonViID, @KyTieuHao, @SoLuong)";
+            using var insertCmd = new SqlCommand(insertSql, conn, transaction);
+            insertCmd.Parameters.AddWithValue("@NguyenLieuID", nguyenLieuId);
+            insertCmd.Parameters.AddWithValue("@DonViID", finalDonViId);
+            insertCmd.Parameters.AddWithValue("@KyTieuHao", kyTieuHao);
+            var pQty = insertCmd.Parameters.Add("@SoLuong", SqlDbType.Decimal);
+            pQty.Precision = 18;
+            pQty.Scale = 4;
+            pQty.Value = deltaTieuHao;
+            await insertCmd.ExecuteNonQueryAsync();
         }
     }
 }

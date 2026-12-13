@@ -781,15 +781,22 @@ public class PizzaViewModel : BaseViewModel
 
     private async void EditRecipeItem(CongThucItemViewModel item)
     {
-        IsRecipeEditing = true;
-        _editingRecipeItem = item;
-        // Set ingredient first (this triggers loading QuyDoiDonVi options)
-        _recipeSelectedNguyenLieu = AllNguyenLieus.FirstOrDefault(n => n.NguyenLieuID == item.NguyenLieuID);
-        OnPropertyChanged(nameof(RecipeSelectedNguyenLieu));
-        await LoadRecipeDonViOptionsAsync(_recipeSelectedNguyenLieu);
-        RecipeSoLuong = item.SoLuong?.ToString("G") ?? "";
-        RecipeSelectedDonVi = RecipeDonViOptions.FirstOrDefault(d => d.DonViID == item.DonViID)
-                              ?? RecipeDonViOptions.FirstOrDefault();
+        try
+        {
+            IsRecipeEditing = true;
+            _editingRecipeItem = item;
+            // Set ingredient first (this triggers loading QuyDoiDonVi options)
+            _recipeSelectedNguyenLieu = AllNguyenLieus.FirstOrDefault(n => n.NguyenLieuID == item.NguyenLieuID);
+            OnPropertyChanged(nameof(RecipeSelectedNguyenLieu));
+            await LoadRecipeDonViOptionsAsync(_recipeSelectedNguyenLieu);
+            RecipeSoLuong = item.SoLuong?.ToString("G") ?? "";
+            RecipeSelectedDonVi = RecipeDonViOptions.FirstOrDefault(d => d.DonViID == item.DonViID)
+                                  ?? RecipeDonViOptions.FirstOrDefault();
+        }
+        catch (Exception ex)
+        {
+            App.LogToFile($"PizzaViewModel.EditRecipeItem error: {ex}");
+        }
     }
 
     private void CancelRecipeEdit()

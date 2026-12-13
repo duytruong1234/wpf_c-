@@ -598,19 +598,26 @@ public class KiemKeViewModel : BaseViewModel
 
     private async void ChiTiet_PropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (sender is CT_PhieuKiemKe ct)
+        try
         {
-            if (e.PropertyName == nameof(CT_PhieuKiemKe.NguyenLieu))
+            if (sender is CT_PhieuKiemKe ct)
             {
-                if (ct.NguyenLieu != null)
+                if (e.PropertyName == nameof(CT_PhieuKiemKe.NguyenLieu))
                 {
-                    await PopulateLoKiemKeOptionsAsync(ct, ct.NguyenLieu, showMessage: true, preserveCurrentValues: false);
+                    if (ct.NguyenLieu != null)
+                    {
+                        await PopulateLoKiemKeOptionsAsync(ct, ct.NguyenLieu, showMessage: true, preserveCurrentValues: false);
+                    }
+                }
+                else if (e.PropertyName == nameof(CT_PhieuKiemKe.NgayHetHanNhap))
+                {
+                    FilterLoKiemKeByHSD(ct);
                 }
             }
-            else if (e.PropertyName == nameof(CT_PhieuKiemKe.NgayHetHanNhap))
-            {
-                FilterLoKiemKeByHSD(ct);
-            }
+        }
+        catch (Exception ex)
+        {
+            App.LogToFile($"KiemKeViewModel.ChiTiet_PropertyChanged error: {ex}");
         }
     }
 

@@ -2,6 +2,7 @@
 using System.Globalization;
 using Microsoft.Data.SqlClient;
 using System.Data;
+using QuanLyKhoNguyenLieuPizza.Helpers;
 using QuanLyKhoNguyenLieuPizza.Models;
 
 namespace QuanLyKhoNguyenLieuPizza.Services.Repositories;
@@ -378,10 +379,14 @@ public class NhanVienService : DatabaseContext
                          VALUES (@NhanVienID, @Username, @Password, 1)";
             }
 
+            var hashedPassword = PasswordHasher.IsHashed(password)
+                ? password
+                : PasswordHasher.Hash(password);
+
             using var cmd = new SqlCommand(sql, conn);
             cmd.Parameters.AddWithValue("@NhanVienID", nhanVienId);
             cmd.Parameters.AddWithValue("@Username", username);
-            cmd.Parameters.AddWithValue("@Password", password);
+            cmd.Parameters.AddWithValue("@Password", hashedPassword);
 
             await cmd.ExecuteNonQueryAsync();
             return true;

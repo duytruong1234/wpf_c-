@@ -401,6 +401,8 @@ public class DatabaseService : IDatabaseService
         => _tieuHaoDuBao.RunHoltWintersForecastAsync(currentKy, filterNguyenLieuId);
     public Task<ThongKeMuaVu12ThangResult> GetThongKeMuaVu12ThangAsync(int nguyenLieuId, int nam)
         => _tieuHaoDuBao.GetThongKeMuaVu12ThangAsync(nguyenLieuId, nam);
+    public Task<PhanTichTieuHaoRangeResult> GetPhanTichTieuHaoRangeAsync(int nguyenLieuId, DateTime fromKy, DateTime toKy)
+        => _tieuHaoDuBao.GetPhanTichTieuHaoRangeAsync(nguyenLieuId, fromKy, toKy);
     public Task<SingleIngredientForecastDetail> GetSingleIngredientForecastDetailAsync(
         int nguyenLieuId,
         DateTime? customTrainStart = null,
@@ -410,8 +412,14 @@ public class DatabaseService : IDatabaseService
         bool persistCustomEval = false)
         => _tieuHaoDuBao.GetSingleIngredientForecastDetailAsync(
             nguyenLieuId, customTrainStart, customTrainEnd, customTestStart, customTestEnd, persistCustomEval);
-    public Task<bool> SetActiveForecastModelAsync(int nguyenLieuId, DateTime kyDuBao, int phuongPhapId, decimal? soLuongDuBao = null)
-        => _tieuHaoDuBao.SetActiveForecastModelAsync(nguyenLieuId, kyDuBao, phuongPhapId, soLuongDuBao);
+    public Task<bool> SetActiveForecastModelAsync(
+        int nguyenLieuId,
+        int chosenDanhGiaId,
+        int phuongPhapId,
+        DateTime nextKyDuBao,
+        decimal nextForecastValue)
+        => _tieuHaoDuBao.SetActiveForecastModelAsync(
+            nguyenLieuId, chosenDanhGiaId, phuongPhapId, nextKyDuBao, nextForecastValue);
     public Task<List<LichSuDuBaoRow>> GetLichSuDuBaoAsync(int nguyenLieuId, string donViKho)
         => _tieuHaoDuBao.GetLichSuDuBaoAsync(nguyenLieuId, donViKho);
 }

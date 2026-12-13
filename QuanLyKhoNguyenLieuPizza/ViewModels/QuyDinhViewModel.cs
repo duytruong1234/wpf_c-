@@ -234,16 +234,23 @@ public class QuyDinhViewModel : BaseViewModel
 
     private async void EditVien(QuyDinh_Vien item)
     {
-        _editingVien = item;
-        VienSelectedDe = DeBanhs.FirstOrDefault(d => d.MaDeBanh == item.MaDeBanh);
-        VienSelectedSize = Sizes.FirstOrDefault(s => s.SizeID == item.SizeID);
-        // Set trực tiếp để tránh trigger LoadVienDonViOptionsAsync 2 lần
-        _vienSelectedNguyenLieu = NguyenLieus.FirstOrDefault(n => n.NguyenLieuID == item.NguyenLieuID);
-        OnPropertyChanged(nameof(VienSelectedNguyenLieu));
-        await LoadVienDonViOptionsAsync(_vienSelectedNguyenLieu);
-        VienSoLuong = item.SoLuongVien?.ToString("G") ?? "";
-        VienSelectedDonVi = VienDonViOptions.FirstOrDefault(d => d.DonViID == item.DonViID)
-                            ?? VienDonViOptions.FirstOrDefault();
+        try
+        {
+            _editingVien = item;
+            VienSelectedDe = DeBanhs.FirstOrDefault(d => d.MaDeBanh == item.MaDeBanh);
+            VienSelectedSize = Sizes.FirstOrDefault(s => s.SizeID == item.SizeID);
+            // Set trực tiếp để tránh trigger LoadVienDonViOptionsAsync 2 lần
+            _vienSelectedNguyenLieu = NguyenLieus.FirstOrDefault(n => n.NguyenLieuID == item.NguyenLieuID);
+            OnPropertyChanged(nameof(VienSelectedNguyenLieu));
+            await LoadVienDonViOptionsAsync(_vienSelectedNguyenLieu);
+            VienSoLuong = item.SoLuongVien?.ToString("G") ?? "";
+            VienSelectedDonVi = VienDonViOptions.FirstOrDefault(d => d.DonViID == item.DonViID)
+                                ?? VienDonViOptions.FirstOrDefault();
+        }
+        catch (Exception ex)
+        {
+            App.LogToFile($"QuyDinhViewModel.EditVien error: {ex}");
+        }
     }
 
     private async Task SaveVienAsync()

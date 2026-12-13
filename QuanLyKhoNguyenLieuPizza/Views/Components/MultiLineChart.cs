@@ -25,6 +25,7 @@ public class MultiLineChart : FrameworkElement
     private static readonly Brush AxisTextBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x47, 0x55, 0x69)));
     private static readonly Pen GridPen = Freeze(new Pen(new SolidColorBrush(Color.FromRgb(0xE2, 0xE8, 0xF0)), 1));
     private static readonly Pen AxisPen = Freeze(new Pen(new SolidColorBrush(Color.FromRgb(0xCB, 0xD5, 0xE1)), 1));
+    private static readonly Pen DotBorderPen = Freeze(new Pen(Brushes.White, 1.5));
 
     private readonly ToolTip _toolTip = new() { Placement = System.Windows.Controls.Primitives.PlacementMode.Relative };
     private readonly List<(Point Pt, string Text)> _hitPoints = new();
@@ -39,24 +40,42 @@ public class MultiLineChart : FrameworkElement
         set => SetValue(SeriesProperty, value);
     }
 
+    private bool _isSubscribed;
+
     public MultiLineChart()
     {
         _toolTip.PlacementTarget = this;
+        Loaded += (_, _) => AttachSeries(Series);
+        Unloaded += (_, _) =>
+        {
+            _toolTip.IsOpen = false;
+            DetachSeries(Series);
+        };
     }
 
     private static T Freeze<T>(T f) where T : Freezable { f.Freeze(); return f; }
 
+    private void AttachSeries(IEnumerable? series)
+    {
+        if (_isSubscribed || series == null) return;
+        if (series is INotifyCollectionChanged col) col.CollectionChanged += OnCollectionChanged;
+        foreach (var s in series.OfType<INotifyPropertyChanged>()) s.PropertyChanged += OnItemChanged;
+        _isSubscribed = true;
+    }
+
+    private void DetachSeries(IEnumerable? series)
+    {
+        if (!_isSubscribed || series == null) return;
+        if (series is INotifyCollectionChanged col) col.CollectionChanged -= OnCollectionChanged;
+        foreach (var s in series.OfType<INotifyPropertyChanged>()) s.PropertyChanged -= OnItemChanged;
+        _isSubscribed = false;
+    }
+
     private static void OnSeriesChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         var chart = (MultiLineChart)d;
-        if (e.OldValue is INotifyCollectionChanged oldCol) oldCol.CollectionChanged -= chart.OnCollectionChanged;
-        if (e.OldValue is IEnumerable oldItems)
-            foreach (var s in oldItems.OfType<INotifyPropertyChanged>()) s.PropertyChanged -= chart.OnItemChanged;
-
-        if (e.NewValue is INotifyCollectionChanged newCol) newCol.CollectionChanged += chart.OnCollectionChanged;
-        if (e.NewValue is IEnumerable newItems)
-            foreach (var s in newItems.OfType<INotifyPropertyChanged>()) s.PropertyChanged += chart.OnItemChanged;
-
+        chart.DetachSeries(e.OldValue as IEnumerable);
+        chart.AttachSeries(e.NewValue as IEnumerable);
         chart.InvalidateVisual();
     }
 
@@ -127,7 +146,8 @@ public class MultiLineChart : FrameworkElement
             var pen = new Pen(brush, 2) { LineJoin = PenLineJoin.Round }; pen.Freeze();
 
             var pts = new List<Point?>();
-            for (int m = 0; m < 12; m++)
+            int len = Math.Min(12, s.Values.Length);
+            for (int m = 0; m < len; m++)
             {
                 var v = s.Values[m];
                 pts.Add(v.HasValue ? new Point(XAt(m), plotB - ((double)v.Value / yMax) * plotH) : null);
@@ -147,10 +167,10 @@ public class MultiLineChart : FrameworkElement
             geo.Freeze();
             dc.DrawGeometry(null, pen, geo);
 
-            for (int m = 0; m < 12; m++)
+            for (int m = 0; m < len; m++)
             {
                 if (pts[m] is not Point p) continue;
-                dc.DrawEllipse(brush, new Pen(Brushes.White, 1.5), p, 4.5, 4.5);
+                dc.DrawEllipse(brush, DotBorderPen, p, 4.5, 4.5);
                 _hitPoints.Add((p, $"{s.NamLabel} - Tháng {m + 1:D2}: {NamTieuHaoSeries.FormatVal(s.Values[m]!.Value)} {s.DonViKho}"));
             }
         }

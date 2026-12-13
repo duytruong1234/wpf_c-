@@ -624,21 +624,29 @@ public class PhieuXuatViewModel : BaseViewModel
 
     private async void OpenCreateDialog()
     {
-        IsCreateMode = true;
-        IsHuyMode = false;
-        FormLoaiPhieu = "Xuất kho chế biến";
-        OnPropertyChanged(nameof(IsNotHuyMode));
-        FormDialogTitle = "LẬP PHIẾU XUẤT KHO";
-        FormDialogBadge = "Mới lập (Nhập)";
-        LyDoHuy = null;
-        FormGhiChu = null;
-        ChiTietForm = new ObservableCollection<CT_PhieuXuat>();
+        try
+        {
+            IsCreateMode = true;
+            IsHuyMode = false;
+            FormLoaiPhieu = "Xuất kho chế biến";
+            OnPropertyChanged(nameof(IsNotHuyMode));
+            FormDialogTitle = "LẬP PHIẾU XUẤT KHO";
+            FormDialogBadge = "Mới lập (Nhập)";
+            LyDoHuy = null;
+            FormGhiChu = null;
+            ChiTietForm = new ObservableCollection<CT_PhieuXuat>();
 
-        // Tải lại nguyên liệu với tồn kho mới nhất
-        var nguyenLieus = await _databaseService.GetNguyenLieusWithTonKhoAsync();
-        NguyenLieus = new ObservableCollection<NguyenLieu>(nguyenLieus);
+            // Tải lại nguyên liệu với tồn kho mới nhất
+            var nguyenLieus = await _databaseService.GetNguyenLieusWithTonKhoAsync();
+            NguyenLieus = new ObservableCollection<NguyenLieu>(nguyenLieus);
 
-        IsDialogOpen = true;
+            IsDialogOpen = true;
+        }
+        catch (Exception ex)
+        {
+            App.LogToFile($"PhieuXuatViewModel.OpenCreateDialog error: {ex}");
+            System.Windows.MessageBox.Show($"Không thể mở form lập phiếu xuất: {ex.Message}", "Lỗi", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
+        }
     }
 
 
@@ -654,15 +662,80 @@ public class PhieuXuatViewModel : BaseViewModel
 
     private async void ChiTiet_PropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        if (sender is CT_PhieuXuat chiTiet && e.PropertyName == nameof(CT_PhieuXuat.NguyenLieu))
+        try
         {
-            if (chiTiet.NguyenLieu != null)
+            if (sender is CT_PhieuXuat chiTiet && e.PropertyName == nameof(CT_PhieuXuat.NguyenLieu))
             {
-                var nguyenLieu = chiTiet.NguyenLieu;
-                chiTiet.NguyenLieuID = nguyenLieu.NguyenLieuID;
+                if (chiTiet.NguyenLieu != null)
+                {
+                    var nguyenLieu = chiTiet.NguyenLieu;
+                    chiTiet.NguyenLieuID = nguyenLieu.NguyenLieuID;
+
+                    // Load danh sách đơn vị quy đổi
+                    var donViOptions = new System.Collections.ObjectModel.ObservableCollection<DonViOption>();
+                    var defaultOption = new DonViOption
+                    {
+                        DonViID = nguyenLieu.DonViID ?? 0,
+                        TenDonVi = nguyenLieu.DonViTinh?.TenDonVi ?? "",
+                        HeSo = 1
+                    };
+
+                    try
+                    {
+                        var quyDois = await _databaseService.GetQuyDoiDonVisAsync(nguyenLieu.NguyenLieuID);
+                        var donViXuat = quyDois.FirstOrDefault(q => q.LaDonViChuan);
+                        if (donViXuat != null)
+                        {
+                            defaultOption = new DonViOption
+                            {
+                                DonViID = donViXuat.DonViID ?? 0,
+                                TenDonVi = donViXuat.DonViTinh?.TenDonVi ?? "",
+                                HeSo = donViXuat.HeSo
+                            };
+                        }
+                        donViOptions.Add(defaultOption);
+                        foreach (var qd in quyDois)
+                        {
+                            if (qd.DonViID == defaultOption.DonViID) continue;
+                            donViOptions.Add(new DonViOption
+                            {
+                                DonViID = qd.DonViID ?? 0,
+                                TenDonVi = qd.DonViTinh?.TenDonVi ?? "",
+                                HeSo = qd.HeSo
+                            });
+                        }
+                    }
+                    catch
+                    {
+                        if (!donViOptions.Any()) donViOptions.Add(defaultOption);
+                    }
+
+                    chiTiet.DonViOptions = donViOptions;
+                    chiTiet.SelectedDonVi = defaultOption;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            App.LogToFile($"PhieuXuatViewModel.ChiTiet_PropertyChanged error: {ex}");
+        }
+    }
+
+    private async void AddNguyenLieuToForm(object? parameter)
+    {
+        try
+        {
+            if (parameter is NguyenLieu nguyenLieu)
+            {
+                // Kiểm tra nếu đã tồn tại
+                if (ChiTietForm.Any(ct => ct.NguyenLieuID == nguyenLieu.NguyenLieuID))
+                {
+                    return;
+                }
 
                 // Load danh sách đơn vị quy đổi
                 var donViOptions = new System.Collections.ObjectModel.ObservableCollection<DonViOption>();
+
                 var defaultOption = new DonViOption
                 {
                     DonViID = nguyenLieu.DonViID ?? 0,
@@ -674,6 +747,7 @@ public class PhieuXuatViewModel : BaseViewModel
                 {
                     var quyDois = await _databaseService.GetQuyDoiDonVisAsync(nguyenLieu.NguyenLieuID);
                     var donViXuat = quyDois.FirstOrDefault(q => q.LaDonViChuan);
+
                     if (donViXuat != null)
                     {
                         defaultOption = new DonViOption
@@ -683,7 +757,9 @@ public class PhieuXuatViewModel : BaseViewModel
                             HeSo = donViXuat.HeSo
                         };
                     }
+
                     donViOptions.Add(defaultOption);
+
                     foreach (var qd in quyDois)
                     {
                         if (qd.DonViID == defaultOption.DonViID) continue;
@@ -695,82 +771,30 @@ public class PhieuXuatViewModel : BaseViewModel
                         });
                     }
                 }
-                catch {
+                catch
+                {
                     if (!donViOptions.Any()) donViOptions.Add(defaultOption);
                 }
 
-                chiTiet.DonViOptions = donViOptions;
+                var chiTiet = new CT_PhieuXuat
+                {
+                    NguyenLieuID = nguyenLieu.NguyenLieuID,
+                    NguyenLieu = nguyenLieu,
+                    SoLuong = 1,
+                    DonViID = defaultOption.DonViID,
+                    DonViTinh = new DonViTinh { DonViID = defaultOption.DonViID, TenDonVi = defaultOption.TenDonVi },
+                    HeSo = defaultOption.HeSo,
+                    DonViOptions = donViOptions
+                };
                 chiTiet.SelectedDonVi = defaultOption;
+
+                chiTiet.PropertyChanged += ChiTiet_PropertyChanged;
+                ChiTietForm.Add(chiTiet);
             }
         }
-    }
-
-    private async void AddNguyenLieuToForm(object? parameter)
-    {
-        if (parameter is NguyenLieu nguyenLieu)
+        catch (Exception ex)
         {
-            // Kiểm tra nếu đã tồn tại
-            if (ChiTietForm.Any(ct => ct.NguyenLieuID == nguyenLieu.NguyenLieuID))
-            {
-                return;
-            }
-
-            // Load danh sách đơn vị quy đổi
-            var donViOptions = new System.Collections.ObjectModel.ObservableCollection<DonViOption>();
-
-            var defaultOption = new DonViOption
-            {
-                DonViID = nguyenLieu.DonViID ?? 0,
-                TenDonVi = nguyenLieu.DonViTinh?.TenDonVi ?? "",
-                HeSo = 1
-            };
-
-            try
-            {
-                var quyDois = await _databaseService.GetQuyDoiDonVisAsync(nguyenLieu.NguyenLieuID);
-                var donViXuat = quyDois.FirstOrDefault(q => q.LaDonViChuan);
-
-                if (donViXuat != null)
-                {
-                    defaultOption = new DonViOption
-                    {
-                        DonViID = donViXuat.DonViID ?? 0,
-                        TenDonVi = donViXuat.DonViTinh?.TenDonVi ?? "",
-                        HeSo = donViXuat.HeSo
-                    };
-                }
-
-                donViOptions.Add(defaultOption);
-
-                foreach (var qd in quyDois)
-                {
-                    if (qd.DonViID == defaultOption.DonViID) continue;
-                    donViOptions.Add(new DonViOption
-                    {
-                        DonViID = qd.DonViID ?? 0,
-                        TenDonVi = qd.DonViTinh?.TenDonVi ?? "",
-                        HeSo = qd.HeSo
-                    });
-                }
-            }
-            catch {
-                if (!donViOptions.Any()) donViOptions.Add(defaultOption);
-            }
-
-            var chiTiet = new CT_PhieuXuat
-            {
-                NguyenLieuID = nguyenLieu.NguyenLieuID,
-                NguyenLieu = nguyenLieu,
-                SoLuong = 1,
-                DonViID = defaultOption.DonViID,
-                DonViTinh = new DonViTinh { DonViID = defaultOption.DonViID, TenDonVi = defaultOption.TenDonVi },
-                HeSo = defaultOption.HeSo,
-                DonViOptions = donViOptions
-            };
-            chiTiet.SelectedDonVi = defaultOption;
-
-            chiTiet.PropertyChanged += ChiTiet_PropertyChanged;
-            ChiTietForm.Add(chiTiet);
+            App.LogToFile($"PhieuXuatViewModel.AddNguyenLieuToForm error: {ex}");
         }
     }
 
@@ -1205,7 +1229,15 @@ public class PhieuXuatViewModel : BaseViewModel
             CloseDialog();
             await LoadPhieuXuatsAsync();
         }
-        catch { }
+        catch (Exception ex)
+        {
+            App.LogToFile($"PhieuXuatViewModel.SavePhieuXuatAsync error: {ex}");
+            System.Windows.MessageBox.Show(
+                $"Lỗi khi lưu phiếu xuất: {ex.Message}",
+                "Lỗi",
+                System.Windows.MessageBoxButton.OK,
+                System.Windows.MessageBoxImage.Error);
+        }
     }
 
     private string? BuildGhiChu()

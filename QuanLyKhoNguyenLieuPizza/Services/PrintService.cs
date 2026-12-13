@@ -478,10 +478,14 @@ public class PrintService
                         {
                             try
                             {
-                                string accountNo = "1234567890";
-                                string accountName = "PIZZAINN";
+                                string bankName = ConfigurationService.Instance.GetAppSetting("BankName");
+                                if (string.IsNullOrWhiteSpace(bankName)) bankName = "MB Bank";
+                                string accountNo = ConfigurationService.Instance.GetAppSetting("BankAccountNo");
+                                if (string.IsNullOrWhiteSpace(accountNo)) accountNo = "0123456789";
+                                string accountName = ConfigurationService.Instance.GetAppSetting("BankAccountName");
+                                if (string.IsNullOrWhiteSpace(accountName)) accountName = "PIZZAINN";
                                 string addInfo = $"TT {donHang.MaDonHang}";
-                                string qrData = $"Ngân hàng: Vietcombank\nSTK: {accountNo}\nTên: {accountName}\nSố tiền: {donHang.ThanhToan:N0} VNĐ\nNội dung: {addInfo}";
+                                string qrData = $"Ngân hàng: {bankName}\nSTK: {accountNo}\nTên: {accountName}\nSố tiền: {donHang.ThanhToan:N0} VNĐ\nNội dung: {addInfo}";
 
                                 using var qrGenerator = new QRCodeGenerator();
                                 using var qrCodeData = qrGenerator.CreateQrCode(qrData, QRCodeGenerator.ECCLevel.Q);
@@ -495,7 +499,7 @@ public class PrintService
                                 {
                                     qrCol.Item().AlignCenter().Text("━━━ QUÉT MÃ ĐỂ CHUYỂN KHOẢN ━━━").FontSize(11).FontColor(Colors.Grey.Darken1);
                                     qrCol.Item().PaddingTop(5).Height(150).Width(150).Image(qrBytes).FitArea();
-                                    qrCol.Item().PaddingTop(5).AlignCenter().Text("Vietcombank - " + accountNo).FontSize(11).Bold();
+                                    qrCol.Item().PaddingTop(5).AlignCenter().Text($"{bankName} - {accountNo}").FontSize(11).Bold();
                                     qrCol.Item().AlignCenter().Text(accountName).FontSize(11).Bold();
                                     qrCol.Item().AlignCenter().Text($"Số tiền: {donHang.ThanhToan:N0} VNĐ").FontSize(11);
                                 });

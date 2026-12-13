@@ -2,6 +2,7 @@
 using System.Globalization;
 using Microsoft.Data.SqlClient;
 using System.Data;
+using QuanLyKhoNguyenLieuPizza.Helpers;
 using QuanLyKhoNguyenLieuPizza.Models;
 
 namespace QuanLyKhoNguyenLieuPizza.Services.Repositories;
@@ -23,16 +24,21 @@ public class AuthService : DatabaseContext
                        FROM TaiKhoan tk
                        LEFT JOIN NhanVien nv ON tk.NhanVienID = nv.NhanVienID
                        LEFT JOIN ChucVu cv ON nv.ChucVuID = cv.ChucVuID
-                       WHERE tk.Username = @Username AND tk.Password = @Password";
+                       WHERE tk.Username = @Username";
 
             using var cmd = new SqlCommand(sql, conn);
             cmd.Parameters.AddWithValue("@Username", username);
-            cmd.Parameters.AddWithValue("@Password", password);
 
             using var reader = await cmd.ExecuteReaderAsync();
 
             if (await reader.ReadAsync())
             {
+                var storedPassword = reader.IsDBNull(3) ? string.Empty : reader.GetString(3);
+                if (!PasswordHasher.Verify(password, storedPassword, out bool needsRehash))
+                {
+                    return null;
+                }
+
                 var tkTrangThai = reader.GetBoolean(4);
                 if (!tkTrangThai)
                 {
@@ -53,7 +59,7 @@ public class AuthService : DatabaseContext
                     TaiKhoanID = reader.GetInt32(0),
                     NhanVienID = reader.IsDBNull(1) ? null : reader.GetInt32(1),
                     Username = reader.GetString(2),
-                    Password = reader.GetString(3),
+                    Password = string.Empty, // Không giữ mật khẩu trong bộ nhớ phiên
                     TrangThai = reader.GetBoolean(4)
                 };
 
@@ -78,6 +84,26 @@ public class AuthService : DatabaseContext
                         {
                             TenChucVu = reader.GetString(14)
                         };
+                    }
+                }
+
+                reader.Close();
+
+                // Tự động nâng cấp mật khẩu plaintext cũ sang PBKDF2-SHA256
+                if (needsRehash)
+                {
+                    try
+                    {
+                        var upgradedHash = PasswordHasher.Hash(password);
+                        using var upCmd = new SqlCommand(
+                            "UPDATE TaiKhoan SET Password = @Password WHERE TaiKhoanID = @TaiKhoanID", conn);
+                        upCmd.Parameters.AddWithValue("@Password", upgradedHash);
+                        upCmd.Parameters.AddWithValue("@TaiKhoanID", taiKhoan.TaiKhoanID);
+                        await upCmd.ExecuteNonQueryAsync();
+                    }
+                    catch (Exception upEx)
+                    {
+                        App.LogToFile($"Password rehash upgrade failed for TaiKhoanID={taiKhoan.TaiKhoanID}: {upEx.Message}");
                     }
                 }
 
@@ -186,15 +212,19 @@ public class AuthService : DatabaseContext
             using var conn = GetConnection();
             await conn.OpenAsync();
 
-            // Cập nhật mật khẩu cho người dùng liên kết với email này
-            var sql = @"UPDATE TaiKhoan
-                        SET Password = @Password
+            // Cập nhật mật khẩu đã băm PBKDF2-SHA256 cho người dùng đang hoạt động liên kết với email này
+            var hashedPassword = PasswordHasher.IsHashed(newPassword)
+                ? newPassword
+                : PasswordHasher.Hash(newPassword);
+
+            var sql = @"UPDATE tk
+                        SET tk.Password = @Password
                         FROM TaiKhoan tk
                         INNER JOIN NhanVien nv ON tk.NhanVienID = nv.NhanVienID
-                        WHERE nv.Email = @Email";
+                        WHERE nv.Email = @Email AND nv.TrangThai = 1";
 
             using var cmd = new SqlCommand(sql, conn);
-            cmd.Parameters.AddWithValue("@Password", newPassword);
+            cmd.Parameters.AddWithValue("@Password", hashedPassword);
             cmd.Parameters.AddWithValue("@Email", email);
 
             int rows = await cmd.ExecuteNonQueryAsync();

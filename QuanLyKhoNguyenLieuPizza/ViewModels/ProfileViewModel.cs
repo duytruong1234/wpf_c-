@@ -408,6 +408,25 @@ public class ProfileViewModel : BaseViewModel
             }
         }
 
+        if (!string.IsNullOrWhiteSpace(Email))
+        {
+            var trimmedEmail = Email.Trim();
+            try
+            {
+                var addr = new System.Net.Mail.MailAddress(trimmedEmail);
+                if (addr.Address != trimmedEmail)
+                {
+                    MessageBox.Show("Địa chỉ Email không hợp lệ.", "Lỗi", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
+                }
+            }
+            catch
+            {
+                MessageBox.Show("Địa chỉ Email không hợp lệ.", "Lỗi", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+        }
+
         if (string.IsNullOrWhiteSpace(FormTinhTP) || string.IsNullOrWhiteSpace(FormPhuongXa) || string.IsNullOrWhiteSpace(FormThonXom) || string.IsNullOrWhiteSpace(FormDiaChiChiTiet))
         {
             MessageBox.Show("Vui lòng nhập đầy đủ địa chỉ (Số nhà/Đường, Thôn/Xóm, Phường/Xã, Tỉnh/TP).", "Lỗi", MessageBoxButton.OK, MessageBoxImage.Warning);
@@ -419,15 +438,32 @@ public class ProfileViewModel : BaseViewModel
             var nhanVien = CurrentUserSession.Instance.CurrentUser?.NhanVien;
             if (nhanVien != null)
             {
-                nhanVien.Email = Email;
-                nhanVien.SDT = SDT;
-                nhanVien.NgaySinh = NgaySinh;
-                nhanVien.DiaChi = ComposeDiaChi();
+                var composedDiaChi = ComposeDiaChi();
+                var trimmedEmail = string.IsNullOrWhiteSpace(Email) ? null : Email.Trim();
+                var trimmedSdt = SDT.Trim();
 
-                var success = await _databaseService.SaveNhanVienAsync(nhanVien);
+                // Lưu bản sao trước để không làm bẩn CurrentUserSession nếu DB lưu thất bại
+                var updated = new Models.NhanVien
+                {
+                    NhanVienID = nhanVien.NhanVienID,
+                    HoTen = nhanVien.HoTen,
+                    ChucVuID = nhanVien.ChucVuID,
+                    TrangThai = nhanVien.TrangThai,
+                    HinhAnh = nhanVien.HinhAnh,
+                    Email = trimmedEmail,
+                    SDT = trimmedSdt,
+                    NgaySinh = NgaySinh,
+                    DiaChi = composedDiaChi
+                };
+
+                var success = await _databaseService.SaveNhanVienAsync(updated);
                 if (success > 0)
                 {
-                    DiaChi = nhanVien.DiaChi;
+                    nhanVien.Email = trimmedEmail;
+                    nhanVien.SDT = trimmedSdt;
+                    nhanVien.NgaySinh = NgaySinh;
+                    nhanVien.DiaChi = composedDiaChi;
+                    DiaChi = composedDiaChi;
                     IsEditing = false;
                     RefreshData();
                 }

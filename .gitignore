@@ -52,3 +52,6 @@ Desktop.ini
 ## Rider
 .idea/
 *.sln.iml
+
+## Local secrets (never commit)
+appsettings.local.json
