@@ -235,10 +235,8 @@ public class KetQuaDuBaoItem
     public decimal TonKhoHienTai { get; set; }
     public decimal TonKhoKhaDung { get; set; }
     public decimal TonDaHetHan { get; set; }
-    public decimal TonSapHetHan { get; set; }
-    public int HanCanhBaoNgay { get; set; } = 7;
     public DateTime? HsdGanNhat { get; set; }
-    public bool CoCanhBaoHsd => TonDaHetHan > 0m || TonSapHetHan > 0m;
+    public bool CoCanhBaoHsd => TonDaHetHan > 0m;
     public decimal GoiYNhapHang => Math.Max(0m, Math.Round(SoLuongDuBaoChon - TonKhoKhaDung, 2));
 
     public string TieuHaoHienTaiText => $"{TieuHaoKyHienTai:N2} {DonViKho}";
@@ -465,10 +463,7 @@ public class SingleIngredientForecastDetail
     public decimal TonKhoHienTai { get; set; }
     public decimal TonKhoKhaDung { get; set; }
     public decimal TonDaHetHan { get; set; }
-    public decimal TonSapHetHan { get; set; }
     public int SoLoHetHan { get; set; }
-    public int SoLoSapHetHan { get; set; }
-    public int HanCanhBaoNgay { get; set; } = 7;
     public DateTime? HsdGanNhat { get; set; }
     public bool HasActiveLots { get; set; }
 

@@ -473,11 +473,10 @@ public class TieuHaoDuBaoService : DatabaseContext
             using var conn = GetConnection();
             await conn.OpenAsync();
 
-            // 1) Thông tin nguyên liệu + Tồn kho tổng & phân tích tồn kho khả dụng theo HSD (CT_PhieuNhap)
+            // 1) Thông tin nguyên liệu + Tồn kho tổng & phân tích tồn kho khả dụng theo HSD (chỉ loại trừ các lô đã hết hạn trong CT_PhieuNhap)
             const string infoSql = @"
                 SELECT nl.TenNguyenLieu,
                        ISNULL(dvtNl.TenDonVi, 'kg') AS DonViKho,
-                       ISNULL(nl.HanCanhBao, 7) AS HanCanhBaoNgay,
                        ROUND(ISNULL(tk.SoLuongTon, 0) *
                              CASE
                                  WHEN ISNULL(tk.DonViID, nl.DonViID) = nl.DonViID THEN 1.0
@@ -485,10 +484,8 @@ public class TieuHaoDuBaoService : DatabaseContext
                              END, 2) AS TonKhoChuan,
                        ISNULL(lo.HasActiveLots, 0) AS HasActiveLots,
                        ROUND(ISNULL(lo.TonDaHetHan, 0), 2) AS TonDaHetHan,
-                       ROUND(ISNULL(lo.TonSapHetHan, 0), 2) AS TonSapHetHan,
                        ROUND(ISNULL(lo.TonKhaDungLo, 0), 2) AS TonKhaDungLo,
                        ISNULL(lo.SoLoHetHan, 0) AS SoLoHetHan,
-                       ISNULL(lo.SoLoSapHetHan, 0) AS SoLoSapHetHan,
                        lo.HsdGanNhat
                 FROM NguyenLieu nl
                 LEFT JOIN DonViTinh dvtNl ON nl.DonViID = dvtNl.DonViID
@@ -507,18 +504,7 @@ public class TieuHaoDuBaoService : DatabaseContext
                             ELSE 0
                         END) AS TonDaHetHan,
                         SUM(CASE
-                            WHEN ct.HSD IS NOT NULL
-                             AND ct.HSD >= CAST(GETDATE() AS DATE)
-                             AND ct.HSD <= DATEADD(DAY, ISNULL(nl2.HanCanhBao, 7), CAST(GETDATE() AS DATE)) THEN
-                                CASE
-                                    WHEN ISNULL(ct.DonViID, nl2.DonViID) = nl2.DonViID THEN ct.SoLuongCon
-                                    ELSE ct.SoLuongCon * ISNULL(qdCt.HeSo, ISNULL(NULLIF(ct.HeSo, 0), 1.0)) / NULLIF(ISNULL(qdNl2.HeSo, 1.0), 0)
-                                END
-                            ELSE 0
-                        END) AS TonSapHetHan,
-                        SUM(CASE
-                            WHEN ct.HSD IS NULL
-                              OR ct.HSD > DATEADD(DAY, ISNULL(nl2.HanCanhBao, 7), CAST(GETDATE() AS DATE)) THEN
+                            WHEN ct.HSD IS NULL OR ct.HSD >= CAST(GETDATE() AS DATE) THEN
                                 CASE
                                     WHEN ISNULL(ct.DonViID, nl2.DonViID) = nl2.DonViID THEN ct.SoLuongCon
                                     ELSE ct.SoLuongCon * ISNULL(qdCt.HeSo, ISNULL(NULLIF(ct.HeSo, 0), 1.0)) / NULLIF(ISNULL(qdNl2.HeSo, 1.0), 0)
@@ -526,8 +512,7 @@ public class TieuHaoDuBaoService : DatabaseContext
                             ELSE 0
                         END) AS TonKhaDungLo,
                         SUM(CASE WHEN ct.HSD IS NOT NULL AND ct.HSD < CAST(GETDATE() AS DATE) THEN 1 ELSE 0 END) AS SoLoHetHan,
-                        SUM(CASE WHEN ct.HSD IS NOT NULL AND ct.HSD >= CAST(GETDATE() AS DATE) AND ct.HSD <= DATEADD(DAY, ISNULL(nl2.HanCanhBao, 7), CAST(GETDATE() AS DATE)) THEN 1 ELSE 0 END) AS SoLoSapHetHan,
-                        MIN(ct.HSD) AS HsdGanNhat
+                        ISNULL(MIN(CASE WHEN ct.HSD IS NOT NULL AND ct.HSD >= CAST(GETDATE() AS DATE) THEN ct.HSD END), MIN(ct.HSD)) AS HsdGanNhat
                     FROM CT_PhieuNhap ct
                     INNER JOIN PhieuNhap pn ON ct.PhieuNhapID = pn.PhieuNhapID
                     INNER JOIN NguyenLieu nl2 ON nl2.NguyenLieuID = ct.NguyenLieuID
@@ -547,17 +532,14 @@ public class TieuHaoDuBaoService : DatabaseContext
                 {
                     detail.TenNguyenLieu = r.GetString(0);
                     detail.DonViKho = r.GetString(1);
-                    detail.HanCanhBaoNgay = r.GetInt32(2);
-                    detail.TonKhoHienTai = r.GetDecimal(3);
-                    detail.HasActiveLots = r.GetInt32(4) == 1;
-                    detail.TonDaHetHan = r.GetDecimal(5);
-                    detail.TonSapHetHan = r.GetDecimal(6);
-                    var tonKhaDungLo = r.GetDecimal(7);
-                    detail.SoLoHetHan = r.GetInt32(8);
-                    detail.SoLoSapHetHan = r.GetInt32(9);
-                    detail.HsdGanNhat = r.IsDBNull(10) ? null : r.GetDateTime(10);
+                    detail.TonKhoHienTai = r.GetDecimal(2);
+                    detail.HasActiveLots = r.GetInt32(3) == 1;
+                    detail.TonDaHetHan = r.GetDecimal(4);
+                    var tonKhaDungLo = r.GetDecimal(5);
+                    detail.SoLoHetHan = r.GetInt32(6);
+                    detail.HsdGanNhat = r.IsDBNull(7) ? null : r.GetDateTime(7);
 
-                    // Tồn kho khả dụng chỉ tính các lô còn hạn an toàn (> HanCanhBao ngày)
+                    // Tồn kho khả dụng tính các lô còn hạn sử dụng (HSD >= hôm nay), chỉ loại trừ các lô đã hết hạn
                     detail.TonKhoKhaDung = detail.HasActiveLots
                         ? Math.Min(detail.TonKhoHienTai, Math.Max(0m, tonKhaDungLo))
                         : detail.TonKhoHienTai;
@@ -958,10 +940,8 @@ public class TieuHaoDuBaoService : DatabaseContext
                        ISNULL(dbChon.MAE, 0) AS ChonMae,
                        ISNULL(dbChon.RMSE, 0) AS ChonRmse,
                        ISNULL(dbChon.MAPE, 0) AS ChonMape,
-                       ISNULL(nl.HanCanhBao, 7) AS HanCanhBaoNgay,
                        ISNULL(lo.HasActiveLots, 0) AS HasActiveLots,
                        ROUND(ISNULL(lo.TonDaHetHan, 0), 2) AS TonDaHetHan,
-                       ROUND(ISNULL(lo.TonSapHetHan, 0), 2) AS TonSapHetHan,
                        ROUND(ISNULL(lo.TonKhaDungLo, 0), 2) AS TonKhaDungLo,
                        lo.HsdGanNhat
                 FROM NguyenLieu nl
@@ -982,25 +962,14 @@ public class TieuHaoDuBaoService : DatabaseContext
                             ELSE 0
                         END) AS TonDaHetHan,
                         SUM(CASE
-                            WHEN ct.HSD IS NOT NULL
-                             AND ct.HSD >= CAST(GETDATE() AS DATE)
-                             AND ct.HSD <= DATEADD(DAY, ISNULL(nl2.HanCanhBao, 7), CAST(GETDATE() AS DATE)) THEN
-                                CASE
-                                    WHEN ISNULL(ct.DonViID, nl2.DonViID) = nl2.DonViID THEN ct.SoLuongCon
-                                    ELSE ct.SoLuongCon * ISNULL(qdCt.HeSo, ISNULL(NULLIF(ct.HeSo, 0), 1.0)) / NULLIF(ISNULL(qdNl2.HeSo, 1.0), 0)
-                                END
-                            ELSE 0
-                        END) AS TonSapHetHan,
-                        SUM(CASE
-                            WHEN ct.HSD IS NULL
-                              OR ct.HSD > DATEADD(DAY, ISNULL(nl2.HanCanhBao, 7), CAST(GETDATE() AS DATE)) THEN
+                            WHEN ct.HSD IS NULL OR ct.HSD >= CAST(GETDATE() AS DATE) THEN
                                 CASE
                                     WHEN ISNULL(ct.DonViID, nl2.DonViID) = nl2.DonViID THEN ct.SoLuongCon
                                     ELSE ct.SoLuongCon * ISNULL(qdCt.HeSo, ISNULL(NULLIF(ct.HeSo, 0), 1.0)) / NULLIF(ISNULL(qdNl2.HeSo, 1.0), 0)
                                 END
                             ELSE 0
                         END) AS TonKhaDungLo,
-                        MIN(ct.HSD) AS HsdGanNhat
+                        ISNULL(MIN(CASE WHEN ct.HSD IS NOT NULL AND ct.HSD >= CAST(GETDATE() AS DATE) THEN ct.HSD END), MIN(ct.HSD)) AS HsdGanNhat
                     FROM CT_PhieuNhap ct
                     INNER JOIN PhieuNhap pn ON ct.PhieuNhapID = pn.PhieuNhapID
                     INNER JOIN NguyenLieu nl2 ON nl2.NguyenLieuID = ct.NguyenLieuID
@@ -1041,12 +1010,10 @@ public class TieuHaoDuBaoService : DatabaseContext
                 decimal? alpha = r.IsDBNull(6) ? null : r.GetDecimal(6);
                 decimal? beta = r.IsDBNull(7) ? null : r.GetDecimal(7);
                 decimal tonKhoChuan = r.GetDecimal(3);
-                int hanCanhBao = r.GetInt32(12);
-                bool hasActiveLots = r.GetInt32(13) == 1;
-                decimal tonDaHetHan = r.GetDecimal(14);
-                decimal tonSapHetHan = r.GetDecimal(15);
-                decimal tonKhaDungLo = r.GetDecimal(16);
-                DateTime? hsdGanNhat = r.IsDBNull(17) ? null : r.GetDateTime(17);
+                bool hasActiveLots = r.GetInt32(12) == 1;
+                decimal tonDaHetHan = r.GetDecimal(13);
+                decimal tonKhaDungLo = r.GetDecimal(14);
+                DateTime? hsdGanNhat = r.IsDBNull(15) ? null : r.GetDateTime(15);
                 decimal tonKhaDung = hasActiveLots
                     ? Math.Min(tonKhoChuan, Math.Max(0m, tonKhaDungLo))
                     : tonKhoChuan;
@@ -1061,8 +1028,6 @@ public class TieuHaoDuBaoService : DatabaseContext
                     TonKhoHienTai = tonKhoChuan,
                     TonKhoKhaDung = tonKhaDung,
                     TonDaHetHan = tonDaHetHan,
-                    TonSapHetHan = tonSapHetHan,
-                    HanCanhBaoNgay = hanCanhBao,
                     HsdGanNhat = hsdGanNhat,
                     TieuHaoKyHienTai = Math.Round(r.GetDecimal(4), 2),
                     PhuongPhapDuocChon = ForecastMethodHelper.ToDisplayWithParams(ppId, alpha, beta),
