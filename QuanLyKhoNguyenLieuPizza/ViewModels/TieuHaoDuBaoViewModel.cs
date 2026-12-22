@@ -52,7 +52,13 @@ public class TieuHaoDuBaoViewModel : BaseViewModel
     private string _activeModelNameText = "SES";
     private string _nextForecastQtyText = "0.00 kg";
     private string _currentStockQtyText = "0.00 kg";
+    private string _currentStockSubText = string.Empty;
     private string _suggestedImportQtyText = "0.00 kg";
+    private string _suggestedImportSubText = string.Empty;
+    private bool _hasHsdWarning;
+    private bool _isHsdCritical;
+    private string _hsdWarningTitle = string.Empty;
+    private string _hsdWarningMessage = string.Empty;
 
     private string _lastResultHeaderTitle = "KẾT QUẢ DỰ BÁO THÁNG VỪA RỒI";
     private string _lastModelNameText = "--";
@@ -270,7 +276,13 @@ public class TieuHaoDuBaoViewModel : BaseViewModel
     public string ActiveModelNameText { get => _activeModelNameText; set => SetProperty(ref _activeModelNameText, value); }
     public string NextForecastQtyText { get => _nextForecastQtyText; set => SetProperty(ref _nextForecastQtyText, value); }
     public string CurrentStockQtyText { get => _currentStockQtyText; set => SetProperty(ref _currentStockQtyText, value); }
+    public string CurrentStockSubText { get => _currentStockSubText; set => SetProperty(ref _currentStockSubText, value); }
     public string SuggestedImportQtyText { get => _suggestedImportQtyText; set => SetProperty(ref _suggestedImportQtyText, value); }
+    public string SuggestedImportSubText { get => _suggestedImportSubText; set => SetProperty(ref _suggestedImportSubText, value); }
+    public bool HasHsdWarning { get => _hasHsdWarning; set => SetProperty(ref _hasHsdWarning, value); }
+    public bool IsHsdCritical { get => _isHsdCritical; set => SetProperty(ref _isHsdCritical, value); }
+    public string HsdWarningTitle { get => _hsdWarningTitle; set => SetProperty(ref _hsdWarningTitle, value); }
+    public string HsdWarningMessage { get => _hsdWarningMessage; set => SetProperty(ref _hsdWarningMessage, value); }
 
     public string LastResultHeaderTitle { get => _lastResultHeaderTitle; set => SetProperty(ref _lastResultHeaderTitle, value); }
     public string LastModelNameText { get => _lastModelNameText; set => SetProperty(ref _lastModelNameText, value); }
@@ -1247,11 +1259,60 @@ public class TieuHaoDuBaoViewModel : BaseViewModel
         ActiveModelNameText = activeSum?.DisplayNameWithParams ?? ForecastMethodHelper.ToShortName(_activePhuongPhapId);
 
         decimal nextF = activeSum?.NextForecast ?? 0m;
-        decimal suggestImport = Math.Max(0m, Math.Round(nextF - d.TonKhoHienTai, 2));
+        decimal usableStock = d.TonKhoKhaDung;
+        decimal excludedByHsd = Math.Round(d.TonDaHetHan + d.TonSapHetHan, 2);
+        decimal suggestImport = Math.Max(0m, Math.Round(nextF - usableStock, 2));
 
         NextForecastQtyText = $"{nextF:N2} {dvt}";
-        CurrentStockQtyText = $"{d.TonKhoHienTai:N2} {dvt}";
+        CurrentStockQtyText = $"{usableStock:N2} {dvt}";
         SuggestedImportQtyText = $"{suggestImport:N2} {dvt}";
+
+        // Phân tích tình trạng Hạn sử dụng (HSD) cho Đề xuất nhập kho
+        HasHsdWarning = d.TonDaHetHan > 0m || d.TonSapHetHan > 0m;
+        IsHsdCritical = d.TonDaHetHan > 0m;
+
+        if (HasHsdWarning)
+        {
+            var stockParts = new List<string> { $"Tổng tồn: {d.TonKhoHienTai:N2} {dvt}" };
+            if (d.TonDaHetHan > 0m) stockParts.Add($"Hết hạn: {d.TonDaHetHan:N2} {dvt}");
+            if (d.TonSapHetHan > 0m) stockParts.Add($"Cận date: {d.TonSapHetHan:N2} {dvt}");
+            CurrentStockSubText = string.Join(" | ", stockParts);
+
+            SuggestedImportSubText = $"Đã loại trừ {excludedByHsd:N2} {dvt} hết hạn/cận date";
+
+            HsdWarningTitle = IsHsdCritical
+                ? "CẢNH BÁO HẠN SỬ DỤNG (HSD): CÓ LÔ ĐÃ HẾT HẠN"
+                : $"CẢNH BÁO HẠN SỬ DỤNG (HSD): CÓ LÔ SẮP HẾT HẠN (<= {d.HanCanhBaoNgay} NGÀY)";
+
+            var warningDetails = new List<string>();
+            if (d.TonDaHetHan > 0m)
+            {
+                warningDetails.Add(
+                    $"{d.TonDaHetHan:N2} {dvt} ({d.SoLoHetHan} lô) đã hết hạn sử dụng — đã loại khỏi tồn kho khả dụng (cần lập phiếu xuất hủy).");
+            }
+            if (d.TonSapHetHan > 0m)
+            {
+                string hsdInfo = d.HsdGanNhat.HasValue
+                    ? $"HSD gần nhất: {d.HsdGanNhat.Value:dd/MM/yyyy}, còn {Math.Max(0, (d.HsdGanNhat.Value.Date - DateTime.Today).Days)} ngày"
+                    : $"trong ngưỡng cảnh báo {d.HanCanhBaoNgay} ngày";
+                warningDetails.Add(
+                    $"{d.TonSapHetHan:N2} {dvt} ({d.SoLoSapHetHan} lô) sắp hết hạn ({hsdInfo}) — không tính vào tồn kho an toàn cho kỳ tới, cần ưu tiên sử dụng trước.");
+            }
+            HsdWarningMessage = string.Join(" ", warningDetails);
+        }
+        else
+        {
+            CurrentStockSubText = d.HsdGanNhat.HasValue
+                ? $"Còn hạn an toàn (HSD gần nhất: {d.HsdGanNhat.Value:dd/MM/yyyy})"
+                : $"Tổng tồn sổ sách: {d.TonKhoHienTai:N2} {dvt}";
+
+            SuggestedImportSubText = suggestImport > 0m
+                ? "Tính theo tồn kho còn hạn an toàn"
+                : "Tồn kho còn hạn đủ đáp ứng kỳ tới";
+
+            HsdWarningTitle = string.Empty;
+            HsdWarningMessage = string.Empty;
+        }
 
         // Card B: Kết quả dự báo tháng vừa rồi
         LastResultHeaderTitle = $"KẾT QUẢ DỰ BÁO THÁNG VỪA RỒI ({d.LatestActualKy:MM/yyyy})";

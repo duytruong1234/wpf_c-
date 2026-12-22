@@ -1421,13 +1421,14 @@
                                     </Grid>
                                 </Border>
 
-                                <!-- A3: Tồn kho thực tế hiện có -->
+                                <!-- A3: Tồn kho khả dụng (còn hạn sử dụng) -->
                                 <Border Grid.Column="4" Background="White" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="10">
                                     <Grid>
                                         <Border Width="4" HorizontalAlignment="Left" Background="#0284C7" CornerRadius="10,0,0,10"/>
                                         <StackPanel Margin="16,14" VerticalAlignment="Center">
-                                            <TextBlock Text="TỒN KHO THỰC TẾ HIỆN CÓ" FontSize="10.5" FontWeight="Bold" Foreground="#64748B"/>
+                                            <TextBlock Text="TỒN KHO KHẢ DỤNG (CÒN HẠN)" FontSize="10.5" FontWeight="Bold" Foreground="#64748B"/>
                                             <TextBlock Text="{Binding CurrentStockQtyText}" FontSize="22" FontWeight="Bold" Foreground="#0F172A" Margin="0,5,0,0"/>
+                                            <TextBlock Text="{Binding CurrentStockSubText}" FontSize="10.5" Foreground="#64748B" TextWrapping="Wrap" Margin="0,4,0,0"/>
                                         </StackPanel>
                                     </Grid>
                                 </Border>
@@ -1439,10 +1440,46 @@
                                         <StackPanel Margin="16,14" VerticalAlignment="Center">
                                             <TextBlock Text="ĐỀ XUẤT NHẬP KHO THAM KHẢO" FontSize="10.5" FontWeight="Bold" Foreground="#64748B"/>
                                             <TextBlock Text="{Binding SuggestedImportQtyText}" FontSize="22" FontWeight="Bold" Foreground="#DC2626" Margin="0,5,0,0"/>
+                                            <TextBlock Text="{Binding SuggestedImportSubText}" FontSize="10.5" Foreground="#64748B" TextWrapping="Wrap" Margin="0,4,0,0"/>
                                         </StackPanel>
                                     </Grid>
                                 </Border>
                             </Grid>
+
+                            <!-- Thanh cảnh báo kiểm tra Hạn sử dụng (HSD) ảnh hưởng đến Đề xuất nhập kho -->
+                            <Border Margin="0,12,0,0"
+                                    CornerRadius="8"
+                                    Padding="14,10"
+                                    BorderThickness="1"
+                                    Visibility="{Binding HasHsdWarning, Converter={StaticResource BoolToVisibilityConverter}}">
+                                <Border.Style>
+                                    <Style TargetType="Border">
+                                        <Setter Property="Background" Value="#FFFBEB"/>
+                                        <Setter Property="BorderBrush" Value="#FDE68A"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsHsdCritical}" Value="True">
+                                                <Setter Property="Background" Value="#FEF2F2"/>
+                                                <Setter Property="BorderBrush" Value="#FECACA"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
+                                <StackPanel>
+                                    <TextBlock Text="{Binding HsdWarningTitle}" FontSize="11.5" FontWeight="Bold">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Foreground" Value="#B45309"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsHsdCritical}" Value="True">
+                                                        <Setter Property="Foreground" Value="#B91C1C"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                    <TextBlock Text="{Binding HsdWarningMessage}" FontSize="12" Foreground="#475569" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                                </StackPanel>
+                            </Border>
                         </StackPanel>
                     </Border>
 

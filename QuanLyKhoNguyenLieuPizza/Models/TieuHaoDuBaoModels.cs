@@ -233,7 +233,13 @@ public class KetQuaDuBaoItem
     public decimal MaeChon { get; set; }
 
     public decimal TonKhoHienTai { get; set; }
-    public decimal GoiYNhapHang => Math.Max(0m, Math.Round(SoLuongDuBaoChon - TonKhoHienTai, 2));
+    public decimal TonKhoKhaDung { get; set; }
+    public decimal TonDaHetHan { get; set; }
+    public decimal TonSapHetHan { get; set; }
+    public int HanCanhBaoNgay { get; set; } = 7;
+    public DateTime? HsdGanNhat { get; set; }
+    public bool CoCanhBaoHsd => TonDaHetHan > 0m || TonSapHetHan > 0m;
+    public decimal GoiYNhapHang => Math.Max(0m, Math.Round(SoLuongDuBaoChon - TonKhoKhaDung, 2));
 
     public string TieuHaoHienTaiText => $"{TieuHaoKyHienTai:N2} {DonViKho}";
     public string TieuHaoKyHienTaiText => TieuHaoHienTaiText;
@@ -457,6 +463,14 @@ public class SingleIngredientForecastDetail
     public int ActivePhuongPhapID { get; set; } = ForecastMethodHelper.SesId;
     public int OptimalPhuongPhapID { get; set; } = ForecastMethodHelper.SesId;
     public decimal TonKhoHienTai { get; set; }
+    public decimal TonKhoKhaDung { get; set; }
+    public decimal TonDaHetHan { get; set; }
+    public decimal TonSapHetHan { get; set; }
+    public int SoLoHetHan { get; set; }
+    public int SoLoSapHetHan { get; set; }
+    public int HanCanhBaoNgay { get; set; } = 7;
+    public DateTime? HsdGanNhat { get; set; }
+    public bool HasActiveLots { get; set; }
 
     // Kết quả dự báo tháng vừa rồi
     public bool HasLastKyData { get; set; }
