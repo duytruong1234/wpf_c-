@@ -287,7 +287,7 @@ public class ShellViewModel : BaseViewModel
         // Thiết lập quyền dựa trên vai trò - Quản lý có ưu tiên cao nhất
         if (isQuanLy)
         {
-            // Quản lý: giám sát tất cả, KHÔNG bán hàng trực tiếp (xem doanh thu trong Dashboard)
+            // Quản lý: toàn quyền giám sát và sử dụng cả máy bán hàng POS
             CanViewBaoCaoThongKe = true;
             CanViewTonKho = true;
             CanViewPhieuNhap = true;
@@ -295,7 +295,7 @@ public class ShellViewModel : BaseViewModel
             CanViewNguyenLieu = true;
             CanViewNhaCungCap = true;
             CanViewNhanVien = true;
-            CanViewBanHang = false;
+            CanViewBanHang = true;
             CanViewDonHang = true;
             CanViewPizza = true;
             CanViewSaoLuu = true;

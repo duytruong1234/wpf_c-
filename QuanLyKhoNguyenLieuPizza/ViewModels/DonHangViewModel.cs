@@ -117,7 +117,8 @@ public class DonHangViewModel : BaseViewModel
         get
         {
             var chucVu = (CurrentUserSession.Instance.CurrentUser?.NhanVien?.ChucVu?.TenChucVu?.Trim() ?? "").ToLower();
-            return chucVu.Contains("bán hàng") || chucVu.Contains("ban hang");
+            return chucVu.Contains("quản lý") || chucVu.Contains("quan ly")
+                || chucVu.Contains("bán hàng") || chucVu.Contains("ban hang");
         }
     }
 
