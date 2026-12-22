@@ -504,6 +504,9 @@ public class PhieuNhapViewModel : BaseViewModel
         SafeInitializeAsync(LoadDataAsync);
     }
 
+    /// <summary>
+    /// Tăng số lượng nhập lên 1 đơn vị cho dòng chi tiết trong form lập phiếu nhập và tính lại tổng tiền.
+    /// </summary>
     private void IncreaseQuantity(object? parameter)
     {
         if (parameter is CT_PhieuNhap chiTiet)
@@ -513,6 +516,9 @@ public class PhieuNhapViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Giảm số lượng nhập đi 1 đơn vị (tối thiểu 1) cho dòng chi tiết trong form lập phiếu nhập và tính lại tổng tiền.
+    /// </summary>
     private void DecreaseQuantity(object? parameter)
     {
         if (parameter is CT_PhieuNhap chiTiet && chiTiet.SoLuong > 1)
@@ -522,6 +528,9 @@ public class PhieuNhapViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Tra cứu đối tượng đơn vị tính theo mã đơn vị từ danh mục đã tải hoặc trả về giá trị dự phòng nếu có.
+    /// </summary>
     private DonViTinh? ResolveDonViTinh(int? donViId, DonViTinh? fallback = null)
     {
         if (fallback != null)
@@ -554,6 +563,9 @@ public class PhieuNhapViewModel : BaseViewModel
         };
     }
 
+    /// <summary>
+    /// Xây dựng danh sách tùy chọn đơn vị nhập đã chuẩn hóa hệ số quy đổi cho một nguyên liệu trong form Phiếu nhập.
+    /// </summary>
     private ObservableCollection<QuyDoiDonVi> BuildDonViNhapOptions(
         NguyenLieu nguyenLieu,
         IEnumerable<QuyDoiDonVi> quyDois,
@@ -609,17 +621,26 @@ public class PhieuNhapViewModel : BaseViewModel
                 .ThenBy(o => o.DonViTinh?.TenDonVi ?? string.Empty));
     }
 
+    /// <summary>
+    /// Đăng ký lắng nghe sự kiện thay đổi thuộc tính của một dòng chi tiết để tự động cập nhật tổng tiền phiếu nhập.
+    /// </summary>
     private void RegisterChiTietFormItem(CT_PhieuNhap chiTiet)
     {
         chiTiet.PropertyChanged -= OnChiTietFormItemPropertyChanged;
         chiTiet.PropertyChanged += OnChiTietFormItemPropertyChanged;
     }
 
+    /// <summary>
+    /// Hủy đăng ký lắng nghe sự kiện thay đổi thuộc tính của một dòng chi tiết phiếu nhập nhằm tránh rò rỉ bộ nhớ.
+    /// </summary>
     private void UnregisterChiTietFormItem(CT_PhieuNhap chiTiet)
     {
         chiTiet.PropertyChanged -= OnChiTietFormItemPropertyChanged;
     }
 
+    /// <summary>
+    /// Tính lại tổng tiền form phiếu nhập mỗi khi số lượng, đơn giá, hệ số, thành tiền hoặc đơn vị nhập của dòng chi tiết thay đổi.
+    /// </summary>
     private void OnChiTietFormItemPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(CT_PhieuNhap.ThanhTien) ||
@@ -632,6 +653,9 @@ public class PhieuNhapViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Khởi tạo danh sách đơn vị nhập, chọn đơn vị mặc định và đăng ký theo dõi sự kiện cho một dòng chi tiết phiếu nhập.
+    /// </summary>
     private async Task InitializeChiTietFormItemAsync(CT_PhieuNhap chiTiet, NguyenLieu? sourceNguyenLieu = null)
     {
         if (!chiTiet.NguyenLieuID.HasValue)
@@ -658,6 +682,9 @@ public class PhieuNhapViewModel : BaseViewModel
         RegisterChiTietFormItem(chiTiet);
     }
 
+    /// <summary>
+    /// Khởi tạo đồng loạt tùy chọn đơn vị và sự kiện theo dõi cho toàn bộ danh sách chi tiết khi sửa phiếu nhập.
+    /// </summary>
     private async Task PrepareChiTietFormAsync(IEnumerable<CT_PhieuNhap> chiTiets)
     {
         foreach (var chiTiet in chiTiets)
@@ -667,6 +694,9 @@ public class PhieuNhapViewModel : BaseViewModel
     }
 
     #region Phương thức
+    /// <summary>
+    /// Tải dữ liệu danh mục nhà cung cấp, nhân viên, đơn vị tính và danh sách phiếu nhập cho màn hình Quản lý phiếu nhập.
+    /// </summary>
     private async Task LoadDataAsync()
     {
         IsLoading = true;
@@ -697,6 +727,9 @@ public class PhieuNhapViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Tải và lọc danh sách phiếu nhập theo từ khóa, nhân viên, nhà cung cấp, khoảng thời gian, trạng thái, loại phiếu và quyền người dùng.
+    /// </summary>
     private async Task LoadPhieuNhapsAsync()
     {
         try
@@ -744,6 +777,9 @@ public class PhieuNhapViewModel : BaseViewModel
         catch { }
     }
 
+    /// <summary>
+    /// Thiết lập khoảng ngày lọc Từ ngày và Đến ngày tương ứng với mốc thời gian nhanh được chọn trên màn hình Phiếu nhập.
+    /// </summary>
     private void ApplyTimeFilter(string thoiGian)
     {
         var today = DateTime.Today;
@@ -773,6 +809,9 @@ public class PhieuNhapViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Xóa toàn bộ tiêu chí lọc trên màn hình Quản lý phiếu nhập và tải lại danh sách phiếu nhập một lần duy nhất.
+    /// </summary>
     private void ClearFilter()
     {
         // Batch guard: thay đổi 7 property mà chỉ reload DB 1 lần cuối
@@ -802,6 +841,9 @@ public class PhieuNhapViewModel : BaseViewModel
         _ = LoadPhieuNhapsAsync();
     }
 
+    /// <summary>
+    /// Khởi tạo trạng thái mặc định và mở hộp thoại tạo mới phiếu nhập kho.
+    /// </summary>
     private void OpenCreateDialog()
     {
         IsCreateMode = true;
@@ -818,6 +860,9 @@ public class PhieuNhapViewModel : BaseViewModel
         IsDialogOpen = true;
     }
 
+    /// <summary>
+    /// Tải danh sách nguyên liệu kèm giá nhập tương ứng với nhà cung cấp đang chọn trên form tạo hoặc sửa phiếu nhập.
+    /// </summary>
     private async Task LoadNguyenLieusByNhaCungCapAsync()
     {
         if (SelectedNhaCungCapForm == null)
@@ -843,6 +888,9 @@ public class PhieuNhapViewModel : BaseViewModel
         catch { }
     }
 
+    /// <summary>
+    /// Thêm một nguyên liệu chưa có vào bảng chi tiết form phiếu nhập kèm giá nhập mặc định và hạn sử dụng gợi ý.
+    /// </summary>
     private async Task AddNguyenLieuToFormAsync(object? parameter)
     {
         if (parameter is not NguyenLieu nguyenLieu)
@@ -872,6 +920,9 @@ public class PhieuNhapViewModel : BaseViewModel
         CalculateTongTienForm();
     }
 
+    /// <summary>
+    /// Xóa một dòng chi tiết khỏi form phiếu nhập và cập nhật lại tổng thành tiền.
+    /// </summary>
     private void RemoveChiTietFromForm(object? parameter)
     {
         if (parameter is CT_PhieuNhap chiTiet)
@@ -882,17 +933,26 @@ public class PhieuNhapViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Tính lại thành tiền của một dòng chi tiết phiếu nhập và cập nhật tổng tiền toàn phiếu.
+    /// </summary>
     public void UpdateChiTietThanhTien(CT_PhieuNhap chiTiet)
     {
         chiTiet.ThanhTien = chiTiet.SoLuong * chiTiet.DonGia;
         CalculateTongTienForm();
     }
 
+    /// <summary>
+    /// Tính tổng thành tiền của tất cả các dòng nguyên liệu hiện có trong form phiếu nhập.
+    /// </summary>
     private void CalculateTongTienForm()
     {
         TongTienForm = ChiTietForm.Sum(ct => ct.ThanhTien ?? 0);
     }
 
+    /// <summary>
+    /// Tải thông tin chi tiết của phiếu nhập được chọn và mở hộp thoại xem chi tiết phiếu nhập.
+    /// </summary>
     private async Task ViewDetailAsync(object? parameter)
     {
         int phieuNhapId = 0;
@@ -920,6 +980,9 @@ public class PhieuNhapViewModel : BaseViewModel
         catch { }
     }
 
+    /// <summary>
+    /// Nạp lại thông tin và chi tiết của phiếu nhập đang chọn vào form để người dùng chỉnh sửa.
+    /// </summary>
     private async Task EditPhieuNhapAsync(object? parameter)
     {
         if (SelectedPhieuNhap == null || !CanEditDelete) return;
@@ -946,6 +1009,9 @@ public class PhieuNhapViewModel : BaseViewModel
         IsDialogOpen = true;
     }
 
+    /// <summary>
+    /// Xác nhận và xóa vĩnh viễn phiếu nhập đã hủy khỏi cơ sở dữ liệu.
+    /// </summary>
     private async Task DeletePhieuNhapAsync(object? parameter)
     {
         if (SelectedPhieuNhap == null || !CanDelete) return;
@@ -976,6 +1042,9 @@ public class PhieuNhapViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Yêu cầu chữ ký số của quản lý và duyệt phiếu nhập đang chờ duyệt để cộng tồn kho.
+    /// </summary>
     private async Task ApprovePhieuNhapAsync()
     {
         if (SelectedPhieuNhap == null || !CanApprove) return;
@@ -1044,6 +1113,9 @@ public class PhieuNhapViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Yêu cầu nhập lý do hủy cùng chữ ký xác nhận và cập nhật trạng thái phiếu nhập sang Đã hủy.
+    /// </summary>
     private async Task CancelPhieuNhapAsync()
     {
         if (SelectedPhieuNhap == null || SelectedPhieuNhap.TrangThai != 1) return;
@@ -1122,6 +1194,9 @@ public class PhieuNhapViewModel : BaseViewModel
         catch { }
     }
 
+    /// <summary>
+    /// Kiểm tra tính hợp lệ, lấy chữ ký xác nhận của người lập và lưu mới hoặc cập nhật phiếu nhập vào cơ sở dữ liệu.
+    /// </summary>
     private async Task SavePhieuNhapAsync()
     {
         if (!ChiTietForm.Any())
@@ -1245,6 +1320,9 @@ public class PhieuNhapViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Đóng hộp thoại tạo hoặc sửa phiếu nhập và giải phóng dữ liệu tạm trên form.
+    /// </summary>
     private void CloseDialog()
     {
         IsDialogOpen = false;
@@ -1257,6 +1335,9 @@ public class PhieuNhapViewModel : BaseViewModel
         TongTienForm = 0;
     }
 
+    /// <summary>
+    /// Chuyển mã trạng thái số của phiếu nhập sang chuỗi mô tả tiếng Việt để hiển thị trên giao diện.
+    /// </summary>
     public string GetTrangThaiText(byte trangThai)
     {
         return trangThai switch
@@ -1268,6 +1349,9 @@ public class PhieuNhapViewModel : BaseViewModel
         };
     }
 
+    /// <summary>
+    /// Trả về mã màu nền tương ứng với từng trạng thái của phiếu nhập.
+    /// </summary>
     public string GetTrangThaiColor(byte trangThai)
     {
         return trangThai switch
@@ -1279,6 +1363,9 @@ public class PhieuNhapViewModel : BaseViewModel
         };
     }
 
+    /// <summary>
+    /// Trả về mã màu chữ tương ứng với từng trạng thái của phiếu nhập.
+    /// </summary>
     public string GetTrangThaiForeground(byte trangThai)
     {
         return trangThai switch
@@ -1290,6 +1377,9 @@ public class PhieuNhapViewModel : BaseViewModel
         };
     }
 
+    /// <summary>
+    /// Tải chi tiết phiếu nhập và gọi PrintService để thực hiện in phiếu nhập kho.
+    /// </summary>
     private async Task PrintPhieuNhapAsync(object? parameter)
     {
         PhieuNhap? phieuNhap = null;

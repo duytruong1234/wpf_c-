@@ -20,11 +20,17 @@ public class CurrentUserSession
 
     public bool IsLoggedIn => _currentUser != null;
 
+    /// <summary>
+    /// Lưu thông tin tài khoản người dùng hiện tại vào phiên làm việc sau khi đăng nhập thành công.
+    /// </summary>
     public void SetUser(TaiKhoan taiKhoan)
     {
         _currentUser = taiKhoan;
     }
 
+    /// <summary>
+    /// Xóa thông tin tài khoản hiện tại để kết thúc phiên làm việc khi người dùng đăng xuất khỏi hệ thống.
+    /// </summary>
     public void Logout()
     {
         _currentUser = null;

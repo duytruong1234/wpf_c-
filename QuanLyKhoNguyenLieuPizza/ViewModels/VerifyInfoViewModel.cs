@@ -79,13 +79,16 @@ public class VerifyInfoViewModel : BaseViewModel
     }
 
     /// <summary>
-    /// G?i m?i khi navigate d?n view n�y d? load/reload danh s�ch ch?c v?
+    /// Tải lại danh sách chức vụ mỗi khi điều hướng đến màn hình Xác minh thông tin trong luồng quên mật khẩu.
     /// </summary>
     public async Task ReloadChucVusAsync()
     {
         await LoadChucVusAsync();
     }
 
+    /// <summary>
+    /// Truy vấn danh sách chức vụ từ cơ sở dữ liệu và cập nhật lên giao diện màn hình Xác minh thông tin.
+    /// </summary>
     private async Task LoadChucVusAsync()
     {
         try
@@ -127,6 +130,9 @@ public class VerifyInfoViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Kiểm tra điều kiện cho phép xác minh khi đã nhập đủ họ tên, ngày sinh, chức vụ, email và không đang tải trên màn hình Xác minh thông tin.
+    /// </summary>
     private bool CanExecuteVerify()
     {
         return !string.IsNullOrWhiteSpace(HoTen) &&
@@ -136,6 +142,9 @@ public class VerifyInfoViewModel : BaseViewModel
                !IsLoading;
     }
 
+    /// <summary>
+    /// Đối chiếu họ tên, ngày sinh, chức vụ và email nhân viên với cơ sở dữ liệu để chuyển sang bước gửi mã OTP trên màn hình Xác minh thông tin.
+    /// </summary>
     private async Task ExecuteVerifyAsync()
     {
 

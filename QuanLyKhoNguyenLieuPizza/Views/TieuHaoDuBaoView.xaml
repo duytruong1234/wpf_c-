@@ -36,7 +36,12 @@
                             </Grid.ColumnDefinitions>
 
                             <ToggleButton x:Name="ToggleButton"
+                                          Style="{x:Null}"
                                           Grid.ColumnSpan="2"
+                                          HorizontalAlignment="Stretch"
+                                          VerticalAlignment="Stretch"
+                                          HorizontalContentAlignment="Stretch"
+                                          VerticalContentAlignment="Stretch"
                                           Focusable="False"
                                           IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"
                                           ClickMode="Press"
@@ -149,14 +154,18 @@
                                     BorderBrush="{TemplateBinding BorderBrush}"
                                     BorderThickness="{TemplateBinding BorderThickness}"
                                     CornerRadius="6"/>
-                            <ToggleButton Grid.ColumnSpan="2"
+                            <ToggleButton Style="{x:Null}"
+                                          HorizontalAlignment="Stretch"
+                                          VerticalAlignment="Stretch"
+                                          HorizontalContentAlignment="Stretch"
+                                          VerticalContentAlignment="Stretch"
                                           Focusable="False"
                                           IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"
                                           ClickMode="Press"
                                           Cursor="Hand">
                                 <ToggleButton.Template>
                                     <ControlTemplate TargetType="ToggleButton">
-                                        <Border Background="Transparent" Padding="10,5">
+                                        <Border Background="Transparent" Padding="0,0,10,0">
                                             <ui:SymbolIcon Symbol="ChevronDown24"
                                                            FontSize="12"
                                                            Foreground="#334155"
@@ -172,7 +181,7 @@
                                               ContentStringFormat="{TemplateBinding SelectionBoxItemStringFormat}"
                                               HorizontalAlignment="Left"
                                               VerticalAlignment="Center"
-                                              Margin="12,6,28,6"/>
+                                              Margin="12,6,30,6"/>
                             <Popup Placement="Bottom"
                                    VerticalOffset="4"
                                    IsOpen="{TemplateBinding IsDropDownOpen}"
@@ -1697,13 +1706,13 @@
                                                       SelectedItem="{Binding SelectedTrainStartKy}"
                                                       DisplayMemberPath="DisplayMonthVN"
                                                       Style="{StaticResource BoxedComboBoxStyle}"
-                                                      MinWidth="126"/>
+                                                      MinWidth="138"/>
                                             <TextBlock Text="Đến" FontSize="12" Foreground="#334155" VerticalAlignment="Center" Margin="8,0,6,0"/>
                                             <ComboBox ItemsSource="{Binding BacktestKyOptions}"
                                                       SelectedItem="{Binding SelectedTrainEndKy}"
                                                       DisplayMemberPath="DisplayMonthVN"
                                                       Style="{StaticResource BoxedComboBoxStyle}"
-                                                      MinWidth="126"/>
+                                                      MinWidth="138"/>
                                             <TextBlock Text="{Binding TrainCountLabelText}" FontSize="12" Foreground="#64748B" VerticalAlignment="Center" Margin="8,0,4,0"/>
                                         </StackPanel>
 
@@ -1717,13 +1726,13 @@
                                                       SelectedItem="{Binding SelectedTestStartKy}"
                                                       DisplayMemberPath="DisplayMonthVN"
                                                       Style="{StaticResource BoxedComboBoxStyle}"
-                                                      MinWidth="126"/>
+                                                      MinWidth="138"/>
                                             <TextBlock Text="Đến" FontSize="12" Foreground="#334155" VerticalAlignment="Center" Margin="8,0,6,0"/>
                                             <ComboBox ItemsSource="{Binding BacktestKyOptions}"
                                                       SelectedItem="{Binding SelectedTestEndKy}"
                                                       DisplayMemberPath="DisplayMonthVN"
                                                       Style="{StaticResource BoxedComboBoxStyle}"
-                                                      MinWidth="126"/>
+                                                      MinWidth="138"/>
                                             <TextBlock Text="{Binding TestCountLabelText}" FontSize="12" Foreground="#64748B" VerticalAlignment="Center" Margin="8,0,0,0"/>
                                         </StackPanel>
                                     </WrapPanel>

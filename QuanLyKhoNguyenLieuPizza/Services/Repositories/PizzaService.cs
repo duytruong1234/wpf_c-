@@ -10,6 +10,9 @@ public class PizzaService : DatabaseContext
 {
     public PizzaService(string connectionString) : base(connectionString) { }
 
+    /// <summary>
+    /// Lấy danh sách tất cả loại hàng hóa phục vụ phân loại thực đơn trên trang Quản lý Pizza và Bán hàng.
+    /// </summary>
     public async Task<List<LoaiHangHoa>> GetLoaiHangHoasAsync()
     {
         var result = new List<LoaiHangHoa>();
@@ -32,6 +35,9 @@ public class PizzaService : DatabaseContext
         return result;
     }
 
+    /// <summary>
+    /// Lấy danh sách món Pizza kèm kích thước, giá bán, đơn vị tính và loại hàng hóa cho trang Quản lý Pizza.
+    /// </summary>
     public async Task<List<Pizza>> GetPizzasAsync()
     {
         var result = new List<Pizza>();
@@ -78,12 +84,18 @@ public class PizzaService : DatabaseContext
         return result;
     }
 
+    /// <summary>
+    /// Trả về null do schema hiện tại quản lý thực đơn qua bảng HangHoa thay vì bảng Pizza theo ID số nguyên.
+    /// </summary>
     public async Task<Pizza?> GetPizzaByIdAsync(int pizzaId)
     {
         // Không sử dụng với schema dựa trên HàngHóa (không có bảng Pizza)
         return null;
     }
 
+    /// <summary>
+    /// Kiểm tra mã hàng hóa Pizza đã tồn tại trong bảng HangHoa hay chưa khi thêm mới trên trang Quản lý Pizza.
+    /// </summary>
     public async Task<bool> CheckMaPizzaExistAsync(string maPizza)
     {
         try
@@ -97,6 +109,9 @@ public class PizzaService : DatabaseContext
         catch { return false; }
     }
 
+    /// <summary>
+    /// Thêm mới hoặc cập nhật thông tin món Pizza trong bảng HangHoa cùng giá bán theo kích thước trong GiaTheo_Size cho trang Quản lý Pizza.
+    /// </summary>
     public async Task<bool> SavePizzaAsync(Pizza pizza)
     {
         try
@@ -186,12 +201,18 @@ public class PizzaService : DatabaseContext
         }
     }
 
+    /// <summary>
+    /// Trả về false do schema hiện tại xóa món theo mã hàng hóa thay vì khóa chính số nguyên PizzaID.
+    /// </summary>
     public async Task<bool> DeletePizzaAsync(int pizzaId)
     {
         // Không sử dụng với schema dựa trên HàngHóa
         return false;
     }
 
+    /// <summary>
+    /// Xóa món ăn cùng công thức và giá theo kích thước, hoặc tự động chuyển sang ngừng bán nếu đã phát sinh hóa đơn cho trang Quản lý Pizza.
+    /// </summary>
     public async Task<bool> DeletePizzaByMaAsync(string maHangHoa)
     {
         try
@@ -228,6 +249,9 @@ public class PizzaService : DatabaseContext
         }
     }
 
+    /// <summary>
+    /// Bật hoặc tắt trạng thái kinh doanh của món ăn trong bảng HangHoa cho trang Quản lý Pizza.
+    /// </summary>
     public async Task<bool> TogglePizzaTrangThaiAsync(string maHangHoa, bool newStatus)
     {
         try
@@ -244,6 +268,9 @@ public class PizzaService : DatabaseContext
             return false;
         }
     }
+    /// <summary>
+    /// Lấy danh sách định lượng công thức nguyên liệu theo PizzaID từ bảng CongThuc cho trang Quản lý Pizza.
+    /// </summary>
     public async Task<List<CongThuc>> GetCongThucsAsync(int pizzaId)
     {
         var result = new List<CongThuc>();
@@ -290,6 +317,9 @@ public class PizzaService : DatabaseContext
         return result;
     }
 
+    /// <summary>
+    /// Thêm mới hoặc cập nhật một dòng định lượng nguyên liệu trong bảng CongThuc cho trang Quản lý Pizza.
+    /// </summary>
     public async Task<bool> SaveCongThucAsync(CongThuc congThuc)
     {
         try
@@ -332,6 +362,9 @@ public class PizzaService : DatabaseContext
         }
     }
 
+    /// <summary>
+    /// Xóa một dòng định lượng nguyên liệu theo CongThucID khỏi bảng CongThuc cho trang Quản lý Pizza.
+    /// </summary>
     public async Task<bool> DeleteCongThucAsync(int congThucId)
     {
         try
@@ -348,12 +381,18 @@ public class PizzaService : DatabaseContext
         }
     }
 
+    /// <summary>
+    /// Trả về 0 do schema hiện tại tính giá vốn dựa trên mã hàng hóa và kích thước thay vì PizzaID số nguyên.
+    /// </summary>
     public async Task<decimal> CalculateGiaVonAsync(int pizzaId)
     {
         // Không sử dụng với schema dựa trên HàngHóa
         return 0;
     }
 
+    /// <summary>
+    /// Tính giá vốn ước tính của một món Pizza theo công thức CongThuc_Pizza và đơn giá nhập gần nhất cho trang Quản lý Pizza.
+    /// </summary>
     public async Task<decimal> CalculateGiaVonByMaAsync(string maHangHoa, string sizeId)
     {
         try
@@ -380,6 +419,9 @@ public class PizzaService : DatabaseContext
             return 0;
         }
     }
+    /// <summary>
+    /// Lấy danh sách hàng hóa đang kinh doanh và đã được thiết lập công thức chế biến để hiển thị trên màn hình Bán hàng (POS).
+    /// </summary>
     public async Task<List<HangHoa>> GetHangHoasAsync()
     {
         var result = new List<HangHoa>();
@@ -418,6 +460,9 @@ public class PizzaService : DatabaseContext
         return result;
     }
 
+    /// <summary>
+    /// Lấy thông tin chi tiết một hàng hóa theo mã MaHangHoa kèm đơn vị tính và loại hàng hóa cho trang Bán hàng và Quản lý Pizza.
+    /// </summary>
     public async Task<HangHoa?> GetHangHoaByIdAsync(string maHangHoa)
     {
         try
@@ -455,6 +500,9 @@ public class PizzaService : DatabaseContext
         return null;
     }
 
+    /// <summary>
+    /// Kiểm tra các nguyên liệu nhân, bột và viền bị thiếu tồn kho cho từng hàng hóa theo danh sách mã để cảnh báo hết món trên màn hình Bán hàng (POS).
+    /// </summary>
     public async Task<Dictionary<string, List<string>>> GetOutOfStockIngredientsByHangHoaAsync(IEnumerable<string> maHangHoas)
     {
         var result = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
@@ -648,6 +696,9 @@ public class PizzaService : DatabaseContext
 
         return result;
     }
+    /// <summary>
+    /// Lấy danh mục kích thước bánh Pizza từ bảng DoanhMuc_Size cho các trang Quản lý Pizza, Quy định và Bán hàng.
+    /// </summary>
     public async Task<List<DoanhMuc_Size>> GetDoanhMucSizesAsync()
     {
         var result = new List<DoanhMuc_Size>();
@@ -670,6 +721,9 @@ public class PizzaService : DatabaseContext
         return result;
     }
 
+    /// <summary>
+    /// Lấy danh mục các loại đế bánh và loại cốt bánh từ bảng DoanhMuc_De cho trang Quản lý quy định và Bán hàng.
+    /// </summary>
     public async Task<List<DoanhMuc_De>> GetDoanhMucDesAsync()
     {
         var result = new List<DoanhMuc_De>();
@@ -692,6 +746,9 @@ public class PizzaService : DatabaseContext
         catch { }
         return result;
     }
+    /// <summary>
+    /// Lấy bảng giá bán theo từng kích thước của một hàng hóa cho hộp thoại Chọn size/đế trên màn hình Bán hàng và Quản lý Pizza.
+    /// </summary>
     public async Task<List<GiaTheo_Size>> GetGiaTheoSizeByHangHoaAsync(string maHangHoa)
     {
         var result = new List<GiaTheo_Size>();
@@ -725,6 +782,9 @@ public class PizzaService : DatabaseContext
         return result;
     }
 
+    /// <summary>
+    /// Lấy danh sách giá phụ thu theo từng loại đế bánh ứng với một kích thước cho hộp thoại Chọn size/đế trên màn hình Bán hàng.
+    /// </summary>
     public async Task<List<GiaTheo_De>> GetGiaTheoDeAsync(string sizeId)
     {
         var result = new List<GiaTheo_De>();
@@ -757,6 +817,9 @@ public class PizzaService : DatabaseContext
         catch { }
         return result;
     }
+    /// <summary>
+    /// Lấy danh sách nguyên liệu định lượng của công thức Pizza theo mã hàng hóa và kích thước cho trang Quản lý Pizza.
+    /// </summary>
     public async Task<List<CongThuc_Pizza>> GetCongThucPizzaAsync(string maHangHoa, string sizeId)
     {
         var result = new List<CongThuc_Pizza>();
@@ -795,6 +858,9 @@ public class PizzaService : DatabaseContext
         return result;
     }
 
+    /// <summary>
+    /// Thêm mới hoặc cập nhật định lượng một nguyên liệu trong bảng CongThuc_Pizza bằng lệnh MERGE cho trang Quản lý Pizza.
+    /// </summary>
     public async Task<bool> SaveCongThucPizzaAsync(CongThuc_Pizza congThuc)
     {
         try
@@ -823,6 +889,9 @@ public class PizzaService : DatabaseContext
         }
     }
 
+    /// <summary>
+    /// Xóa một nguyên liệu khỏi công thức chế biến trong bảng CongThuc_Pizza theo mã hàng hóa và kích thước cho trang Quản lý Pizza.
+    /// </summary>
     public async Task<bool> DeleteCongThucPizzaAsync(string maHangHoa, string sizeId, int nguyenLieuId)
     {
         try
@@ -842,6 +911,9 @@ public class PizzaService : DatabaseContext
         }
     }
 
+    /// <summary>
+    /// Lấy danh sách quy định trọng lượng bột theo kích thước và loại cốt bánh cho trang Quản lý quy định bột và viền.
+    /// </summary>
     public async Task<List<QuyDinh_Bot>> GetQuyDinhBotsAsync()
     {
         var result = new List<QuyDinh_Bot>();
@@ -873,6 +945,9 @@ public class PizzaService : DatabaseContext
         return result;
     }
 
+    /// <summary>
+    /// Thêm mới hoặc cập nhật định lượng trọng lượng bột theo kích thước và loại cốt bánh cho trang Quản lý quy định bột và viền.
+    /// </summary>
     public async Task<bool> SaveQuyDinhBotAsync(QuyDinh_Bot item)
     {
         try
@@ -900,6 +975,9 @@ public class PizzaService : DatabaseContext
         }
     }
 
+    /// <summary>
+    /// Xóa quy định trọng lượng bột theo kích thước và loại cốt bánh khỏi bảng QuyDinh_Bot cho trang Quản lý quy định bột và viền.
+    /// </summary>
     public async Task<bool> DeleteQuyDinhBotAsync(string sizeId, string loaiCotBanh)
     {
         try
@@ -916,6 +994,9 @@ public class PizzaService : DatabaseContext
         }
     }
 
+    /// <summary>
+    /// Lấy danh sách quy định định lượng nguyên liệu làm viền bánh theo loại đế và kích thước cho trang Quản lý quy định bột và viền.
+    /// </summary>
     public async Task<List<QuyDinh_Vien>> GetQuyDinhViensAsync()
     {
         var result = new List<QuyDinh_Vien>();
@@ -952,6 +1033,9 @@ public class PizzaService : DatabaseContext
         return result;
     }
 
+    /// <summary>
+    /// Thêm mới hoặc cập nhật định lượng nguyên liệu viền bánh theo loại đế, kích thước và nguyên liệu cho trang Quản lý quy định bột và viền.
+    /// </summary>
     public async Task<bool> SaveQuyDinhVienAsync(QuyDinh_Vien item)
     {
         try
@@ -980,6 +1064,9 @@ public class PizzaService : DatabaseContext
         }
     }
 
+    /// <summary>
+    /// Xóa quy định nguyên liệu viền bánh khỏi bảng QuyDinh_Vien theo loại đế, kích thước và nguyên liệu cho trang Quản lý quy định bột và viền.
+    /// </summary>
     public async Task<bool> DeleteQuyDinhVienAsync(string maDeBanh, string sizeId, int nguyenLieuId)
     {
         try

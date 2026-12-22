@@ -10,6 +10,9 @@ public class BanHangService : DatabaseContext
 {
     public BanHangService(string connectionString) : base(connectionString) { }
 
+    /// <summary>
+    /// Lấy danh sách đơn hàng tổng hợp từ bảng DonHang và PhieuBanHang theo khoảng thời gian cho trang Quản lý đơn hàng.
+    /// </summary>
     public async Task<List<DonHang>> GetDonHangsAsync(DateTime? fromDate = null, DateTime? toDate = null)
     {
         var result = new List<DonHang>();
@@ -136,6 +139,9 @@ public class BanHangService : DatabaseContext
         return result;
     }
 
+    /// <summary>
+    /// Lấy thông tin một đơn hàng theo mã DonHangID cho màn hình Quản lý đơn hàng.
+    /// </summary>
     public async Task<DonHang?> GetDonHangByIdAsync(int donHangId)
     {
         try
@@ -148,6 +154,9 @@ public class BanHangService : DatabaseContext
         }
     }
 
+    /// <summary>
+    /// Lấy danh sách chi tiết món ăn của một đơn hàng theo DonHangID cho màn hình Xem chi tiết đơn hàng.
+    /// </summary>
     public async Task<List<CT_DonHang>> GetDonHangChiTietsAsync(int donHangId)
     {
         var result = new List<CT_DonHang>();
@@ -191,6 +200,9 @@ public class BanHangService : DatabaseContext
         return result;
     }
 
+    /// <summary>
+    /// Lưu đơn hàng mới cùng chi tiết món ăn, đồng thời trừ tồn kho theo công thức, trừ lô FEFO và ghi nhận dữ liệu tiêu hao cho chức năng Bán hàng.
+    /// </summary>
     public async Task<int> SaveDonHangAsync(DonHang donHang, List<CT_DonHang> chiTiets)
     {
         try
@@ -288,6 +300,9 @@ public class BanHangService : DatabaseContext
         }
     }
 
+    /// <summary>
+    /// Truy vấn danh sách định lượng công thức nguyên liệu của một Pizza trong cùng giao dịch lưu đơn hàng.
+    /// </summary>
     private async Task<List<CongThuc>> GetCongThucsInternalAsync(SqlConnection conn, SqlTransaction transaction, int pizzaId)
     {
         var result = new List<CongThuc>();
@@ -309,6 +324,9 @@ public class BanHangService : DatabaseContext
         return result;
     }
 
+    /// <summary>
+    /// Cập nhật trạng thái xử lý của đơn hàng theo DonHangID cho trang Quản lý đơn hàng.
+    /// </summary>
     public async Task<bool> UpdateDonHangStatusAsync(int donHangId, byte trangThai)
     {
         try
@@ -326,6 +344,9 @@ public class BanHangService : DatabaseContext
         }
     }
 
+    /// <summary>
+    /// Xóa đơn hàng trong bảng DonHang hoặc chuyển sang xóa phiếu bán hàng kèm hoàn trả tồn kho cho trang Quản lý đơn hàng.
+    /// </summary>
     public async Task<bool> DeleteDonHangAsync(DonHang donHang)
     {
         try
@@ -366,6 +387,9 @@ public class BanHangService : DatabaseContext
             return false;
         }
     }
+    /// <summary>
+    /// Lấy danh sách phiếu bán hàng tại quầy kèm thông tin nhân viên theo khoảng ngày cho trang Quản lý đơn hàng và Bán hàng.
+    /// </summary>
     public async Task<List<PhieuBanHang>> GetPhieuBanHangsAsync(DateTime? fromDate = null, DateTime? toDate = null)
     {
         var result = new List<PhieuBanHang>();
@@ -419,6 +443,9 @@ public class BanHangService : DatabaseContext
         return result;
     }
 
+    /// <summary>
+    /// Lấy thông tin chi tiết một phiếu bán hàng theo mã phiếu cho hộp thoại Chi tiết đơn hàng và Quản lý đơn hàng.
+    /// </summary>
     public async Task<PhieuBanHang?> GetPhieuBanHangByIdAsync(string maPhieuBan)
     {
         try
@@ -461,6 +488,9 @@ public class BanHangService : DatabaseContext
         return null;
     }
 
+    /// <summary>
+    /// Lấy danh sách chi tiết món ăn, kích thước và đế bánh của một phiếu bán hàng cho hộp thoại Chi tiết đơn hàng.
+    /// </summary>
     public async Task<List<CT_PhieuBan>> GetChiTietPhieuBanAsync(string maPhieuBan)
     {
         var result = new List<CT_PhieuBan>();
@@ -503,6 +533,9 @@ public class BanHangService : DatabaseContext
         return result;
     }
 
+    /// <summary>
+    /// Sinh mã phiếu bán hàng tự động tăng dần theo định dạng PB000001 cho màn hình Bán hàng tại quầy (POS).
+    /// </summary>
     public async Task<string> GenerateMaPhieuBanAsync()
     {
         try
@@ -528,6 +561,9 @@ public class BanHangService : DatabaseContext
             return $"PB{DateTime.Now:yyyyMMddHHmmss}";
         }
     }
+    /// <summary>
+    /// Cập nhật phương thức thanh toán và ghi chú của phiếu bán hàng cho hộp thoại Chỉnh sửa đơn hàng.
+    /// </summary>
     public async Task<bool> UpdatePhieuBanHangAsync(PhieuBanHang pb)
     {
         try
@@ -551,6 +587,9 @@ public class BanHangService : DatabaseContext
         }
     }
 
+    /// <summary>
+    /// Xóa phiếu bán hàng cùng các dòng chi tiết khỏi cơ sở dữ liệu mà không hoàn trả tồn kho cho trang Quản lý đơn hàng.
+    /// </summary>
     public async Task<bool> DeletePhieuBanHangAsync(string maPhieuBan)
     {
         try
@@ -774,6 +813,9 @@ public class BanHangService : DatabaseContext
         }
     }
 
+    /// <summary>
+    /// Lưu phiếu bán hàng tại quầy (POS), kiểm tra đủ tồn kho, trừ kho tổng, trừ lô theo thứ tự FEFO và cộng dồn dữ liệu tiêu hao.
+    /// </summary>
     public async Task<string> SavePhieuBanHangAsync(PhieuBanHang phieuBan, List<CT_PhieuBan> chiTiets)
     {
         using var conn = GetConnection();
@@ -1017,6 +1059,9 @@ public class BanHangService : DatabaseContext
         }
     }
 
+    /// <summary>
+    /// Trừ số lượng còn lại trên các lô nhập đã duyệt còn hạn sử dụng theo thứ tự ưu tiên FEFO khi phát sinh bán hàng.
+    /// </summary>
     private async Task DeductSoLuongConTheoLoAsync(
         SqlConnection conn,
         SqlTransaction transaction,
@@ -1171,6 +1216,9 @@ public class BanHangService : DatabaseContext
         }
     }
 
+    /// <summary>
+    /// Kiểm tra danh sách nguyên liệu có số lượng tồn kho hiện tại nhỏ hơn lượng cần dùng để chế biến đơn hàng.
+    /// </summary>
     private async Task<List<(int Id, string Name, decimal Required, decimal Available)>> GetInsufficientIngredientsAsync(
         SqlConnection conn,
         SqlTransaction transaction,
@@ -1219,6 +1267,9 @@ public class BanHangService : DatabaseContext
         return result;
     }
 
+    /// <summary>
+    /// Truy vấn định lượng nguyên liệu nhân bánh trong bảng CongThuc_Pizza theo mã hàng hóa và kích thước trong cùng giao dịch.
+    /// </summary>
     private async Task<List<CongThuc_Pizza>> GetCongThucPizzaInternalAsync(SqlConnection conn, SqlTransaction transaction, string maHangHoa, string? sizeId)
     {
         var result = new List<CongThuc_Pizza>();
@@ -1248,6 +1299,9 @@ public class BanHangService : DatabaseContext
         return result;
     }
 
+    /// <summary>
+    /// Cập nhật hoặc chèn mới lượng tiêu hao nguyên liệu theo kỳ tháng vào bảng DuLieuTieuHao khi bán hàng hoặc hủy đơn hoàn kho.
+    /// </summary>
     private async Task UpsertDuLieuTieuHaoAsync(
         SqlConnection conn,
         SqlTransaction transaction,

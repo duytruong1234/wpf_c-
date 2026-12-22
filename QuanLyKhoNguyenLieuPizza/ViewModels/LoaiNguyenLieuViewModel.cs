@@ -89,6 +89,9 @@ public class LoaiNguyenLieuViewModel : BaseViewModel
         _ = LoadDataAsync();
     }
 
+    /// <summary>
+    /// Tải danh sách tất cả loại nguyên liệu từ cơ sở dữ liệu cho màn hình Quản lý loại nguyên liệu.
+    /// </summary>
     private async Task LoadDataAsync()
     {
         IsLoading = true;
@@ -117,6 +120,9 @@ public class LoaiNguyenLieuViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Khởi tạo biểu mẫu rỗng và mở popup thêm mới loại nguyên liệu.
+    /// </summary>
     private void OpenAddPopup()
     {
         IsEditing = false;
@@ -125,6 +131,9 @@ public class LoaiNguyenLieuViewModel : BaseViewModel
         IsAddEditPopupOpen = true;
     }
 
+    /// <summary>
+    /// Nạp tên loại nguyên liệu đang chọn lên biểu mẫu và mở popup chỉnh sửa loại nguyên liệu.
+    /// </summary>
     private void EditLoaiNguyenLieu(LoaiNguyenLieuItemViewModel item)
     {
         IsEditing = true;
@@ -133,12 +142,18 @@ public class LoaiNguyenLieuViewModel : BaseViewModel
         IsAddEditPopupOpen = true;
     }
 
+    /// <summary>
+    /// Đóng popup thêm hoặc sửa loại nguyên liệu và xóa trắng tên loại đang nhập.
+    /// </summary>
     private void ClosePopup()
     {
         IsAddEditPopupOpen = false;
         FormTenLoai = string.Empty;
     }
 
+    /// <summary>
+    /// Lưu mới hoặc cập nhật thông tin loại nguyên liệu vào cơ sở dữ liệu và thông báo cập nhật dữ liệu.
+    /// </summary>
     private async Task SaveAsync()
     {
         if (string.IsNullOrWhiteSpace(FormTenLoai))
@@ -162,6 +177,9 @@ public class LoaiNguyenLieuViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Xóa loại nguyên liệu được chọn khỏi cơ sở dữ liệu, tải lại danh sách và thông báo đồng bộ cho màn hình cha.
+    /// </summary>
     private async Task DeleteLoaiNguyenLieuAsync(LoaiNguyenLieuItemViewModel item)
     {
         var success = await _databaseService.DeleteLoaiNguyenLieuAsync(item.LoaiNLID);

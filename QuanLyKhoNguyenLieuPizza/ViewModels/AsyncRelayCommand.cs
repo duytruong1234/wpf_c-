@@ -32,11 +32,17 @@ public class AsyncRelayCommand : ICommand
         remove => CommandManager.RequerySuggested -= value;
     }
 
+    /// <summary>
+    /// Kiểm tra xem lệnh bất đồng bộ có thể thực thi hay không (vô hiệu hóa khi đang chạy) trong cơ chế điều khiển lệnh chung của ứng dụng.
+    /// </summary>
     public bool CanExecute(object? parameter)
     {
         return !_isExecuting && (_canExecute?.Invoke(parameter) ?? true);
     }
 
+    /// <summary>
+    /// Thực thi bất đồng bộ tác vụ được gán cho lệnh và tự động khóa chống nhấn đúp trong cơ chế điều khiển lệnh chung của ứng dụng.
+    /// </summary>
     public async void Execute(object? parameter)
     {
         if (_isExecuting) return;
@@ -56,6 +62,9 @@ public class AsyncRelayCommand : ICommand
         }
     }
 
+    /// <summary>
+    /// Yêu cầu WPF đánh giá lại trạng thái có thể thực thi của lệnh bất đồng bộ trên giao diện.
+    /// </summary>
     public void RaiseCanExecuteChanged()
     {
         CommandManager.InvalidateRequerySuggested();

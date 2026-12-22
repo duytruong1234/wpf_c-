@@ -18,6 +18,9 @@ public abstract class DatabaseContext
         _connectionString = connectionString;
     }
 
+    /// <summary>
+    /// Khởi tạo đối tượng kết nối SQL Server mới từ chuỗi kết nối cấu hình cho các lớp dịch vụ truy cập dữ liệu.
+    /// </summary>
     protected SqlConnection GetConnection() => new SqlConnection(_connectionString);
 
     /// <summary>
@@ -300,6 +303,9 @@ public abstract class DatabaseContext
         public Dictionary<int, decimal> UnitFactors { get; } = new();
     }
 
+    /// <summary>
+    /// Tạo đối tượng SqlCommand gắn sẵn câu lệnh SQL, kết nối và giao dịch tùy chọn cho các truy vấn cơ sở dữ liệu dùng chung.
+    /// </summary>
     protected static SqlCommand CreateCommand(string sql, SqlConnection conn, SqlTransaction? transaction = null)
     {
         var cmd = conn.CreateCommand();
@@ -309,6 +315,9 @@ public abstract class DatabaseContext
         return cmd;
     }
 
+    /// <summary>
+    /// Chuẩn hóa tên đơn vị tính bằng cách bỏ dấu tiếng Việt, cắt khoảng trắng và chuyển chữ thường để so khớp quy đổi đơn vị.
+    /// </summary>
     protected static string NormalizeUnitToken(string? value)
     {
         if (string.IsNullOrWhiteSpace(value))
@@ -325,6 +334,9 @@ public abstract class DatabaseContext
         return builder.ToString().Normalize(NormalizationForm.FormC);
     }
 
+    /// <summary>
+    /// Xác định hệ số quy đổi đơn vị khối lượng (g, kg) sang kilôgam hỗ trợ chuẩn hóa định lượng nguyên liệu.
+    /// </summary>
     protected static bool TryGetWeightFactorToKilogram(string? unitName, out decimal factor)
     {
         factor = NormalizeUnitToken(unitName) switch
@@ -337,6 +349,9 @@ public abstract class DatabaseContext
         return factor > 0;
     }
 
+    /// <summary>
+    /// Xác định hệ số quy đổi đơn vị thể tích (ml, l, lít) sang lít hỗ trợ chuẩn hóa định lượng nguyên liệu.
+    /// </summary>
     protected static bool TryGetVolumeFactorToLiter(string? unitName, out decimal factor)
     {
         factor = NormalizeUnitToken(unitName) switch
@@ -350,6 +365,9 @@ public abstract class DatabaseContext
         return factor > 0;
     }
 
+    /// <summary>
+    /// Kiểm tra tên đơn vị có thuộc nhóm đơn vị đóng gói (bao, thùng, hộp, gói, cái, can) hay không trong xử lý quy đổi tồn kho.
+    /// </summary>
     protected static bool IsPackageLikeUnit(string? unitName)
     {
         return NormalizeUnitToken(unitName) switch
@@ -364,6 +382,9 @@ public abstract class DatabaseContext
         };
     }
 
+    /// <summary>
+    /// Truy vấn tên đơn vị tính theo mã đơn vị có sử dụng bộ nhớ đệm trong quá trình quy đổi đơn vị cho nghiệp vụ nhập, xuất và bán hàng.
+    /// </summary>
     protected async Task<string?> GetUnitNameAsync(
         SqlConnection conn,
         SqlTransaction? transaction,
@@ -388,6 +409,9 @@ public abstract class DatabaseContext
         return name;
     }
 
+    /// <summary>
+    /// Tải ngữ cảnh đơn vị lưu tồn kho chuẩn và toàn bộ bảng hệ số quy đổi của một nguyên liệu kèm bộ nhớ đệm cho các nghiệp vụ tồn kho.
+    /// </summary>
     protected async Task<IngredientUnitContext> GetIngredientUnitContextAsync(
         SqlConnection conn,
         SqlTransaction? transaction,
@@ -475,6 +499,9 @@ public abstract class DatabaseContext
         return context;
     }
 
+    /// <summary>
+    /// Tra cứu hệ số quy đổi đáng tin cậy của đơn vị từ dữ liệu bảng QuyDoiDonVi, trả về 0 nếu chưa được cấu hình.
+    /// </summary>
     private static decimal GetReliableFactor(int unitId, string? unitName, Dictionary<int, decimal> dbFactors)
     {
         // CHỈ lấy hệ số từ bảng QuyDoiDonVi — KHÔNG tự suy diễn
@@ -487,6 +514,9 @@ public abstract class DatabaseContext
         return 0m;
     }
 
+    /// <summary>
+    /// Thử quy đổi số lượng nguyên liệu từ đơn vị nguồn sang đơn vị lưu tồn kho chuẩn dựa trên hệ số đã cấu hình trong QuyDoiDonVi.
+    /// </summary>
     protected static bool TryConvertByConfiguredFactors(
         IngredientUnitContext context,
         int sourceUnitId,
@@ -509,6 +539,9 @@ public abstract class DatabaseContext
         return true;
     }
 
+    /// <summary>
+    /// Quy đổi số lượng nguyên liệu từ đơn vị chứng từ hoặc công thức sang đơn vị lưu tồn kho chuẩn cho các nghiệp vụ nhập kho, xuất kho, kiểm kê và bán hàng.
+    /// </summary>
     protected async Task<decimal> ConvertAmountToStockUnitAsync(
         SqlConnection conn,
         SqlTransaction? transaction,
@@ -555,6 +588,9 @@ public abstract class DatabaseContext
         return amount;
     }
 
+    /// <summary>
+    /// Quy đổi số lượng từ đơn vị lưu tồn kho chuẩn sang đơn vị đích của lô hàng cho nghiệp vụ phân bổ và trừ kho theo lô.
+    /// </summary>
     protected async Task<decimal> ConvertStockAmountToUnitAsync(
         SqlConnection conn,
         SqlTransaction? transaction,

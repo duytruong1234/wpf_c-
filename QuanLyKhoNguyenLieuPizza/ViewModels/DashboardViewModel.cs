@@ -167,6 +167,9 @@ public class DashboardViewModel : BaseViewModel
         SafeInitializeAsync(LoadAllDataAsync);
     }
 
+    /// <summary>
+    /// Tải toàn bộ dữ liệu cảnh báo hạn sử dụng thời gian thực và các thống kê theo khoảng thời gian lọc trên màn hình Báo cáo thống kê (Dashboard).
+    /// </summary>
     private async Task LoadAllDataAsync()
     {
         IsLoading = true;
@@ -185,6 +188,9 @@ public class DashboardViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Tải danh sách các lô hàng nguyên liệu đã hết hạn hoặc sắp hết hạn sử dụng lên bảng cảnh báo của màn hình Báo cáo thống kê (Dashboard).
+    /// </summary>
     private async Task LoadCanhBaoHSDAsync()
     {
         try
@@ -207,6 +213,9 @@ public class DashboardViewModel : BaseViewModel
         catch { }
     }
 
+    /// <summary>
+    /// Tải song song doanh thu, chi phí nhập hàng, đối soát tiêu hao, biến động hao hụt và top món bán chạy theo khoảng ngày đã chọn trên màn hình Báo cáo thống kê (Dashboard).
+    /// </summary>
     private async Task LoadFilteredDataAsync()
     {
         IsLoading = true;
@@ -299,6 +308,9 @@ public class DashboardViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Chuẩn hóa và thoát các ký tự đặc biệt (dấu phẩy, dấu ngoặc kép, xuống dòng) khi định dạng giá trị chuỗi CSV trong màn hình Báo cáo thống kê (Dashboard).
+    /// </summary>
     private static string CsvEscape(string? value)
     {
         if (string.IsNullOrEmpty(value)) return "";
@@ -307,6 +319,9 @@ public class DashboardViewModel : BaseViewModel
         return value;
     }
 
+    /// <summary>
+    /// Tạo và xuất tệp báo cáo tổng hợp PDF gồm doanh thu, cảnh báo hạn sử dụng, đối soát tiêu hao, biến động kiểm kê và top món bán chạy bằng QuestPDF trên màn hình Báo cáo thống kê (Dashboard).
+    /// </summary>
     private void ExportReport()
     {
         var dialog = new SaveFileDialog

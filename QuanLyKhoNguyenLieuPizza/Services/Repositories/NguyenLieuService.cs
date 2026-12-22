@@ -10,10 +10,16 @@ public class NguyenLieuService : DatabaseContext
 {
     public NguyenLieuService(string connectionString) : base(connectionString) { }
 
+    /// <summary>
+    /// Lấy danh sách tất cả loại nguyên liệu từ cơ sở dữ liệu cho trang Quản lý loại nguyên liệu và bộ lọc Quản lý nguyên liệu.
+    /// </summary>
     public async Task<List<LoaiNguyenLieu>> GetLoaiNguyenLieusAsync() =>
         await ExecuteQueryListAsync("SELECT LoaiNLID, TenLoai FROM LoaiNguyenLieu",
             r => new LoaiNguyenLieu { LoaiNLID = r.GetInt32(0), TenLoai = r.GetString(1) });
 
+    /// <summary>
+    /// Kiểm tra mã nguyên liệu đã tồn tại trong cơ sở dữ liệu hay chưa, có hỗ trợ loại trừ bản ghi đang sửa cho màn hình Quản lý nguyên liệu.
+    /// </summary>
     public async Task<bool> CheckMaNguyenLieuExistAsync(string maNguyenLieu, int? excludeId = null)
     {
         try
@@ -38,6 +44,9 @@ public class NguyenLieuService : DatabaseContext
         }
     }
 
+    /// <summary>
+    /// Thêm mới hoặc cập nhật thông tin loại nguyên liệu vào cơ sở dữ liệu cho trang Quản lý loại nguyên liệu.
+    /// </summary>
     public async Task<bool> SaveLoaiNguyenLieuAsync(LoaiNguyenLieu loaiNguyenLieu)
     {
         try
@@ -80,6 +89,9 @@ public class NguyenLieuService : DatabaseContext
         }
     }
 
+    /// <summary>
+    /// Xóa một loại nguyên liệu theo mã định danh khỏi cơ sở dữ liệu cho trang Quản lý loại nguyên liệu.
+    /// </summary>
     public async Task<bool> DeleteLoaiNguyenLieuAsync(int loaiNLID)
     {
         try
@@ -99,6 +111,9 @@ public class NguyenLieuService : DatabaseContext
             return false;
         }
     }
+    /// <summary>
+    /// Truy vấn danh sách nguyên liệu đang hoạt động kèm đơn vị tính và loại nguyên liệu, có hỗ trợ lọc theo loại cho các màn hình quản lý kho và lập phiếu.
+    /// </summary>
     public async Task<List<NguyenLieu>> GetNguyenLieusAsync(int? loaiNLID = null)
     {
         var result = new List<NguyenLieu>();
@@ -163,6 +178,9 @@ public class NguyenLieuService : DatabaseContext
         return result;
     }
 
+    /// <summary>
+    /// Truy vấn toàn bộ nguyên liệu kèm thông tin chi tiết gồm đơn vị tính, loại, tồn kho, nhà cung cấp, giá nhập và hạn cảnh báo cho trang Quản lý nguyên liệu.
+    /// </summary>
     public async Task<List<NguyenLieu>> GetAllNguyenLieusWithDetailsAsync()
     {
         var result = new List<NguyenLieu>();
@@ -243,10 +261,16 @@ public class NguyenLieuService : DatabaseContext
 
         return result;
     }
+    /// <summary>
+    /// Lấy danh sách tất cả đơn vị tính từ cơ sở dữ liệu phục vụ cấu hình nguyên liệu, quy đổi đơn vị và lập phiếu kho.
+    /// </summary>
     public async Task<List<DonViTinh>> GetDonViTinhsAsync() =>
         await ExecuteQueryListAsync("SELECT DonViID, TenDonVi FROM DonViTinh",
             r => new DonViTinh { DonViID = r.GetInt32(0), TenDonVi = r.GetString(1) });
 
+    /// <summary>
+    /// Thêm mới hoặc cập nhật tên đơn vị tính trong cơ sở dữ liệu cho chức năng quản lý đơn vị tính và quy đổi đơn vị.
+    /// </summary>
     public async Task<bool> SaveDonViTinhAsync(DonViTinh donVi)
     {
         if (donVi.DonViID == 0)
@@ -264,9 +288,15 @@ public class NguyenLieuService : DatabaseContext
         }
     }
 
+    /// <summary>
+    /// Xóa một đơn vị tính theo mã định danh khỏi cơ sở dữ liệu cho chức năng quản lý đơn vị tính.
+    /// </summary>
     public async Task<bool> DeleteDonViTinhAsync(int donViId) =>
         await ExecuteCommandAsync("DELETE FROM DonViTinh WHERE DonViID = @DonViID",
             new SqlParameter("@DonViID", donViId));
+    /// <summary>
+    /// Truy vấn danh sách cấu hình quy đổi đơn vị tính theo mã nguyên liệu cho màn hình Quy đổi đơn vị, Tồn kho và lập phiếu.
+    /// </summary>
     public async Task<List<QuyDoiDonVi>> GetQuyDoiDonVisAsync(int nguyenLieuID)
     {
         var result = new List<QuyDoiDonVi>();
@@ -307,6 +337,9 @@ public class NguyenLieuService : DatabaseContext
         return result;
     }
 
+    /// <summary>
+    /// Thêm mới hoặc cập nhật bản ghi hệ số quy đổi và cờ đơn vị chuẩn của nguyên liệu cho màn hình Quy đổi đơn vị.
+    /// </summary>
     public async Task<bool> SaveQuyDoiDonViAsync(QuyDoiDonVi quyDoi)
     {
         try
@@ -346,6 +379,9 @@ public class NguyenLieuService : DatabaseContext
         }
     }
 
+    /// <summary>
+    /// Xóa một cấu hình quy đổi đơn vị theo mã định danh cho màn hình Quy đổi đơn vị.
+    /// </summary>
     public async Task<bool> DeleteQuyDoiDonViAsync(int quyDoiId)
     {
         try
@@ -365,6 +401,9 @@ public class NguyenLieuService : DatabaseContext
             return false;
         }
     }
+    /// <summary>
+    /// Truy vấn thông tin chi tiết một nguyên liệu theo mã định danh kèm đơn vị tính và loại nguyên liệu cho trang Quản lý nguyên liệu.
+    /// </summary>
     public async Task<NguyenLieu?> GetNguyenLieuByIdAsync(int id)
     {
         try
@@ -419,6 +458,9 @@ public class NguyenLieuService : DatabaseContext
         return null;
     }
 
+    /// <summary>
+    /// Lấy bản ghi tồn kho hiện tại theo mã nguyên liệu kèm tên nguyên liệu và đơn vị tính cho trang Quản lý tồn kho và lập phiếu kho.
+    /// </summary>
     public async Task<TonKho?> GetTonKhoByNguyenLieuIdAsync(int nguyenLieuId)
     {
         try
@@ -459,6 +501,9 @@ public class NguyenLieuService : DatabaseContext
         return null;
     }
 
+    /// <summary>
+    /// Thêm mới hoặc cập nhật thông tin nguyên liệu gồm mã, tên, hình ảnh, loại, đơn vị, trạng thái và hạn cảnh báo cho trang Quản lý nguyên liệu.
+    /// </summary>
     public async Task<bool> SaveNguyenLieuAsync(NguyenLieu nguyenLieu)
     {
         try
@@ -511,16 +556,25 @@ public class NguyenLieuService : DatabaseContext
         }
     }
 
+    /// <summary>
+    /// Xóa mềm nguyên liệu bằng cách chuyển trạng thái sang ngừng sử dụng (TrangThai = 0) cho trang Quản lý nguyên liệu.
+    /// </summary>
     public async Task<bool> DeleteNguyenLieuAsync(int nguyenLieuId) =>
         await ExecuteCommandAsync("UPDATE NguyenLieu SET TrangThai = 0 WHERE NguyenLieuID = @NguyenLieuID",
             new SqlParameter("@NguyenLieuID", nguyenLieuId));
 
+    /// <summary>
+    /// Cập nhật trực tiếp số lượng tồn kho và thời điểm cập nhật cho một nguyên liệu tại trang Quản lý tồn kho.
+    /// </summary>
     public async Task<bool> UpdateTonKhoAsync(int nguyenLieuId, decimal soLuong) =>
         await ExecuteCommandAsync(
             @"UPDATE TonKho SET SoLuongTon = @SoLuongTon, NgayCapNhat = GETDATE() WHERE NguyenLieuID = @NguyenLieuID",
             new SqlParameter("@SoLuongTon", soLuong),
             new SqlParameter("@NguyenLieuID", nguyenLieuId));
 
+    /// <summary>
+    /// Cập nhật đồng thời số lượng tồn kho và đơn vị lưu tồn kho của nguyên liệu khi thay đổi đơn vị chuẩn tại trang Quản lý tồn kho và Quy đổi đơn vị.
+    /// </summary>
     public async Task<bool> UpdateTonKhoDonViAsync(int nguyenLieuId, decimal soLuong, int donViId) =>
         await ExecuteCommandAsync(
             @"UPDATE TonKho SET SoLuongTon = @SoLuongTon, DonViID = @DonViID, NgayCapNhat = GETDATE() WHERE NguyenLieuID = @NguyenLieuID",

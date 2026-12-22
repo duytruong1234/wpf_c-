@@ -10,6 +10,9 @@ public class PhieuXuatService : DatabaseContext
 {
     public PhieuXuatService(string connectionString) : base(connectionString) { }
 
+    /// <summary>
+    /// Truy vấn danh sách phiếu xuất kho theo từ khóa tìm kiếm, nhân viên yêu cầu, khoảng ngày và trạng thái cho trang Quản lý phiếu xuất.
+    /// </summary>
     public async Task<List<PhieuXuat>> GetPhieuXuatsAsync(
         string? searchText = null,
         int? nhanVienYeuCauId = null,
@@ -120,6 +123,9 @@ public class PhieuXuatService : DatabaseContext
         return result;
     }
 
+    /// <summary>
+    /// Lấy thông tin chi tiết một phiếu xuất kho kèm nhân viên yêu cầu và nhân viên duyệt theo PhieuXuatID cho trang Quản lý phiếu xuất.
+    /// </summary>
     public async Task<PhieuXuat?> GetPhieuXuatByIdAsync(int phieuXuatId)
     {
         try
@@ -177,6 +183,9 @@ public class PhieuXuatService : DatabaseContext
         return null;
     }
 
+    /// <summary>
+    /// Lấy danh sách chi tiết nguyên liệu và hệ số quy đổi đơn vị của một phiếu xuất kho cho trang Quản lý phiếu xuất.
+    /// </summary>
     public async Task<List<CT_PhieuXuat>> GetChiTietPhieuXuatAsync(int phieuXuatId)
     {
         var result = new List<CT_PhieuXuat>();
@@ -243,6 +252,9 @@ public class PhieuXuatService : DatabaseContext
         return result;
     }
 
+    /// <summary>
+    /// Sinh mã phiếu xuất kho tự động tăng dần theo định dạng PX000001 cho chức năng Tạo phiếu xuất.
+    /// </summary>
     public async Task<string> GenerateMaPhieuXuatAsync()
     {
         try
@@ -273,6 +285,9 @@ public class PhieuXuatService : DatabaseContext
         }
     }
 
+    /// <summary>
+    /// Lưu mới hoặc cập nhật phiếu xuất kho đang ở trạng thái Chờ duyệt cùng các dòng chi tiết trong một giao dịch cho trang Quản lý phiếu xuất.
+    /// </summary>
     public async Task<int> SavePhieuXuatAsync(PhieuXuat phieuXuat, List<CT_PhieuXuat> chiTiets)
     {
         using var conn = GetConnection();
@@ -366,6 +381,9 @@ public class PhieuXuatService : DatabaseContext
         }
     }
 
+    /// <summary>
+    /// Duyệt phiếu xuất kho, kiểm tra đủ tồn kho, trừ lô nhập theo thứ tự FEFO và cập nhật giảm tồn kho tổng cho trang Quản lý phiếu xuất.
+    /// </summary>
     public async Task<bool> ApprovePhieuXuatAsync(int phieuXuatId, int nhanVienDuyetId, string? chuKySo = null)
     {
         using var conn = GetConnection();
@@ -473,6 +491,9 @@ public class PhieuXuatService : DatabaseContext
         }
     }
 
+    /// <summary>
+    /// Trừ số lượng còn lại trên các lô nhập theo thứ tự ưu tiên hạn sử dụng tăng dần (FEFO) khi duyệt phiếu xuất kho.
+    /// </summary>
     private async Task DeductLoHangTheoHsdAsync(
         SqlConnection conn,
         SqlTransaction transaction,
@@ -587,6 +608,9 @@ public class PhieuXuatService : DatabaseContext
         }
     }
 
+    /// <summary>
+    /// Hủy phiếu xuất kho đang ở trạng thái Chờ duyệt kèm lý do hủy và chữ ký xác nhận cho trang Quản lý phiếu xuất.
+    /// </summary>
     public async Task<bool> CancelPhieuXuatAsync(int phieuXuatId, int nhanVienDuyetId, string? lyDoHuy = null, string? chuKyHuy = null)
     {
         try
@@ -613,6 +637,9 @@ public class PhieuXuatService : DatabaseContext
         }
     }
 
+    /// <summary>
+    /// Xóa phiếu xuất kho cùng chi tiết đối với các phiếu chưa được duyệt cho trang Quản lý phiếu xuất.
+    /// </summary>
     public async Task<bool> DeletePhieuXuatAsync(int phieuXuatId)
     {
         using var conn = GetConnection();
@@ -661,6 +688,9 @@ public class PhieuXuatService : DatabaseContext
         }
     }
 
+    /// <summary>
+    /// Lấy danh sách nguyên liệu đang hoạt động còn số lượng tồn kho dương để lựa chọn khi lập phiếu xuất trên trang Quản lý phiếu xuất.
+    /// </summary>
     public async Task<List<NguyenLieu>> GetNguyenLieusWithTonKhoAsync()
     {
         var result = new List<NguyenLieu>();

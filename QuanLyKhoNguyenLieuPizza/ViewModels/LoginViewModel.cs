@@ -70,7 +70,7 @@ public class LoginViewModel : BaseViewModel
     }
 
     /// <summary>
-    /// T?i thông tin dang nh?p dã luu t? l?n tru?c
+    /// Tải lại thông tin tên đăng nhập và mật khẩu đã ghi nhớ từ lần đăng nhập trước lên màn hình Đăng nhập.
     /// </summary>
     private void LoadSavedCredentials()
     {
@@ -89,6 +89,9 @@ public class LoginViewModel : BaseViewModel
         catch { }
     }
 
+    /// <summary>
+    /// Kiểm tra kết nối cơ sở dữ liệu khi khởi động màn hình Đăng nhập và hiển thị thông báo lỗi nếu kết nối thất bại.
+    /// </summary>
     private async Task TestConnectionAsync()
     {
         var (success, message) = await DatabaseConnectionTester.TestConnectionAsync();
@@ -98,6 +101,9 @@ public class LoginViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Kiểm tra điều kiện cho phép nhấn nút đăng nhập khi đã nhập đủ tài khoản, mật khẩu và không đang xử lý trên màn hình Đăng nhập.
+    /// </summary>
     private bool CanExecuteLogin()
     {
         return !string.IsNullOrWhiteSpace(Username) &&
@@ -105,6 +111,9 @@ public class LoginViewModel : BaseViewModel
                !IsLoading;
     }
 
+    /// <summary>
+    /// Xác thực tài khoản với cơ sở dữ liệu, lưu tùy chọn ghi nhớ đăng nhập, thiết lập phiên làm việc và điều hướng vào ứng dụng trên màn hình Đăng nhập.
+    /// </summary>
     private async Task ExecuteLoginAsync()
     {
         ErrorMessage = string.Empty;
@@ -149,11 +158,17 @@ public class LoginViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Kích hoạt sự kiện chuyển sang luồng khôi phục mật khẩu khi người dùng chọn Quên mật khẩu trên màn hình Đăng nhập.
+    /// </summary>
     private void ExecuteForgotPassword(object? parameter)
     {
         OnForgotPassword?.Invoke();
     }
 
+    /// <summary>
+    /// Đặt lại thông báo lỗi và xóa thông tin tài khoản trên màn hình Đăng nhập nếu người dùng không bật tùy chọn ghi nhớ.
+    /// </summary>
     public void Reset()
     {
         // Ch? xóa password và error n?u KHÔNG ghi nh? dang nh?p

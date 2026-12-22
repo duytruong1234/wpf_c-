@@ -9,6 +9,9 @@ public class TieuHaoDuBaoService : DatabaseContext
 {
     public TieuHaoDuBaoService(string connectionString) : base(connectionString) { }
 
+    /// <summary>
+    /// Lấy danh sách tùy chọn lọc nguyên liệu đang hoạt động (gồm mục Tất cả nguyên liệu) cho bộ lọc trang Tiêu hao và Dự báo.
+    /// </summary>
     public async Task<List<NguyenLieuFilterOption>> GetNguyenLieuFilterOptionsAsync()
     {
         var list = new List<NguyenLieuFilterOption>
@@ -46,6 +49,9 @@ public class TieuHaoDuBaoService : DatabaseContext
         return list;
     }
 
+    /// <summary>
+    /// Lấy danh sách các kỳ tháng có dữ liệu tiêu hao sắp xếp giảm dần theo thời gian cho bộ lọc trang Tiêu hao và Dự báo.
+    /// </summary>
     public async Task<List<KyThoiGianOption>> GetAvailablePeriodsAsync()
     {
         var list = new List<KyThoiGianOption>();
@@ -76,6 +82,9 @@ public class TieuHaoDuBaoService : DatabaseContext
         return list;
     }
 
+    /// <summary>
+    /// Tổng hợp báo cáo tiêu hao nguyên liệu theo kỳ tháng kèm so sánh tháng trước, cùng kỳ năm trước, số món đã bán và dự báo kỳ tới cho trang Tiêu hao và Dự báo.
+    /// </summary>
     public async Task<List<TieuHaoNguyenLieuItem>> GetBaoCaoTieuHaoAsync(DateTime kyTieuHao, int? nguyenLieuId = null)
     {
         var result = new List<TieuHaoNguyenLieuItem>();
@@ -257,6 +266,9 @@ public class TieuHaoDuBaoService : DatabaseContext
         return result;
     }
 
+    /// <summary>
+    /// Thống kê chi tiết từng món ăn đã bán trong kỳ có sử dụng nguyên liệu qua công thức nhân, bột và viền kèm lượng tiêu hao quy đổi cho trang Tiêu hao và Dự báo.
+    /// </summary>
     public async Task<List<MonAnTieuHaoItem>> GetMonAnDaBanTheoNguyenLieuAsync(
         int nguyenLieuId,
         string donViKho,
@@ -439,6 +451,9 @@ public class TieuHaoDuBaoService : DatabaseContext
         public double NextForecast { get; init; }
     }
 
+    /// <summary>
+    /// Tổng hợp chi tiết tồn kho khả dụng theo hạn sử dụng, kết quả đánh giá và backtest 3 mô hình (WMA, SES, Holt) cho một nguyên liệu trên trang Tiêu hao và Dự báo.
+    /// </summary>
     public async Task<SingleIngredientForecastDetail> GetSingleIngredientForecastDetailAsync(
         int nguyenLieuId,
         DateTime? customTrainStart = null,
@@ -912,6 +927,9 @@ public class TieuHaoDuBaoService : DatabaseContext
         return rows;
     }
 
+    /// <summary>
+    /// Lấy danh sách kết quả dự báo nhu cầu kỳ tới của mô hình đang chọn kèm phân tích tồn kho khả dụng và hạn sử dụng cho trang Tiêu hao và Dự báo.
+    /// </summary>
     public async Task<List<KetQuaDuBaoItem>> RunHoltWintersForecastAsync(DateTime currentKy, int? filterNguyenLieuId = null)
     {
         var results = new List<KetQuaDuBaoItem>();
@@ -1064,6 +1082,9 @@ public class TieuHaoDuBaoService : DatabaseContext
     // TRUY XUẤT & LƯU TRỮ CSDL THEO QUY TRÌNH ĐÁNH GIÁ - DỰ BÁO (2 TRƯỜNG HỢP)
     // =========================================================================
 
+    /// <summary>
+    /// Đọc bản ghi đánh giá mới nhất của từng phương pháp dự báo (WMA, SES, Holt) cho một nguyên liệu từ bảng DanhGiaDuBao.
+    /// </summary>
     private async Task<Dictionary<int, DanhGiaDuBao>> LoadLatestEvalBatchAsync(SqlConnection conn, int nguyenLieuId)
     {
         var map = new Dictionary<int, DanhGiaDuBao>();
@@ -1113,6 +1134,9 @@ public class TieuHaoDuBaoService : DatabaseContext
         return map;
     }
 
+    /// <summary>
+    /// Đọc các giá trị dự báo trên tập kiểm tra đã lưu trong bảng DuBao theo danh sách mã đánh giá DanhGiaID.
+    /// </summary>
     private async Task<Dictionary<int, Dictionary<DateTime, decimal>>> LoadSavedTestForecastsByDanhGiaIdsAsync(
         SqlConnection conn, List<int> danhGiaIds)
     {
@@ -1146,6 +1170,9 @@ public class TieuHaoDuBaoService : DatabaseContext
         return map;
     }
 
+    /// <summary>
+    /// Truy vấn giá trị dự báo đang hoạt động cho kỳ tiếp theo của một nguyên liệu theo DanhGiaID từ bảng DuBao.
+    /// </summary>
     private async Task<decimal?> LoadSavedNextForecastAsync(SqlConnection conn, int nguyenLieuId, int danhGiaId, DateTime kyNext)
     {
         const string sql = @"
@@ -1164,6 +1191,9 @@ public class TieuHaoDuBaoService : DatabaseContext
         return (obj != null && obj != DBNull.Value) ? Convert.ToDecimal(obj) : null;
     }
 
+    /// <summary>
+    /// Vô hiệu hóa dự báo cũ cùng kỳ và lưu bản ghi dự báo kỳ tiếp theo mới vào bảng DuBao trong một giao dịch.
+    /// </summary>
     private async Task SaveNextPeriodForecastRowAsync(
         SqlConnection conn, int nguyenLieuId, int phuongPhapId, int danhGiaId, DateTime kyNext, decimal soLuongDuBao)
     {
@@ -1198,6 +1228,9 @@ public class TieuHaoDuBaoService : DatabaseContext
         }
     }
 
+    /// <summary>
+    /// Khởi tạo danh mục 3 phương pháp dự báo (WMA, SES, Holt) nếu chưa có và chạy đánh giá lưu kết quả cho toàn bộ nguyên liệu đủ dữ liệu.
+    /// </summary>
     private async Task EnsureThreeModelsForecastForAllAsync(SqlConnection conn)
     {
         // Đảm bảo bảng PhuongPhapDuBao có đủ 3 phương pháp WMA, SES, Holt
@@ -1236,6 +1269,9 @@ public class TieuHaoDuBaoService : DatabaseContext
         }
     }
 
+    /// <summary>
+    /// Tự động tính và lưu dự báo cho kỳ tiếp theo đối với tất cả nguyên liệu dựa trên mô hình đang được chọn và tham số đã lưu.
+    /// </summary>
     private async Task EnsureNextPeriodForecastFromSelectedModelsAsync(SqlConnection conn, DateTime kyNext)
     {
         var chosenList = new List<(int NlId, int DgId, int PpId, DateTime TuTrain, decimal? Alpha, decimal? Beta)>();
@@ -1438,6 +1474,9 @@ public class TieuHaoDuBaoService : DatabaseContext
 
     private static readonly decimal[] GridSteps = { 0.1m, 0.2m, 0.3m, 0.4m, 0.5m, 0.6m, 0.7m, 0.8m, 0.9m };
 
+    /// <summary>
+    /// Xác định cặp chỉ số mặc định phân chia tập huấn luyện (Train) và tập kiểm tra (Test) theo độ dài chuỗi lịch sử tiêu hao.
+    /// </summary>
     private static (int TrainEndIdx, int TestStartIdx) DefaultSplitIndices(int n)
     {
         if (n >= 25) return (23, 24);
@@ -1451,6 +1490,9 @@ public class TieuHaoDuBaoService : DatabaseContext
         return (0, 0);
     }
 
+    /// <summary>
+    /// Tìm chỉ số kỳ tháng gần nhất lớn hơn hoặc bằng mốc thời gian mục tiêu trong danh sách kỳ đã sắp xếp.
+    /// </summary>
     private static int FindNearestIndex(List<DateTime> dates, DateTime target)
     {
         var norm = new DateTime(target.Year, target.Month, 1);
@@ -1487,6 +1529,9 @@ public class TieuHaoDuBaoService : DatabaseContext
         }
     }
 
+    /// <summary>
+    /// Tính các chỉ số sai số đánh giá mô hình gồm MAE, RMSE và MAPE giữa giá trị thực tế và dự báo trong đoạn chỉ số chỉ định.
+    /// </summary>
     private static (double Mae, double Rmse, double Mape) CalcMetrics(IReadOnlyList<double> actual, double[] preds, int startIdx, int endIdx)
     {
         int n = actual.Count;
@@ -1512,6 +1557,9 @@ public class TieuHaoDuBaoService : DatabaseContext
         return (sumAbs / cnt, Math.Sqrt(sumSq / cnt), pctCnt > 0 ? sumPct / pctCnt : 0.0);
     }
 
+    /// <summary>
+    /// Thực thi huấn luyện tối ưu tham số lưới và đánh giá đồng thời 3 mô hình dự báo (WMA, SES, Holt) trên bộ nhớ RAM.
+    /// </summary>
     private static Dictionary<int, ThreeModelRunResult> RunThreeModelsInRam(
         List<double> allVals, int idxStart, int idxTrEnd, int idxTeStart, int idxTeEnd)
     {
@@ -1628,6 +1676,9 @@ public class TieuHaoDuBaoService : DatabaseContext
         };
     }
 
+    /// <summary>
+    /// Tính chuỗi dự báo và giá trị dự báo kỳ tiếp theo bằng phương pháp chỉ định với bộ tham số Alpha và Beta cố định.
+    /// </summary>
     private static (double[] Preds, double NextForecast) ComputePredictionsWithFixedParams(
         List<double> allVals, int idxStart, int ppId, decimal? alpha, decimal? beta)
     {
@@ -1640,6 +1691,9 @@ public class TieuHaoDuBaoService : DatabaseContext
         };
     }
 
+    /// <summary>
+    /// Tính chuỗi dự báo theo phương pháp Trung bình trượt có trọng số WMA với bộ trọng số 1, 2, 3 cho 3 kỳ gần nhất.
+    /// </summary>
     private static (double[] Preds, double NextForecast) RunWmaSeries(IReadOnlyList<double> y)
     {
         int n = y.Count;
@@ -1663,6 +1717,9 @@ public class TieuHaoDuBaoService : DatabaseContext
         return (preds, Math.Max(0.0, nextF));
     }
 
+    /// <summary>
+    /// Tính chuỗi dự báo theo phương pháp San mũ giản đơn SES với tham số san bằng mức độ Alpha cho chuỗi dữ liệu tiêu hao.
+    /// </summary>
     private static (double[] Preds, double NextForecast) RunSesSeries(
         IReadOnlyList<double> y, int startIdx, int endIdx, double alpha)
     {
@@ -1685,6 +1742,9 @@ public class TieuHaoDuBaoService : DatabaseContext
         return (preds, Math.Max(0.0, level));
     }
 
+    /// <summary>
+    /// Tính chuỗi dự báo theo phương pháp San mũ tuyến tính Holt với hai tham số mức độ Alpha và xu hướng Beta cho chuỗi dữ liệu tiêu hao.
+    /// </summary>
     private static (double[] Preds, double NextForecast) RunHoltSeries(
         IReadOnlyList<double> y, int startIdx, int endIdx, double alpha, double beta)
     {
@@ -1723,6 +1783,9 @@ public class TieuHaoDuBaoService : DatabaseContext
     // PHÂN TÍCH TIÊU HAO THEO KHOẢNG THỜI GIAN (TAB 1 + NHẬN XÉT DỮ LIỆU)
     // =========================================================================
 
+    /// <summary>
+    /// Truy vấn chuỗi dữ liệu tiêu hao của một nguyên liệu trong khoảng thời gian từ kỳ bắt đầu đến kỳ kết thúc cho biểu đồ phân tích trang Tiêu hao và Dự báo.
+    /// </summary>
     public async Task<PhanTichTieuHaoRangeResult> GetPhanTichTieuHaoRangeAsync(
         int nguyenLieuId,
         DateTime fromKy,
@@ -1801,6 +1864,9 @@ public class TieuHaoDuBaoService : DatabaseContext
     // THỐNG KÊ MÙA VỤ 12 THÁNG (TAB 1)
     // =========================================================================
 
+    /// <summary>
+    /// Tổng hợp dữ liệu tiêu hao mùa vụ đủ 12 tháng trong năm cho một nguyên liệu cụ thể hoặc toàn bộ nguyên liệu trên trang Tiêu hao và Dự báo.
+    /// </summary>
     public async Task<ThongKeMuaVu12ThangResult> GetThongKeMuaVu12ThangAsync(int nguyenLieuId, int nam)
     {
         var res = new ThongKeMuaVu12ThangResult

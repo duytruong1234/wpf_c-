@@ -198,11 +198,17 @@ public class DonHangViewModel : BaseViewModel
         _ = InitializeAsync();
     }
 
+    /// <summary>
+    /// Khởi tạo dữ liệu ban đầu cho màn hình Quản lý đơn hàng bằng cách gọi tải danh sách đơn hàng và thống kê.
+    /// </summary>
     private async Task InitializeAsync()
     {
         await LoadDataAsync();
     }
 
+    /// <summary>
+    /// Tải danh sách đơn hàng theo khoảng ngày, lọc theo nhân viên, từ khóa, phương thức thanh toán và tính các chỉ số thống kê trên màn hình Quản lý đơn hàng.
+    /// </summary>
     private async Task LoadDataAsync()
     {
         IsLoading = true;
@@ -269,6 +275,9 @@ public class DonHangViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Tải danh sách món ăn chi tiết của đơn hàng được chọn (hỗ trợ cả đơn hàng truyền thống và phiếu bán hàng POS) trên màn hình Quản lý đơn hàng.
+    /// </summary>
     private async Task LoadChiTietAsync(DonHang donHang)
     {
         try
@@ -304,6 +313,9 @@ public class DonHangViewModel : BaseViewModel
         catch { }
     }
 
+    /// <summary>
+    /// Chọn đơn hàng tương ứng và mở hộp thoại hiển thị chi tiết hóa đơn trên màn hình Quản lý đơn hàng.
+    /// </summary>
     private void ExecuteViewDetail(object? parameter)
     {
         if (parameter is DonHang dh)
@@ -313,6 +325,9 @@ public class DonHangViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Lưu đơn hàng cần xóa và mở hộp thoại xác nhận xóa trên màn hình Quản lý đơn hàng.
+    /// </summary>
     private void ExecuteDeleteDonHang(object? parameter)
     {
         if (parameter is DonHang dh)
@@ -322,6 +337,9 @@ public class DonHangViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Xác nhận xóa đơn hàng, kiểm tra giới hạn 24 giờ và hoàn kho nguyên liệu FEFO đối với phiếu bán hàng POS rồi tải lại danh sách trên màn hình Quản lý đơn hàng.
+    /// </summary>
     private async Task ConfirmDeleteDonHangAsync()
     {
         if (DeletingDonHang == null) return;
@@ -368,6 +386,9 @@ public class DonHangViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Đặt lại toàn bộ điều kiện lọc (từ khóa, khoảng ngày, nhân viên, phương thức thanh toán) và tải lại danh sách trên màn hình Quản lý đơn hàng.
+    /// </summary>
     private void ExecuteClearFilter(object? parameter)
     {
         _searchText = string.Empty;
@@ -383,6 +404,9 @@ public class DonHangViewModel : BaseViewModel
         _ = LoadDataAsync();
     }
 
+    /// <summary>
+    /// Gửi thông tin hóa đơn và danh sách chi tiết món ăn đang xem sang PrintService để in hóa đơn từ màn hình Quản lý đơn hàng.
+    /// </summary>
     private void ExecutePrintHoaDon()
     {
         if (SelectedDonHang == null || !ChiTietDonHangs.Any()) return;

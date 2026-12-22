@@ -10,6 +10,9 @@ public class NhaCungCapService : DatabaseContext
 {
     public NhaCungCapService(string connectionString) : base(connectionString) { }
 
+    /// <summary>
+    /// Lấy danh sách tất cả nhà cung cấp đang hoạt động phục vụ lựa chọn nhà cung cấp cho trang Quản lý nguyên liệu và lập Phiếu nhập.
+    /// </summary>
     public async Task<List<NhaCungCap>> GetNhaCungCapsAsync()
     {
         var result = new List<NhaCungCap>();
@@ -40,6 +43,9 @@ public class NhaCungCapService : DatabaseContext
         return result;
     }
 
+    /// <summary>
+    /// Truy vấn danh sách nhà cung cấp đang hoạt động có cung ứng nguyên liệu được chọn cho trang Quản lý nguyên liệu và Phiếu nhập.
+    /// </summary>
     public async Task<List<NhaCungCap>> GetNhaCungCapsByNguyenLieuAsync(int nguyenLieuId)
     {
         var result = new List<NhaCungCap>();
@@ -77,6 +83,9 @@ public class NhaCungCapService : DatabaseContext
         return result;
     }
 
+    /// <summary>
+    /// Lấy danh sách liên kết nhà cung cấp cùng giá nhập và ngày cập nhật của một nguyên liệu cho trang Quản lý nguyên liệu và Phiếu nhập.
+    /// </summary>
     public async Task<List<NguyenLieuNhaCungCap>> GetNguyenLieuNhaCungCapsAsync(int nguyenLieuId)
     {
         var result = new List<NguyenLieuNhaCungCap>();
@@ -114,6 +123,9 @@ public class NhaCungCapService : DatabaseContext
         return result;
     }
 
+    /// <summary>
+    /// Thay thế liên kết nhà cung cấp chính và giá nhập hiện tại của nguyên liệu bằng cấu hình mới cho trang Quản lý nguyên liệu.
+    /// </summary>
     public async Task<bool> UpsertNguyenLieuNhaCungCapAsync(int nguyenLieuId, int nhaCungCapId, decimal giaNhap)
     {
         try
@@ -142,6 +154,9 @@ public class NhaCungCapService : DatabaseContext
         }
     }
 
+    /// <summary>
+    /// Thêm mới hoặc cập nhật giá nhập của nguyên liệu cho một nhà cung cấp bằng câu lệnh MERGE cho trang Quản lý nhà cung cấp.
+    /// </summary>
     public async Task<bool> AddNguyenLieuToNhaCungCapAsync(int nguyenLieuId, int nhaCungCapId, decimal giaNhap)
     {
         try
@@ -170,6 +185,9 @@ public class NhaCungCapService : DatabaseContext
             return false;
         }
     }
+    /// <summary>
+    /// Truy vấn danh sách nhà cung cấp theo từ khóa tìm kiếm và bộ lọc trạng thái hoạt động cho trang Quản lý nhà cung cấp.
+    /// </summary>
     public async Task<List<NhaCungCap>> GetAllNhaCungCapsAsync(string? searchText = null, bool? trangThai = null)
     {
         var result = new List<NhaCungCap>();
@@ -228,6 +246,9 @@ public class NhaCungCapService : DatabaseContext
         return result;
     }
 
+    /// <summary>
+    /// Truy vấn thông tin chi tiết của một nhà cung cấp theo mã định danh cho trang Quản lý nhà cung cấp.
+    /// </summary>
     public async Task<NhaCungCap?> GetNhaCungCapByIdAsync(int nhaCungCapId)
     {
         try
@@ -261,6 +282,9 @@ public class NhaCungCapService : DatabaseContext
         return null;
     }
 
+    /// <summary>
+    /// Thêm mới hoặc cập nhật thông tin nhà cung cấp và trả về mã nhà cung cấp tương ứng cho trang Quản lý nhà cung cấp.
+    /// </summary>
     public async Task<int> SaveNhaCungCapAsync(NhaCungCap nhaCungCap)
     {
         try
@@ -303,6 +327,9 @@ public class NhaCungCapService : DatabaseContext
         }
     }
 
+    /// <summary>
+    /// Cập nhật trạng thái hoạt động hoặc ngừng hợp tác của nhà cung cấp cho trang Quản lý nhà cung cấp.
+    /// </summary>
     public async Task<bool> UpdateNhaCungCapTrangThaiAsync(int nhaCungCapId, bool trangThai)
     {
         try
@@ -324,6 +351,9 @@ public class NhaCungCapService : DatabaseContext
         }
     }
 
+    /// <summary>
+    /// Xóa mềm nhà cung cấp nếu đã có liên kết nguyên liệu hoặc xóa cứng nếu chưa phát sinh dữ liệu liên kết cho trang Quản lý nhà cung cấp.
+    /// </summary>
     public async Task<bool> DeleteNhaCungCapAsync(int nhaCungCapId)
     {
         try
@@ -356,6 +386,9 @@ public class NhaCungCapService : DatabaseContext
         }
     }
 
+    /// <summary>
+    /// Lấy danh sách nguyên liệu đang hoạt động kèm đơn vị tính và giá nhập do một nhà cung cấp cung ứng cho trang Quản lý nhà cung cấp và Phiếu nhập.
+    /// </summary>
     public async Task<List<NguyenLieu>> GetNguyenLieusByNhaCungCapIdAsync(int nhaCungCapId)
     {
         var result = new List<NguyenLieu>();
@@ -409,6 +442,9 @@ public class NhaCungCapService : DatabaseContext
         return result;
     }
 
+    /// <summary>
+    /// Đếm tổng số lượng nhà cung cấp có hỗ trợ lọc theo trạng thái hoạt động cho thống kê trang Quản lý nhà cung cấp và Tổng quan.
+    /// </summary>
     public async Task<int> GetNhaCungCapCountAsync(bool? trangThai = null)
     {
         try
@@ -435,6 +471,9 @@ public class NhaCungCapService : DatabaseContext
         }
     }
 
+    /// <summary>
+    /// Gỡ bỏ liên kết cung ứng giữa một nguyên liệu và nhà cung cấp trong bảng NguyenLieuNhaCungCap cho trang Quản lý nhà cung cấp.
+    /// </summary>
     public async Task<bool> DeleteNguyenLieuFromNhaCungCapAsync(int nguyenLieuId, int nhaCungCapId)
     {
         try

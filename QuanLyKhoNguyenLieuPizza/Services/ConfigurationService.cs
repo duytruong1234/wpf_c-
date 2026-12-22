@@ -19,6 +19,9 @@ public class ConfigurationService
         LoadConfiguration();
     }
 
+    /// <summary>
+    /// Tải cấu hình từ tệp appsettings.json và ghi đè từ các tệp appsettings.local.json cục bộ khi khởi động ứng dụng.
+    /// </summary>
     private void LoadConfiguration()
     {
         try
@@ -66,6 +69,9 @@ public class ConfigurationService
         }
     }
 
+    /// <summary>
+    /// Đọc và gộp các khóa ConnectionStrings và AppSettings từ tệp JSON cấu hình vào bộ nhớ ứng dụng.
+    /// </summary>
     private void MergeJsonFile(string path)
     {
         var json = File.ReadAllText(path);
@@ -94,11 +100,17 @@ public class ConfigurationService
         }
     }
 
+    /// <summary>
+    /// Lấy chuỗi kết nối cơ sở dữ liệu theo tên cấu hình cho tầng dịch vụ truy vấn SQL Server.
+    /// </summary>
     public string GetConnectionString(string name = "DefaultConnection")
     {
         return _connectionStrings.TryGetValue(name, out var value) ? value : string.Empty;
     }
 
+    /// <summary>
+    /// Lấy giá trị tham số cấu hình ứng dụng theo khóa cho các tính năng như gửi email SMTP và in mã QR thanh toán.
+    /// </summary>
     public string GetAppSetting(string key)
     {
         return _appSettings.TryGetValue(key, out var value) ? value : string.Empty;

@@ -333,6 +333,9 @@ public class NguyenLieuViewModel : BaseViewModel
         SafeInitializeAsync(LoadDataAsync);
     }
 
+    /// <summary>
+    /// Tải danh mục loại nguyên liệu, nhà cung cấp, đơn vị tính và toàn bộ danh sách nguyên liệu cho màn hình Quản lý nguyên liệu.
+    /// </summary>
     private async Task LoadDataAsync()
     {
         IsLoading = true;
@@ -383,6 +386,9 @@ public class NguyenLieuViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Lọc danh sách nguyên liệu theo từ khóa tìm kiếm, trạng thái sử dụng, loại nguyên liệu, nhà cung cấp và cập nhật số liệu thống kê.
+    /// </summary>
     private void ApplyFilters()
     {
         var filtered = _nguyenLieus.AsEnumerable();
@@ -420,6 +426,9 @@ public class NguyenLieuViewModel : BaseViewModel
         CountNgungSuDung = _nguyenLieus.Count(n => !n.TrangThai);
     }
 
+    /// <summary>
+    /// Đặt lại toàn bộ bộ lọc tìm kiếm, trạng thái, loại và nhà cung cấp trên màn hình Quản lý nguyên liệu.
+    /// </summary>
     private void ClearFilters()
     {
         SearchText = string.Empty;
@@ -429,6 +438,9 @@ public class NguyenLieuViewModel : BaseViewModel
         SelectedNhaCungCapFilter = null;
     }
 
+    /// <summary>
+    /// Xóa trắng biểu mẫu và mở popup thêm mới nguyên liệu trên màn hình Quản lý nguyên liệu.
+    /// </summary>
     private void OpenAddPopup()
     {
         IsEditing = false;
@@ -437,6 +449,9 @@ public class NguyenLieuViewModel : BaseViewModel
         IsAddEditPopupOpen = true;
     }
 
+    /// <summary>
+    /// Nạp thông tin của nguyên liệu được chọn lên biểu mẫu và mở popup chỉnh sửa nguyên liệu.
+    /// </summary>
     private void EditNguyenLieu(NguyenLieuItemViewModel item)
     {
         IsEditing = true;
@@ -455,12 +470,18 @@ public class NguyenLieuViewModel : BaseViewModel
         IsAddEditPopupOpen = true;
     }
 
+    /// <summary>
+    /// Đóng popup thêm hoặc sửa nguyên liệu và đặt lại các trường dữ liệu trên biểu mẫu.
+    /// </summary>
     private void ClosePopup()
     {
         IsAddEditPopupOpen = false;
         ClearForm();
     }
 
+    /// <summary>
+    /// Đặt lại toàn bộ giá trị trường nhập liệu trong form thêm hoặc sửa nguyên liệu về trạng thái mặc định.
+    /// </summary>
     private void ClearForm()
     {
         FormMaNguyenLieu = string.Empty;
@@ -474,6 +495,9 @@ public class NguyenLieuViewModel : BaseViewModel
         FormHanCanhBao = "7";
     }
 
+    /// <summary>
+    /// Kiểm tra dữ liệu bắt buộc, kiểm tra trùng mã nguyên liệu và lưu thông tin nguyên liệu vào cơ sở dữ liệu.
+    /// </summary>
     private async Task SaveAsync()
     {
         // Validate tất cả trường bắt buộc
@@ -538,6 +562,9 @@ public class NguyenLieuViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Xóa nguyên liệu được chọn khỏi cơ sở dữ liệu và tải lại danh sách nguyên liệu.
+    /// </summary>
     private async Task DeleteNguyenLieuAsync(NguyenLieuItemViewModel item)
     {
         var success = await _databaseService.DeleteNguyenLieuAsync(item.NguyenLieuID);
@@ -548,12 +575,18 @@ public class NguyenLieuViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Mở hộp thoại xác nhận chuyển đổi trạng thái đang sử dụng hoặc ngừng sử dụng cho nguyên liệu được chọn.
+    /// </summary>
     private void OpenStatusDialog(NguyenLieuItemViewModel item)
     {
         StatusNguyenLieu = item;
         IsStatusDialogOpen = true;
     }
 
+    /// <summary>
+    /// Lưu trạng thái hoạt động mới của nguyên liệu xuống cơ sở dữ liệu và tải lại danh sách nguyên liệu.
+    /// </summary>
     private async Task ConfirmToggleStatusAsync()
     {
         if (StatusNguyenLieu == null) return;
@@ -575,6 +608,9 @@ public class NguyenLieuViewModel : BaseViewModel
         catch { }
     }
 
+    /// <summary>
+    /// Tải danh sách nhà cung cấp và giá nhập của nguyên liệu được chọn để hiển thị trong popup Nguồn hàng.
+    /// </summary>
     private async Task OpenNguonHangAsync(NguyenLieuItemViewModel? item)
     {
         if (item == null) return;
@@ -591,6 +627,9 @@ public class NguyenLieuViewModel : BaseViewModel
         catch { }
     }
 
+    /// <summary>
+    /// Tải lại danh mục loại nguyên liệu sau khi có thay đổi từ màn hình Quản lý loại nguyên liệu và giữ nguyên mục đang chọn.
+    /// </summary>
     private async Task ReloadLoaiNguyenLieusAsync()
     {
         try
@@ -615,12 +654,18 @@ public class NguyenLieuViewModel : BaseViewModel
         catch { }
     }
 
+    /// <summary>
+    /// Chuyển hiển thị sang giao diện quản lý loại nguyên liệu và kích hoạt tải dữ liệu danh mục loại.
+    /// </summary>
     private void OpenLoaiNguyenLieu()
     {
         IsLoaiNguyenLieuViewVisible = true;
         LoaiNguyenLieuVM.LoadDataCommand.Execute(null);
     }
 
+    /// <summary>
+    /// Tải số ngày hạn cảnh báo sắp hết hạn của một nguyên liệu cụ thể lên trường nhập liệu.
+    /// </summary>
     private async Task LoadHanCanhBaoAsync(int nguyenLieuId)
     {
         try
@@ -634,6 +679,9 @@ public class NguyenLieuViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Mở hộp thoại chọn tệp ảnh từ máy tính, sao chép ảnh vào thư mục lưu trữ và gán đường dẫn cho nguyên liệu.
+    /// </summary>
     private void BrowseImage()
     {
         try

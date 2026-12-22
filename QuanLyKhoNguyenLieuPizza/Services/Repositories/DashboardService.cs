@@ -35,17 +35,29 @@ public class DashboardService : DatabaseContext
             FROM ApprovedBatches
         )";
 
+    /// <summary>
+    /// Đếm tổng số nguyên liệu đang hoạt động để hiển thị thẻ thống kê trên trang Bảng điều khiển (Dashboard).
+    /// </summary>
     public async Task<int> GetTotalNguyenLieuCountAsync() =>
         await ExecuteScalarValueAsync("SELECT COUNT(*) FROM NguyenLieu WHERE TrangThai = 1", 0);
 
+    /// <summary>
+    /// Đếm số nguyên liệu đang hoạt động và có số lượng tồn kho lớn hơn 0 cho trang Bảng điều khiển (Dashboard).
+    /// </summary>
     public async Task<int> GetTotalTonKhoCountAsync() =>
         await ExecuteScalarValueAsync("SELECT COUNT(*) FROM TonKho tk INNER JOIN NguyenLieu nl ON tk.NguyenLieuID = nl.NguyenLieuID WHERE tk.SoLuongTon > 0 AND nl.TrangThai = 1", 0);
 
+    /// <summary>
+    /// Đếm số nguyên liệu còn tồn kho nhưng thấp hơn ngưỡng cảnh báo cho trang Bảng điều khiển (Dashboard).
+    /// </summary>
     public async Task<int> GetLowStockCountAsync(decimal threshold = 20) =>
         await ExecuteScalarValueAsync(
             "SELECT COUNT(*) FROM TonKho tk INNER JOIN NguyenLieu nl ON tk.NguyenLieuID = nl.NguyenLieuID WHERE tk.SoLuongTon > 0 AND tk.SoLuongTon < @Threshold AND nl.TrangThai = 1", 0,
             new SqlParameter("@Threshold", threshold));
 
+    /// <summary>
+    /// Đếm số lô nguyên liệu còn tồn theo FEFO sắp hết hạn sử dụng trong số ngày cảnh báo cho trang Bảng điều khiển (Dashboard).
+    /// </summary>
     public async Task<int> GetNearExpiryCountAsync(int days = 7) =>
         await ExecuteScalarValueAsync(
             LoHangTonKhoFefoCte + @"
@@ -57,6 +69,9 @@ public class DashboardService : DatabaseContext
               AND HSD > GETDATE()", 0,
             new SqlParameter("@Days", days));
 
+    /// <summary>
+    /// Đếm số lô nguyên liệu còn tồn theo FEFO đã quá hạn sử dụng cho trang Bảng điều khiển (Dashboard).
+    /// </summary>
     public async Task<int> GetExpiredCountAsync() =>
         await ExecuteScalarValueAsync(
             LoHangTonKhoFefoCte + @"
@@ -66,6 +81,9 @@ public class DashboardService : DatabaseContext
               AND HSD IS NOT NULL
               AND HSD <= GETDATE()", 0);
 
+    /// <summary>
+    /// Lấy danh sách chi tiết các nguyên liệu có mức tồn kho thấp dưới ngưỡng cảnh báo cho bảng cảnh báo trên Bảng điều khiển (Dashboard).
+    /// </summary>
     public async Task<List<(string TenNguyenLieu, decimal SoLuongTon, string DonVi, DateTime? HanSuDung)>> GetLowStockItemsAsync(decimal threshold = 20)
     {
         var result = new List<(string, decimal, string, DateTime?)>();
@@ -97,6 +115,9 @@ public class DashboardService : DatabaseContext
         return result;
     }
 
+    /// <summary>
+    /// Lấy danh sách các lô nguyên liệu còn tồn sắp hết hạn sử dụng theo thứ tự hạn dùng tăng dần cho trang Bảng điều khiển (Dashboard).
+    /// </summary>
     public async Task<List<(string TenNguyenLieu, decimal SoLuongTon, string DonVi, DateTime? HanSuDung)>> GetNearExpiryItemsAsync(int days = 7)
     {
         var result = new List<(string, decimal, string, DateTime?)>();
@@ -125,6 +146,9 @@ public class DashboardService : DatabaseContext
         return result;
     }
 
+    /// <summary>
+    /// Lấy danh sách các lô nguyên liệu còn tồn nhưng đã hết hạn sử dụng cho trang Bảng điều khiển (Dashboard).
+    /// </summary>
     public async Task<List<(string TenNguyenLieu, decimal SoLuongTon, string DonVi, DateTime? HanSuDung)>> GetExpiredItemsAsync()
     {
         var result = new List<(string, decimal, string, DateTime?)>();
@@ -151,6 +175,9 @@ public class DashboardService : DatabaseContext
         return result;
     }
 
+    /// <summary>
+    /// Lấy danh sách nguyên liệu có tồn kho đạt mức bình thường từ ngưỡng tối thiểu trở lên cho trang Bảng điều khiển (Dashboard).
+    /// </summary>
     public async Task<List<(string TenNguyenLieu, decimal SoLuongTon, string DonVi, DateTime? HanSuDung)>> GetNormalStockItemsAsync(decimal lowThreshold = 20)
     {
         var result = new List<(string, decimal, string, DateTime?)>();
@@ -181,6 +208,9 @@ public class DashboardService : DatabaseContext
         catch { }
         return result;
     }
+    /// <summary>
+    /// Lấy danh sách nguyên liệu đang hoạt động nhưng đã hết tồn kho hoặc chưa có bản ghi tồn kho cho trang Bảng điều khiển (Dashboard).
+    /// </summary>
     public async Task<List<(string TenNguyenLieu, decimal SoLuongTon, string DonVi, DateTime? HanSuDung)>> GetOutOfStockItemsAsync()
     {
         var result = new List<(string, decimal, string, DateTime?)>();
@@ -209,6 +239,9 @@ public class DashboardService : DatabaseContext
         catch { }
         return result;
     }
+    /// <summary>
+    /// Tính tổng doanh thu bán hàng tổng hợp từ PhieuBanHang và DonHang (không trùng mã) trong khoảng thời gian cho trang Bảng điều khiển (Dashboard).
+    /// </summary>
     public async Task<decimal> GetDoanhThuAsync(DateTime fromDate, DateTime toDate)
     {
         try
@@ -236,6 +269,9 @@ public class DashboardService : DatabaseContext
         }
     }
 
+    /// <summary>
+    /// Đếm tổng số đơn hàng và phiếu bán hàng hoàn thành trong khoảng thời gian cho trang Bảng điều khiển (Dashboard).
+    /// </summary>
     public async Task<int> GetTotalDonHangCountAsync(DateTime fromDate, DateTime toDate)
     {
         try
@@ -261,6 +297,9 @@ public class DashboardService : DatabaseContext
         }
     }
 
+    /// <summary>
+    /// Tính tổng lợi nhuận ước tính bằng hiệu giữa doanh thu bán hàng và chi phí nguyên liệu tiêu hao cho trang Bảng điều khiển (Dashboard).
+    /// </summary>
     public async Task<decimal> GetTotalLoiNhuanAsync(DateTime fromDate, DateTime toDate)
     {
         try
@@ -275,6 +314,9 @@ public class DashboardService : DatabaseContext
         }
     }
 
+    /// <summary>
+    /// Tính tổng chi phí nguyên liệu tiêu hao từ công thức nhân, quy định bột và quy định viền theo đơn giá nhập gần nhất cho trang Bảng điều khiển (Dashboard).
+    /// </summary>
     public async Task<decimal> GetChiPhiNguyenLieuAsync(DateTime fromDate, DateTime toDate)
     {
         try
@@ -347,6 +389,9 @@ public class DashboardService : DatabaseContext
         }
     }
 
+    /// <summary>
+    /// Lấy danh sách các món Pizza bán chạy nhất theo số lượng bán ra trong khoảng thời gian cho trang Bảng điều khiển (Dashboard).
+    /// </summary>
     public async Task<List<(string TenPizza, string KichThuoc, int SoLuongBan, decimal DoanhThu)>> GetTopPizzasAsync(DateTime fromDate, DateTime toDate, int top = 5)
     {
         var result = new List<(string, string, int, decimal)>();
@@ -386,6 +431,9 @@ public class DashboardService : DatabaseContext
         return result;
     }
 
+    /// <summary>
+    /// Lấy danh sách các đơn hàng và phiếu bán hàng gần đây nhất để hiển thị trên trang Bảng điều khiển (Dashboard).
+    /// </summary>
     public async Task<List<DonHang>> GetRecentDonHangsAsync(int top = 10)
     {
         var donHangs = new List<DonHang>();
@@ -473,6 +521,9 @@ public class DashboardService : DatabaseContext
         donHangs.Sort((a, b) => b.NgayTao.CompareTo(a.NgayTao));
         return donHangs.Take(top).ToList();
     }
+    /// <summary>
+    /// Tính tổng doanh thu bán hàng cộng gộp từ bảng PhieuBanHang và DonHang hoàn thành trong khoảng thời gian cho Bảng điều khiển và Quản lý đơn hàng.
+    /// </summary>
     public async Task<decimal> GetDoanhThuBanHangAsync(DateTime fromDate, DateTime toDate)
     {
         decimal total = 0;
@@ -511,6 +562,9 @@ public class DashboardService : DatabaseContext
         return total;
     }
 
+    /// <summary>
+    /// Đếm tổng số phiếu bán hàng tại quầy và đơn hàng hoàn thành trong khoảng thời gian cho Bảng điều khiển và Quản lý đơn hàng.
+    /// </summary>
     public async Task<int> GetTotalPhieuBanCountAsync(DateTime fromDate, DateTime toDate)
     {
         int total = 0;

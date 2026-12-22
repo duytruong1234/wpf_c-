@@ -364,6 +364,9 @@ public class BanHangViewModel : BaseViewModel
         _ = InitializeAsync();
     }
 
+    /// <summary>
+    /// Khởi tạo dữ liệu ban đầu gồm danh sách hàng hóa, thống kê trong ngày và danh mục cỡ bánh, đế bánh cho màn hình Bán hàng (POS).
+    /// </summary>
     private async Task InitializeAsync()
     {
         IsLoading = true;
@@ -380,6 +383,9 @@ public class BanHangViewModel : BaseViewModel
     }
 
     #region Điều hướng
+    /// <summary>
+    /// Chuyển đổi chế độ hiển thị giữa giao diện bán hàng POS và giao diện lịch sử đơn hàng trên màn hình Bán hàng (POS).
+    /// </summary>
     private void NavigateTo(string view)
     {
         IsMainView = view == "POS";
@@ -388,6 +394,9 @@ public class BanHangViewModel : BaseViewModel
     #endregion
 
     #region Tải dữ liệu
+    /// <summary>
+    /// Tải danh sách hàng hóa đang hoạt động từ cơ sở dữ liệu, kiểm tra tình trạng tồn kho nguyên liệu và lọc hiển thị trên màn hình Bán hàng (POS).
+    /// </summary>
     private async Task LoadHangHoasAsync()
     {
         var hangHoas = await _db.GetHangHoasAsync();
@@ -397,6 +406,9 @@ public class BanHangViewModel : BaseViewModel
         FilterHangHoas();
     }
 
+    /// <summary>
+    /// Kiểm tra định lượng nguyên liệu tồn kho cho từng hàng hóa và gắn cờ hết hàng kèm ghi chú nguyên liệu thiếu trên màn hình Bán hàng (POS).
+    /// </summary>
     private async Task RefreshStockStatusAsync()
     {
         if (_cachedActiveHangHoas.Count == 0)
@@ -420,6 +432,9 @@ public class BanHangViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Tải tổng doanh thu và tổng số phiếu bán trong ngày hôm nay lên thanh thống kê của màn hình Bán hàng (POS).
+    /// </summary>
     private async Task LoadStatsAsync()
     {
         var today = DateTime.Today;
@@ -427,6 +442,9 @@ public class BanHangViewModel : BaseViewModel
         TongDonHomNay = await _db.GetTotalPhieuBanCountAsync(today, today);
     }
 
+    /// <summary>
+    /// Tải danh sách phiếu bán hàng theo khoảng ngày, quyền xem của nhân viên và phương thức thanh toán trên tab Lịch sử đơn hàng của màn hình Bán hàng (POS).
+    /// </summary>
     private async Task LoadPhieuBanHangsAsync()
     {
         var phieuBans = await _db.GetPhieuBanHangsAsync(FilterFromDate, FilterToDate);
@@ -450,6 +468,9 @@ public class BanHangViewModel : BaseViewModel
         PhieuBanHangs = new ObservableCollection<PhieuBanHang>(phieuBans);
     }
 
+    /// <summary>
+    /// Tải danh mục kích cỡ bánh và danh mục đế bánh từ cơ sở dữ liệu làm dữ liệu hỗ trợ cho màn hình Bán hàng (POS).
+    /// </summary>
     private async Task LoadSupportDataAsync()
     {
         var sizes = await _db.GetDoanhMucSizesAsync();
@@ -459,6 +480,9 @@ public class BanHangViewModel : BaseViewModel
         DeBanhs = new ObservableCollection<DoanhMuc_De>(des);
     }
 
+    /// <summary>
+    /// Tải bảng phụ thu theo loại đế bánh ứng với kích cỡ đã chọn và cập nhật giá xem trước trong hộp thoại chọn Size và Đế của màn hình Bán hàng (POS).
+    /// </summary>
     private async Task LoadGiaTheoDeAsync(string sizeId)
     {
         var giaTheoDes = await _db.GetGiaTheoDeAsync(sizeId);
@@ -467,6 +491,9 @@ public class BanHangViewModel : BaseViewModel
         OnPropertyChanged(nameof(PreviewGia));
     }
 
+    /// <summary>
+    /// Cập nhật biến thể hàng hóa đang chọn tương ứng với kích cỡ bánh người dùng chọn trong hộp thoại thêm món của màn hình Bán hàng (POS).
+    /// </summary>
     private void UpdateSelectedHangHoaForSize(string sizeId)
     {
         if (_currentVariations == null || _currentVariations.Count == 0) return;
@@ -482,6 +509,9 @@ public class BanHangViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Lọc danh sách hàng hóa theo từ khóa tìm kiếm và gom nhóm các biến thể cùng tên để hiển thị danh mục món ăn trên màn hình Bán hàng (POS).
+    /// </summary>
     private void FilterHangHoas()
     {
         List<HangHoa> filteredActive;
@@ -525,6 +555,9 @@ public class BanHangViewModel : BaseViewModel
     #endregion
 
     #region Thao tác giỏ hàng
+    /// <summary>
+    /// Kiểm tra tình trạng còn hàng, tải bảng giá theo kích cỡ khả dụng của món được chọn và mở hộp thoại chọn Size và Đế trên màn hình Bán hàng (POS).
+    /// </summary>
     private async Task ExecuteSelectHangHoaAsync(object? parameter)
     {
         if (parameter is not HangHoa displayHh) return;
@@ -575,6 +608,9 @@ public class BanHangViewModel : BaseViewModel
         IsSizeDeDialogOpen = true;
     }
 
+    /// <summary>
+    /// Xác nhận thêm món đã chọn cỡ bánh và đế bánh vào giỏ hàng (hoặc tăng số lượng nếu đã tồn tại) và tính lại tổng tiền trên màn hình Bán hàng (POS).
+    /// </summary>
     private void ExecuteConfirmAddToCart(object? parameter)
     {
         if (SelectedHangHoa == null || SelectedSize == null) return;
@@ -621,6 +657,9 @@ public class BanHangViewModel : BaseViewModel
         RefreshCartTotals();
     }
 
+    /// <summary>
+    /// Lắng nghe thay đổi thành tiền của từng dòng trong giỏ hàng để cập nhật tổng thanh toán trên màn hình Bán hàng (POS).
+    /// </summary>
     private void CartItem_PropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(CartItem.ThanhTien))
@@ -629,6 +668,9 @@ public class BanHangViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Xóa một món ăn khỏi giỏ hàng và cập nhật lại tổng tiền trên màn hình Bán hàng (POS).
+    /// </summary>
     private void ExecuteRemoveFromCart(object? parameter)
     {
         if (parameter is not CartItem item) return;
@@ -636,6 +678,9 @@ public class BanHangViewModel : BaseViewModel
         RefreshCartTotals();
     }
 
+    /// <summary>
+    /// Tăng số lượng của một món trong giỏ hàng thêm 1 đơn vị và cập nhật lại tổng tiền trên màn hình Bán hàng (POS).
+    /// </summary>
     private void ExecuteIncreaseQuantity(object? parameter)
     {
         if (parameter is not CartItem item) return;
@@ -643,6 +688,9 @@ public class BanHangViewModel : BaseViewModel
         RefreshCartTotals();
     }
 
+    /// <summary>
+    /// Giảm số lượng của một món trong giỏ hàng hoặc xóa khỏi giỏ nếu số lượng giảm về 0 trên màn hình Bán hàng (POS).
+    /// </summary>
     private void ExecuteDecreaseQuantity(object? parameter)
     {
         if (parameter is not CartItem item) return;
@@ -653,6 +701,9 @@ public class BanHangViewModel : BaseViewModel
         RefreshCartTotals();
     }
 
+    /// <summary>
+    /// Phát thông báo cập nhật tổng tiền giỏ hàng, tổng số món và các chỉ số thanh toán trên giao diện màn hình Bán hàng (POS).
+    /// </summary>
     private void RefreshCartTotals()
     {
         OnPropertyChanged(nameof(TongTienGioHang));
@@ -660,6 +711,9 @@ public class BanHangViewModel : BaseViewModel
         RefreshPaymentTotals();
     }
 
+    /// <summary>
+    /// Phát thông báo cập nhật số tiền khách cần trả, tiền thừa, mã QR chuyển khoản và cảnh báo thiếu tiền trên màn hình Bán hàng (POS).
+    /// </summary>
     private void RefreshPaymentTotals()
     {
         OnPropertyChanged(nameof(KhachCanTra));
@@ -669,6 +723,9 @@ public class BanHangViewModel : BaseViewModel
         OnPropertyChanged(nameof(ThongBaoTienKhachThieu));
     }
 
+    /// <summary>
+    /// Khởi tạo hóa đơn tạm tính từ giỏ hàng hiện tại (chưa lưu cơ sở dữ liệu) và gửi sang PrintService để in trên màn hình Bán hàng (POS).
+    /// </summary>
     private void ExecutePrintTamTinh()
     {
         if (!CartItems.Any())
@@ -703,6 +760,9 @@ public class BanHangViewModel : BaseViewModel
         PrintService.PrintHoaDonBanHang(tempDonHang, chiTiets);
     }
 
+    /// <summary>
+    /// Kiểm tra điều kiện hợp lệ trước khi thanh toán gồm giỏ hàng không rỗng, mức giảm giá hợp lệ và đủ tiền khách đưa trên màn hình Bán hàng (POS).
+    /// </summary>
     private bool ValidateCheckoutInput()
     {
         if (!CartItems.Any())
@@ -736,6 +796,9 @@ public class BanHangViewModel : BaseViewModel
         return true;
     }
 
+    /// <summary>
+    /// Kiểm tra dữ liệu thanh toán và mở hộp thoại xác nhận thanh toán đơn hàng trên màn hình Bán hàng (POS).
+    /// </summary>
     private void ExecuteOpenCheckoutDialog(object? parameter)
     {
         if (!ValidateCheckoutInput())
@@ -743,6 +806,9 @@ public class BanHangViewModel : BaseViewModel
         IsCheckoutConfirmOpen = true;
     }
 
+    /// <summary>
+    /// Xử lý xác nhận thanh toán, lưu phiếu bán hàng kèm chi tiết xuống cơ sở dữ liệu và trừ tồn kho nguyên liệu tự động trên màn hình Bán hàng (POS).
+    /// </summary>
     private async Task ExecuteConfirmCheckoutAsync(object? parameter)
     {
         if (!ValidateCheckoutInput())
@@ -815,6 +881,9 @@ public class BanHangViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Đóng hộp thoại thông báo thanh toán thành công, làm mới giỏ hàng, đặt lại thông tin thanh toán và cập nhật thống kê cũng như trạng thái tồn kho trên màn hình Bán hàng (POS).
+    /// </summary>
     private async Task ExecuteCloseCheckoutSuccessAsync(object? parameter)
     {
         IsCheckoutSuccessOpen = false;
@@ -831,6 +900,9 @@ public class BanHangViewModel : BaseViewModel
     #endregion
 
     #region Đơn hàng
+    /// <summary>
+    /// Tải danh sách chi tiết món ăn của một phiếu bán hàng và mở hộp thoại xem chi tiết đơn hàng trên màn hình Bán hàng (POS).
+    /// </summary>
     private async Task ExecuteViewOrderDetailAsync(object? parameter)
     {
         if (parameter is not PhieuBanHang pb) return;
@@ -840,6 +912,9 @@ public class BanHangViewModel : BaseViewModel
         IsOrderDetailOpen = true;
     }
 
+    /// <summary>
+    /// Kiểm tra quy tắc giới hạn 24 giờ kể từ lúc tạo và mở hộp thoại xác nhận xóa phiếu bán hàng trên màn hình Bán hàng (POS).
+    /// </summary>
     private void ExecuteDeletePhieuBan(object? parameter)
     {
         if (parameter is not PhieuBanHang pb) return;
@@ -859,6 +934,9 @@ public class BanHangViewModel : BaseViewModel
         IsDeletePhieuBanDialogOpen = true;
     }
 
+    /// <summary>
+    /// Xác nhận xóa phiếu bán hàng, tự động hoàn trả nguyên liệu vào kho nếu đơn trong vòng 24 giờ và cập nhật lại thống kê cũng như tồn kho trên màn hình Bán hàng (POS).
+    /// </summary>
     private async Task ExecuteConfirmDeletePhieuBanAsync(object? parameter)
     {
         if (DeletingPhieuBan == null) return;
@@ -914,6 +992,9 @@ public class BanHangViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Kiểm tra giới hạn 24 giờ và mở hộp thoại chỉnh sửa phương thức thanh toán, ghi chú của phiếu bán hàng trên màn hình Bán hàng (POS).
+    /// </summary>
     private void ExecuteEditPhieuBan(object? parameter)
     {
         if (parameter is not PhieuBanHang pb) return;
@@ -938,6 +1019,9 @@ public class BanHangViewModel : BaseViewModel
         IsEditPhieuBanDialogOpen = true;
     }
 
+    /// <summary>
+    /// Lưu thông tin phương thức thanh toán và ghi chú đã chỉnh sửa của phiếu bán hàng xuống cơ sở dữ liệu và cập nhật danh sách trên màn hình Bán hàng (POS).
+    /// </summary>
     private async Task ExecuteSaveEditPhieuBanAsync(object? parameter)
     {
         if (EditingPhieuBan == null) return;

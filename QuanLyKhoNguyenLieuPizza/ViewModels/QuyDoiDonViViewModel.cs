@@ -189,6 +189,9 @@ public class QuyDoiDonViViewModel : BaseViewModel
         });
     }
 
+    /// <summary>
+    /// Mở popup cấu hình quy đổi đơn vị, tải danh sách đơn vị tính, nguyên liệu đang sử dụng và tự chọn mục đầu tiên.
+    /// </summary>
     public async Task OpenAsync()
     {
         IsOpen = true;
@@ -239,6 +242,9 @@ public class QuyDoiDonViViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Đóng popup cấu hình quy đổi đơn vị và xóa sạch trạng thái nguyên liệu cùng danh sách dòng quy đổi đang hiển thị.
+    /// </summary>
     private void Close()
     {
         IsOpen = false;
@@ -246,6 +252,9 @@ public class QuyDoiDonViViewModel : BaseViewModel
         QuyDoiRows.Clear();
     }
 
+    /// <summary>
+    /// Lọc danh sách nguyên liệu bên trái popup Quy đổi đơn vị theo loại nguyên liệu đang chọn.
+    /// </summary>
     private void ApplyFilter()
     {
         IEnumerable<QuyDoiNguyenLieuItem> filtered = _nguyenLieus;
@@ -258,6 +267,9 @@ public class QuyDoiDonViViewModel : BaseViewModel
         FilteredNguyenLieus = new ObservableCollection<QuyDoiNguyenLieuItem>(filtered);
     }
 
+    /// <summary>
+    /// Tải bảng hệ số quy đổi đơn vị cho nguyên liệu đang chọn và đặt đơn vị gốc lên dòng đầu tiên.
+    /// </summary>
     private async Task LoadQuyDoiForSelectedAsync()
     {
         if (SelectedNguyenLieu == null)
@@ -352,6 +364,9 @@ public class QuyDoiDonViViewModel : BaseViewModel
         catch { }
     }
 
+    /// <summary>
+    /// Kiểm tra trùng lặp đơn vị và thêm một dòng quy đổi mới vào bảng cấu hình cho nguyên liệu đang chọn.
+    /// </summary>
     private void AddNewRow()
     {
         if (SelectedNguyenLieu == null)
@@ -405,6 +420,9 @@ public class QuyDoiDonViViewModel : BaseViewModel
         SelectedNewDonVi = null;
     }
 
+    /// <summary>
+    /// Kiểm tra hợp lệ hệ số, lưu toàn bộ bảng quy đổi đơn vị và tự động quy đổi lại tồn kho khi thay đổi đơn vị chuẩn.
+    /// </summary>
     private async Task SaveAllAsync()
     {
         if (SelectedNguyenLieu == null) return;
@@ -513,6 +531,9 @@ public class QuyDoiDonViViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Kiểm tra điều kiện không phải đơn vị gốc, xác nhận và xóa dòng quy đổi đơn vị khỏi bảng cấu hình và cơ sở dữ liệu.
+    /// </summary>
     private async Task DeleteRowAsync(QuyDoiRowItem row)
     {
         // Không cho phép xóa đơn vị gốc

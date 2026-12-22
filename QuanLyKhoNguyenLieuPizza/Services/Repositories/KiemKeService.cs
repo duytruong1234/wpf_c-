@@ -10,6 +10,9 @@ public class KiemKeService : DatabaseContext
 {
     public KiemKeService(string connectionString) : base(connectionString) { }
 
+    /// <summary>
+    /// Đảm bảo các cột theo dõi số lượng còn theo lô và điều chỉnh kiểm kê tồn tại trên bảng CT_PhieuNhap và CT_PhieuKiemKe.
+    /// </summary>
     private async Task EnsureKiemKeSchemaAsync(SqlConnection conn, SqlTransaction? transaction = null)
     {
         var sql = @"
@@ -40,6 +43,9 @@ public class KiemKeService : DatabaseContext
 
     // DANH SÁCH PHIẾU KIỂM KÊ ═══════════════
 
+    /// <summary>
+    /// Truy vấn danh sách phiếu kiểm kê kho theo từ khóa tìm kiếm, khoảng ngày kiểm và trạng thái cho trang Quản lý kiểm kê.
+    /// </summary>
     public async Task<List<PhieuKiemKe>> GetPhieuKiemKesAsync(
         string? searchText = null,
         DateTime? tuNgay = null,
@@ -119,6 +125,9 @@ public class KiemKeService : DatabaseContext
 
     // CHI TIẾT PHIẾU KIỂM KÊ ═══════════════
 
+    /// <summary>
+    /// Lấy danh sách chi tiết kiểm kê kèm thông tin lô nhập, hạn sử dụng và đơn vị tính của một phiếu kiểm kê cho trang Quản lý kiểm kê.
+    /// </summary>
     public async Task<List<CT_PhieuKiemKe>> GetChiTietPhieuKiemKeAsync(int kiemKeId)
     {
         var result = new List<CT_PhieuKiemKe>();
@@ -194,6 +203,9 @@ public class KiemKeService : DatabaseContext
 
     // SINH MÃ PHIẾU ═══════════════
 
+    /// <summary>
+    /// Sinh mã phiếu kiểm kê tự động tăng dần theo định dạng PK000001 cho chức năng Lập phiếu kiểm kê.
+    /// </summary>
     public async Task<string> GenerateMaPhieuKiemAsync()
     {
         try
@@ -226,6 +238,9 @@ public class KiemKeService : DatabaseContext
 
     // LƯU PHIẾU KIỂM KÊ ═══════════════
 
+    /// <summary>
+    /// Thêm mới hoặc cập nhật phiếu kiểm kê đang ở trạng thái Bản Nháp cùng danh sách chi tiết chênh lệch cho trang Quản lý kiểm kê.
+    /// </summary>
     public async Task<int> SavePhieuKiemKeAsync(PhieuKiemKe phieuKiemKe, List<CT_PhieuKiemKe> chiTiets)
     {
         using var conn = GetConnection();
@@ -318,6 +333,9 @@ public class KiemKeService : DatabaseContext
 
     // GỬI DUYỆT ═══════════════
 
+    /// <summary>
+    /// Chuyển phiếu kiểm kê từ trạng thái Bản Nháp sang Chờ Duyệt và lưu chữ ký nhân viên kiểm kê cho trang Quản lý kiểm kê.
+    /// </summary>
     public async Task<bool> SubmitPhieuKiemKeAsync(int kiemKeId, string? chuKyKiem = null)
     {
         try
@@ -343,6 +361,9 @@ public class KiemKeService : DatabaseContext
 
     // DUYỆT PHIẾU + AUTO-GEN NHẬP/XUẤT ═══════════════
 
+    /// <summary>
+    /// Duyệt phiếu kiểm kê, tự động sinh phiếu nhập hoặc phiếu xuất điều chỉnh chênh lệch, trừ lô hao hụt và cập nhật tồn kho cho trang Quản lý kiểm kê.
+    /// </summary>
     public async Task<bool> ApprovePhieuKiemKeAsync(int kiemKeId, int nhanVienDuyetId, string? chuKyDuyet = null, string? ghiChuDuyet = null)
     {
         using var conn = GetConnection();
@@ -511,6 +532,9 @@ public class KiemKeService : DatabaseContext
 
     // HỦY PHIẾU ═══════════════
 
+    /// <summary>
+    /// Từ chối và chuyển trạng thái phiếu kiểm kê đang Chờ Duyệt sang Đã Hủy kèm ghi chú duyệt cho trang Quản lý kiểm kê.
+    /// </summary>
     public async Task<bool> RejectPhieuKiemKeAsync(int kiemKeId, int nhanVienDuyetId, string? ghiChuDuyet = null)
     {
         try
@@ -538,6 +562,9 @@ public class KiemKeService : DatabaseContext
 
     // LẤY NGUYÊN LIỆU + TỒN KHO CHO KIỂM KÊ ═══════════════
 
+    /// <summary>
+    /// Lấy danh sách nguyên liệu đang hoạt động kèm số lượng tồn kho và đơn vị kho hiện tại để chọn kiểm kê trên trang Quản lý kiểm kê.
+    /// </summary>
     public async Task<List<NguyenLieu>> GetNguyenLieusForKiemKeAsync()
     {
         var result = new List<NguyenLieu>();
@@ -592,6 +619,9 @@ public class KiemKeService : DatabaseContext
 
     // YÊU CẦU ĐẾM LẠI ═══════════════
 
+    /// <summary>
+    /// Yêu cầu kiểm đếm lại bằng cách trả phiếu kiểm kê từ trạng thái Chờ Duyệt về Bản Nháp kèm ghi chú phản hồi cho trang Quản lý kiểm kê.
+    /// </summary>
     public async Task<bool> RequestRecountPhieuKiemKeAsync(int kiemKeId, int nhanVienDuyetId, string? ghiChuDuyet = null)
     {
         try
@@ -619,6 +649,9 @@ public class KiemKeService : DatabaseContext
 
     // XÓA PHIẾU KIỂM KÊ ═══════════════
 
+    /// <summary>
+    /// Xóa phiếu kiểm kê cùng chi tiết khi phiếu đang ở trạng thái Bản Nháp cho trang Quản lý kiểm kê.
+    /// </summary>
     public async Task<bool> DeletePhieuKiemKeAsync(int kiemKeId)
     {
         using var conn = GetConnection();
@@ -666,6 +699,9 @@ public class KiemKeService : DatabaseContext
 
     // HELPER: ĐIỀU CHỈNH TỒN KHO ═══════════════
 
+    /// <summary>
+    /// Trừ số lượng còn lại trực tiếp trên đúng lô nhập hoặc theo hạn sử dụng tương ứng khi duyệt hao hụt kiểm kê.
+    /// </summary>
     private async Task DeductLoKiemKeAsync(
         SqlConnection conn,
         SqlTransaction transaction,
@@ -770,6 +806,9 @@ public class KiemKeService : DatabaseContext
         }
     }
 
+    /// <summary>
+    /// Điều chỉnh tăng hoặc giảm số lượng tồn kho tổng của nguyên liệu theo giá trị chênh lệch khi duyệt phiếu kiểm kê.
+    /// </summary>
     private async Task AdjustTonKhoAsync(SqlConnection conn, SqlTransaction transaction, int nguyenLieuId, decimal chenhLech, int? donViKhoId)
     {
         // Kiểm tra tồn kho đã tồn tại chưa
@@ -800,6 +839,9 @@ public class KiemKeService : DatabaseContext
         }
     }
 
+    /// <summary>
+    /// Lấy danh sách các lô nhập đã duyệt còn tồn kho theo hạn sử dụng tăng dần của một nguyên liệu cho trang Quản lý kiểm kê.
+    /// </summary>
     public async Task<List<LoKiemKeOption>> GetLoHangsForKiemKeAsync(int nguyenLieuId)
     {
         var result = new List<LoKiemKeOption>();

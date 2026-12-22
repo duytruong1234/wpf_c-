@@ -80,11 +80,17 @@ namespace QuanLyKhoNguyenLieuPizza.Services
         }
 
         // Giữ lại method cũ cho backward compatibility (trả về list rỗng)
+        /// <summary>
+        /// Phương thức tương thích ngược trả về danh sách quận/huyện rỗng do cấu trúc hành chính mới không còn cấp quận/huyện cho biểu mẫu chọn địa chỉ.
+        /// </summary>
         public Task<List<ApiDistrict>> GetDistrictsAsync(int provinceCode)
         {
             return Task.FromResult(new List<ApiDistrict>());
         }
 
+        /// <summary>
+        /// Phương thức tương thích ngược trả về danh sách phường/xã rỗng theo mã quận/huyện cũ cho biểu mẫu chọn địa chỉ.
+        /// </summary>
         public Task<List<ApiWard>> GetWardsAsync(int districtCode)
         {
             return Task.FromResult(new List<ApiWard>());

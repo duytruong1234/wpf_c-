@@ -47,11 +47,17 @@ public abstract class BaseViewModel : INotifyPropertyChanged
 
     #endregion
 
+    /// <summary>
+    /// Phát sự kiện PropertyChanged để cập nhật ràng buộc dữ liệu (data binding) lên giao diện từ lớp ViewModel cơ sở.
+    /// </summary>
     protected virtual void OnPropertyChanged([CallerMemberName] string? propertyName = null)
     {
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
     }
 
+    /// <summary>
+    /// Cập nhật giá trị trường dữ liệu và phát thông báo thay đổi thuộc tính nếu giá trị mới khác giá trị cũ trong lớp ViewModel cơ sở.
+    /// </summary>
     protected bool SetProperty<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)
     {
         if (EqualityComparer<T>.Default.Equals(field, value))

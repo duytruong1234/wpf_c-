@@ -192,6 +192,9 @@ public class NhaCungCapViewModel : BaseViewModel
 
     private CancellationTokenSource? _wardLoadCts;
 
+    /// <summary>
+    /// Tải danh sách phường xã theo tỉnh hoặc quận huyện với cơ chế hủy tác vụ cũ để tránh xung đột dữ liệu trên form Nhà cung cấp.
+    /// </summary>
     private async Task LoadWardsSafelyAsync(Func<Task<List<ApiWard>>> loader)
     {
         _wardLoadCts?.Cancel();
@@ -499,6 +502,9 @@ public class NhaCungCapViewModel : BaseViewModel
     }
 
     #region Phương thức
+    /// <summary>
+    /// Tải dữ liệu ban đầu cho màn hình Quản lý nhà cung cấp kèm trạng thái đang tải.
+    /// </summary>
     private async Task LoadDataAsync()
     {
         IsLoading = true;
@@ -513,6 +519,9 @@ public class NhaCungCapViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Tải và lọc danh sách nhà cung cấp theo từ khóa tìm kiếm, trạng thái hợp tác và cập nhật số lượng thống kê.
+    /// </summary>
     private async Task LoadNhaCungCapsAsync()
     {
         try
@@ -541,6 +550,9 @@ public class NhaCungCapViewModel : BaseViewModel
         catch { }
     }
 
+    /// <summary>
+    /// Đặt lại bộ lọc tìm kiếm và trạng thái hợp tác trên màn hình Quản lý nhà cung cấp về mặc định.
+    /// </summary>
     private void ClearFilter()
     {
         SearchText = string.Empty;
@@ -548,6 +560,9 @@ public class NhaCungCapViewModel : BaseViewModel
         FilterNgungHopTac = false;
     }
 
+    /// <summary>
+    /// Khởi tạo biểu mẫu trống, tải danh mục địa giới hành chính và mở hộp thoại thêm mới nhà cung cấp.
+    /// </summary>
     private void OpenCreateDialog()
     {
         IsCreateMode = true;
@@ -566,6 +581,9 @@ public class NhaCungCapViewModel : BaseViewModel
         IsDialogOpen = true;
     }
 
+    /// <summary>
+    /// Nạp thông tin và phân tách địa chỉ của nhà cung cấp được chọn lên biểu mẫu để chỉnh sửa.
+    /// </summary>
     private void OpenEditDialog(object? parameter)
     {
         if (parameter is NhaCungCap ncc)
@@ -585,6 +603,9 @@ public class NhaCungCapViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Nạp danh sách tỉnh thành, phường xã và chọn sẵn địa giới hành chính tương ứng trên form Nhà cung cấp.
+    /// </summary>
     private async Task SetupAddressAsync(string provinceName, string districtName, string wardName)
     {
         _isProgrammaticAddressUpdate = true;
@@ -615,6 +636,9 @@ public class NhaCungCapViewModel : BaseViewModel
         _isProgrammaticAddressUpdate = false;
     }
 
+    /// <summary>
+    /// Phân tách chuỗi địa chỉ đầy đủ của nhà cung cấp thành các trường địa chỉ chi tiết, thôn xóm, phường xã và tỉnh thành phố.
+    /// </summary>
     private void ParseDiaChi(string? diaChi)
     {
         FormTinhTP = string.Empty;
@@ -651,6 +675,9 @@ public class NhaCungCapViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Ghép các trường địa chỉ chi tiết, thôn xóm, phường xã và tỉnh thành phố thành chuỗi địa chỉ đầy đủ cho nhà cung cấp.
+    /// </summary>
     private void ComposeDiaChi()
     {
         var parts = new List<string>();
@@ -661,6 +688,9 @@ public class NhaCungCapViewModel : BaseViewModel
         FormDiaChi = string.Join(", ", parts);
     }
 
+    /// <summary>
+    /// Xóa trắng toàn bộ các trường nhập liệu địa chỉ trên form thêm hoặc sửa nhà cung cấp.
+    /// </summary>
     private void ResetDiaChi()
     {
         FormTinhTP = string.Empty;
@@ -671,6 +701,9 @@ public class NhaCungCapViewModel : BaseViewModel
         FormDiaChi = string.Empty;
     }
 
+    /// <summary>
+    /// Mở hộp thoại xác nhận thay đổi trạng thái đang hợp tác hoặc ngừng hợp tác của nhà cung cấp được chọn.
+    /// </summary>
     private void OpenStatusDialog(object? parameter)
     {
         if (parameter is NhaCungCap ncc)
@@ -680,6 +713,9 @@ public class NhaCungCapViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Tải danh sách nguyên liệu mà nhà cung cấp cung ứng và mở hộp thoại xem chi tiết nhà cung cấp.
+    /// </summary>
     private async Task ViewDetailAsync(object? parameter)
     {
         int nhaCungCapId = 0;
@@ -706,6 +742,9 @@ public class NhaCungCapViewModel : BaseViewModel
         catch { }
     }
 
+    /// <summary>
+    /// Kiểm tra hợp lệ tên nhà cung cấp, địa chỉ, số điện thoại và định dạng email trước khi lưu.
+    /// </summary>
     private bool ValidateForm()
     {
         bool isValid = true;
@@ -788,6 +827,9 @@ public class NhaCungCapViewModel : BaseViewModel
         return isValid;
     }
 
+    /// <summary>
+    /// Ghép địa chỉ, kiểm tra dữ liệu biểu mẫu và lưu thông tin thêm mới hoặc cập nhật nhà cung cấp vào cơ sở dữ liệu.
+    /// </summary>
     private async Task SaveNhaCungCapAsync()
     {
         ComposeDiaChi();
@@ -822,6 +864,9 @@ public class NhaCungCapViewModel : BaseViewModel
         catch { }
     }
 
+    /// <summary>
+    /// Chuyển đổi trạng thái hợp tác của nhà cung cấp đang chọn xuống cơ sở dữ liệu và tải lại danh sách.
+    /// </summary>
     private async Task ToggleStatusAsync()
     {
         if (SelectedNhaCungCap == null) return;
@@ -840,6 +885,9 @@ public class NhaCungCapViewModel : BaseViewModel
         catch { }
     }
 
+    /// <summary>
+    /// Xác nhận và xóa nhà cung cấp được chọn khỏi cơ sở dữ liệu cùng danh sách hiển thị.
+    /// </summary>
     private async Task DeleteNhaCungCapAsync(object? parameter)
     {
         if (parameter is not NhaCungCap ncc) return;
@@ -861,6 +909,9 @@ public class NhaCungCapViewModel : BaseViewModel
         catch { }
     }
 
+    /// <summary>
+    /// Đóng hộp thoại thêm hoặc sửa nhà cung cấp và đặt lại toàn bộ trường dữ liệu cùng thông báo lỗi.
+    /// </summary>
     private void CloseDialog()
     {
         IsDialogOpen = false;
@@ -879,6 +930,9 @@ public class NhaCungCapViewModel : BaseViewModel
         SelectedNhaCungCap = null;
     }
 
+    /// <summary>
+    /// Tải danh sách nguyên liệu và đơn vị tính để mở hộp thoại thêm nguyên liệu cung ứng cho nhà cung cấp.
+    /// </summary>
     private async Task OpenAddNLDialogAsync()
     {
         try
@@ -898,6 +952,9 @@ public class NhaCungCapViewModel : BaseViewModel
         catch { }
     }
 
+    /// <summary>
+    /// Nạp nguyên liệu và giá nhập hiện tại lên hộp thoại để chỉnh sửa giá cung ứng của nhà cung cấp.
+    /// </summary>
     private async Task OpenEditNLDialogAsync(object? parameter)
     {
         if (parameter is not NguyenLieu nl) return;
@@ -921,6 +978,9 @@ public class NhaCungCapViewModel : BaseViewModel
         catch { }
     }
 
+    /// <summary>
+    /// Kiểm tra giá nhập hợp lệ và lưu liên kết nguyên liệu cùng đơn giá nhập cho nhà cung cấp đang xem.
+    /// </summary>
     private async Task SaveAddNLAsync()
     {
         if (SelectedNhaCungCap == null || SelectedNguyenLieuToAdd == null)
@@ -947,6 +1007,9 @@ public class NhaCungCapViewModel : BaseViewModel
         catch { }
     }
 
+    /// <summary>
+    /// Xác nhận và gỡ bỏ một nguyên liệu khỏi danh mục cung ứng của nhà cung cấp đang xem.
+    /// </summary>
     private async Task DeleteNLFromNCCAsync(object? parameter)
     {
         if (SelectedNhaCungCap == null) return;

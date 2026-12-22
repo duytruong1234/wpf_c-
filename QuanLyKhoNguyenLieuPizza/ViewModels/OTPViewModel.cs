@@ -112,6 +112,9 @@ public class OTPViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Tạo mã OTP 6 chữ số mới và gửi qua email đến người dùng trên màn hình Xác thực OTP.
+    /// </summary>
     private async Task SendOTPAsync()
     {
         IsLoading = true;
@@ -144,6 +147,9 @@ public class OTPViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Khởi động bộ đếm ngược 5 phút và tạm khóa chức năng gửi lại mã trên màn hình Xác thực OTP.
+    /// </summary>
     private void StartCountdown()
     {
         _remainingSeconds = 300; // 5 phút
@@ -151,6 +157,9 @@ public class OTPViewModel : BaseViewModel
         _timer.Start();
     }
 
+    /// <summary>
+    /// Giảm thời gian đếm ngược mỗi giây và mở lại nút gửi lại mã OTP khi hết thời gian chờ trên màn hình Xác thực OTP.
+    /// </summary>
     private void Timer_Tick(object? sender, EventArgs e)
     {
         _remainingSeconds--;
@@ -169,6 +178,9 @@ public class OTPViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Kiểm tra điều kiện cho phép xác nhận khi mã OTP có đủ 6 ký tự và không đang xử lý trên màn hình Xác thực OTP.
+    /// </summary>
     private bool CanExecuteVerifyOTP(object? parameter)
     {
         return !string.IsNullOrWhiteSpace(OTPCode) &&
@@ -176,6 +188,9 @@ public class OTPViewModel : BaseViewModel
                !IsLoading;
     }
 
+    /// <summary>
+    /// Kiểm tra tính hợp lệ của mã OTP đã nhập với EmailService và phát sự kiện chuyển sang màn hình Đổi mật khẩu nếu hợp lệ.
+    /// </summary>
     private void ExecuteVerifyOTP(object? parameter)
     {
         ErrorMessage = string.Empty;
@@ -238,6 +253,9 @@ public class OTPViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Kiểm tra email và gửi lại mã OTP mới kèm khởi động lại bộ đếm ngược trên màn hình Xác thực OTP.
+    /// </summary>
     private async Task ExecuteResendOTPAsync()
     {
         if (string.IsNullOrWhiteSpace(Email))

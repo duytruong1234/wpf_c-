@@ -79,6 +79,9 @@ public class MainViewModel : BaseViewModel
         CurrentView = _loginViewModel;
     }
 
+    /// <summary>
+    /// Chuyển sang màn hình nhập mã OTP và gửi mã xác thực tới email sau khi xác minh thông tin tài khoản thành công trên cửa sổ chính.
+    /// </summary>
     private async void OnVerifyInfoSuccess(string email)
     {
         try
@@ -107,6 +110,9 @@ public class MainViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Khởi tạo ShellViewModel gắn sự kiện đăng xuất, đổi mật khẩu và chuyển sang giao diện làm việc chính sau khi đăng nhập thành công.
+    /// </summary>
     private void OnLoginSuccess()
     {
         // Tạo ShellViewModel SAU khi đăng nhập thành công, khi CurrentUserSession đã được điền
@@ -117,6 +123,9 @@ public class MainViewModel : BaseViewModel
         CurrentView = _shellViewModel;
     }
 
+    /// <summary>
+    /// Kiểm tra email tài khoản đang đăng nhập và điều hướng từ màn hình chính (Shell) sang màn hình Đổi mật khẩu.
+    /// </summary>
     private void OnShellChangePassword()
     {
         var email = CurrentUserSession.Instance.CurrentUser?.NhanVien?.Email;
@@ -136,6 +145,9 @@ public class MainViewModel : BaseViewModel
         CurrentView = _changePasswordViewModel;
     }
 
+    /// <summary>
+    /// Hủy đăng ký sự kiện của ShellViewModel, xóa phiên đăng nhập hiện tại và đưa ứng dụng về màn hình Đăng nhập.
+    /// </summary>
     private void OnLogout()
     {
         // Xóa shell view model khi đăng xuất

@@ -10,6 +10,9 @@ public class PhieuNhapService : DatabaseContext
 {
     public PhieuNhapService(string connectionString) : base(connectionString) { }
 
+    /// <summary>
+    /// Truy vấn danh sách phiếu nhập kho theo bộ lọc từ khóa, nhân viên, nhà cung cấp, khoảng ngày và trạng thái cho trang Quản lý phiếu nhập.
+    /// </summary>
     public async Task<List<PhieuNhap>> GetPhieuNhapsAsync(
         string? searchText = null,
         int? nhanVienId = null,
@@ -140,6 +143,9 @@ public class PhieuNhapService : DatabaseContext
         return result;
     }
 
+    /// <summary>
+    /// Lấy thông tin chi tiết một phiếu nhập kho kèm nhân viên lập, nhân viên duyệt và nhà cung cấp theo PhieuNhapID cho trang Quản lý phiếu nhập.
+    /// </summary>
     public async Task<PhieuNhap?> GetPhieuNhapByIdAsync(int phieuNhapId)
     {
         try
@@ -210,6 +216,9 @@ public class PhieuNhapService : DatabaseContext
         return null;
     }
 
+    /// <summary>
+    /// Lấy danh sách chi tiết nguyên liệu, hạn sử dụng và hệ số quy đổi đơn vị của một phiếu nhập kho cho trang Quản lý phiếu nhập.
+    /// </summary>
     public async Task<List<CT_PhieuNhap>> GetChiTietPhieuNhapAsync(int phieuNhapId)
     {
         var result = new List<CT_PhieuNhap>();
@@ -280,6 +289,9 @@ public class PhieuNhapService : DatabaseContext
         return result;
     }
 
+    /// <summary>
+    /// Lấy danh sách nguyên liệu đang hoạt động được cung cấp bởi một nhà cung cấp kèm giá nhập cho màn hình Lập phiếu nhập.
+    /// </summary>
     public async Task<List<NguyenLieu>> GetNguyenLieusByNhaCungCapAsync(int nhaCungCapId)
     {
         var result = new List<NguyenLieu>();
@@ -346,6 +358,9 @@ public class PhieuNhapService : DatabaseContext
         return result;
     }
 
+    /// <summary>
+    /// Lấy toàn bộ nguyên liệu đang hoạt động kèm nhà cung cấp và đơn giá nhập cập nhật gần nhất cho màn hình Lập phiếu nhập.
+    /// </summary>
     public async Task<List<NguyenLieu>> GetAllNguyenLieusWithPriceAsync()
     {
         var result = new List<NguyenLieu>();
@@ -416,6 +431,9 @@ public class PhieuNhapService : DatabaseContext
         return result;
     }
 
+    /// <summary>
+    /// Sinh mã phiếu nhập kho tự động tăng dần theo định dạng PN000001 cho chức năng Tạo phiếu nhập.
+    /// </summary>
     public async Task<string> GenerateMaPhieuNhapAsync()
     {
         try
@@ -446,6 +464,9 @@ public class PhieuNhapService : DatabaseContext
         }
     }
 
+    /// <summary>
+    /// Lưu mới hoặc cập nhật phiếu nhập kho ở trạng thái Chờ duyệt cùng các dòng chi tiết trong một giao dịch cho trang Quản lý phiếu nhập.
+    /// </summary>
     public async Task<int> SavePhieuNhapAsync(PhieuNhap phieuNhap, List<CT_PhieuNhap> chiTiets)
     {
         using var conn = GetConnection();
@@ -543,6 +564,9 @@ public class PhieuNhapService : DatabaseContext
         }
     }
 
+    /// <summary>
+    /// Duyệt phiếu nhập kho, lưu chữ ký số, khởi tạo số lượng còn theo lô và cộng quy đổi vào tồn kho cho trang Quản lý phiếu nhập.
+    /// </summary>
     public async Task<bool> ApprovePhieuNhapAsync(int phieuNhapId, int nhanVienDuyetId, string? chuKySo = null)
     {
         using var conn = GetConnection();
@@ -620,6 +644,9 @@ public class PhieuNhapService : DatabaseContext
         }
     }
 
+    /// <summary>
+    /// Hủy phiếu nhập kho đang ở trạng thái Chờ duyệt kèm lý do hủy và chữ ký xác nhận cho trang Quản lý phiếu nhập.
+    /// </summary>
     public async Task<bool> CancelPhieuNhapAsync(int phieuNhapId, int nguoiHuyId, string? lyDoHuy = null, string? chuKyHuy = null)
     {
         try
@@ -645,6 +672,9 @@ public class PhieuNhapService : DatabaseContext
         }
     }
 
+    /// <summary>
+    /// Cộng số lượng nguyên liệu đã quy đổi về đơn vị chuẩn vào bảng TonKho hoặc tạo mới bản ghi tồn kho khi duyệt phiếu nhập.
+    /// </summary>
     private async Task UpdateTonKhoOnNhapAsync(SqlConnection conn, SqlTransaction transaction, int nguyenLieuId, decimal soLuong)
     {
         // Lấy DonViID chuẩn: ưu tiên QuyDoiDonVi (LaDonViChuan=1), fallback về NguyenLieu.DonViID
@@ -691,6 +721,9 @@ public class PhieuNhapService : DatabaseContext
         }
     }
 
+    /// <summary>
+    /// Xóa phiếu nhập kho và hoàn tác số lượng tồn kho nếu phiếu đã duyệt và lô hàng chưa bị tiêu thụ cho trang Quản lý phiếu nhập.
+    /// </summary>
     public async Task<bool> DeletePhieuNhapAsync(int phieuNhapId)
     {
         using var conn = GetConnection();
@@ -821,6 +854,9 @@ public class PhieuNhapService : DatabaseContext
         }
     }
 
+    /// <summary>
+    /// Lấy danh sách nhân viên đang hoạt động dùng cho bộ lọc và chọn người lập phiếu trên các màn hình Nhập kho, Xuất kho và Kiểm kê.
+    /// </summary>
     public async Task<List<NhanVien>> GetNhanViensAsync()
     {
         var result = new List<NhanVien>();
@@ -857,6 +893,9 @@ public class PhieuNhapService : DatabaseContext
         return result;
     }
 
+    /// <summary>
+    /// Tính tổng giá trị tiền nhập kho theo bộ lọc nhân viên, nhà cung cấp và khoảng thời gian cho trang Quản lý phiếu nhập.
+    /// </summary>
     public async Task<decimal> GetTotalTongTienPhieuNhapAsync(
         int? nhanVienId = null,
         int? nhaCungCapId = null,

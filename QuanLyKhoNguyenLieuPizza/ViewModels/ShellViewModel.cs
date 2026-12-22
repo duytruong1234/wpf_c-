@@ -266,6 +266,9 @@ public class ShellViewModel : BaseViewModel
         return vm;
     }
 
+    /// <summary>
+    /// Thiết lập quyền hiển thị các mục menu và thanh điều hướng dựa trên chức vụ của nhân viên đang đăng nhập trong khung giao diện chính (Shell).
+    /// </summary>
     private void SetupRoleBasedPermissions()
     {
         var nhanVien = CurrentUserSession.Instance.CurrentUser?.NhanVien;
@@ -373,6 +376,9 @@ public class ShellViewModel : BaseViewModel
         OnPropertyChanged(nameof(CanViewBanHangSection));
     }
 
+    /// <summary>
+    /// Điều hướng đến màn hình mặc định đầu tiên mà người dùng có quyền truy cập sau khi vào khung giao diện chính (Shell).
+    /// </summary>
     private void NavigateToDefaultView()
     {
         // Điều hướng đến màn hình đầu tiên có sẵn dựa trên quyền
@@ -409,6 +415,9 @@ public class ShellViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Cập nhật họ tên, chức vụ và ảnh đại diện người dùng hiển thị trên thanh tiêu đề từ phiên đăng nhập hiện tại trong khung giao diện chính (Shell).
+    /// </summary>
     private void RefreshUserInfo()
     {
         TenNguoiDung = CurrentUserSession.Instance.CurrentUser?.NhanVien?.HoTen ?? "Người dùng";
@@ -417,12 +426,18 @@ public class ShellViewModel : BaseViewModel
         OnPropertyChanged(nameof(HasAvatar));
     }
 
+    /// <summary>
+    /// Làm mới dữ liệu hồ sơ cá nhân và mở hộp thoại thông tin tài khoản người dùng trên khung giao diện chính (Shell).
+    /// </summary>
     private void ShowProfile()
     {
         ProfileViewModel.RefreshData();
         IsProfileOpen = true;
     }
 
+    /// <summary>
+    /// Xử lý lệnh điều hướng từ thanh menu bên trái bằng cách gán mục menu đang được chọn trong khung giao diện chính (Shell).
+    /// </summary>
     private void ExecuteNavigate(object? parameter)
     {
         if (parameter is string menuItem)
@@ -431,6 +446,9 @@ public class ShellViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Kiểm tra quyền truy cập của người dùng hiện tại đối với từng mã màn hình trên thanh điều hướng của khung giao diện chính (Shell).
+    /// </summary>
     private bool CanAccessMenuItem(string menuItem) => menuItem switch
     {
         "BaoCaoThongKe" => CanViewBaoCaoThongKe,
@@ -450,6 +468,9 @@ public class ShellViewModel : BaseViewModel
         _ => false
     };
 
+    /// <summary>
+    /// Khởi tạo lười (lazy-load) hoặc tái sử dụng ViewModel tương ứng để hiển thị nội dung màn hình được chọn trong khung giao diện chính (Shell).
+    /// </summary>
     private void NavigateToContent(string menuItem)
     {
         if (!CanAccessMenuItem(menuItem))
@@ -477,6 +498,9 @@ public class ShellViewModel : BaseViewModel
         };
     }
 
+    /// <summary>
+    /// Khởi tạo mới hoặc làm mới dữ liệu kỳ báo cáo cho màn hình Tiêu hao và Dự báo khi người dùng điều hướng đến từ khung giao diện chính (Shell).
+    /// </summary>
     private TieuHaoDuBaoViewModel GetOrRefreshTieuHaoDuBaoViewModel()
     {
         if (_tieuHaoDuBaoViewModel == null)
@@ -490,6 +514,9 @@ public class ShellViewModel : BaseViewModel
         return _tieuHaoDuBaoViewModel;
     }
 
+    /// <summary>
+    /// Khởi tạo lười TonKhoViewModel và đăng ký các sự kiện chuyển nhanh sang màn hình Phiếu nhập, chi tiết phiếu nhập và Phiếu xuất từ khung giao diện chính (Shell).
+    /// </summary>
     private TonKhoViewModel CreateTonKhoViewModel()
     {
         if (_tonKhoViewModel == null)
@@ -502,6 +529,9 @@ public class ShellViewModel : BaseViewModel
         return _tonKhoViewModel;
     }
 
+    /// <summary>
+    /// Chuyển từ màn hình Tồn kho sang màn hình Phiếu nhập và mở trực tiếp hộp thoại chi tiết của phiếu nhập theo mã được chỉ định.
+    /// </summary>
     private void NavigateToPhieuNhapDetail(int phieuNhapId)
     {
         if (!CanViewPhieuNhap)
@@ -516,6 +546,9 @@ public class ShellViewModel : BaseViewModel
         phieuNhapViewModel.ViewDetailCommand.Execute(phieuNhapId);
     }
 
+    /// <summary>
+    /// Khởi tạo lười DonHangViewModel và gắn sự kiện chuyển nhanh sang màn hình Bán hàng (POS) trong khung giao diện chính (Shell).
+    /// </summary>
     private DonHangViewModel CreateDonHangViewModel()
     {
         if (_donHangViewModel == null)

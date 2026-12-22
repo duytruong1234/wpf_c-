@@ -497,6 +497,9 @@ public class TonKhoViewModel : BaseViewModel
         CanViewXuatKho = !isNhanVienKho;
     }
 
+    /// <summary>
+    /// Khởi tạo tất cả các lệnh điều khiển cho màn hình Quản lý tồn kho và các popup liên quan.
+    /// </summary>
     private void InitializeCommands()
     {
         OpenQuyDoiPopupCommand = new RelayCommand(_ => IsQuyDoiPopupOpen = true);
@@ -639,6 +642,9 @@ public class TonKhoViewModel : BaseViewModel
         });
     }
 
+    /// <summary>
+    /// Lọc danh sách tồn kho theo từ khóa tìm kiếm và mức độ tồn trên màn hình Quản lý tồn kho.
+    /// </summary>
     private void ApplyFilters()
     {
         // Tính toán filter ngoài UI thread, chỉ swap collection trên UI
@@ -683,6 +689,9 @@ public class TonKhoViewModel : BaseViewModel
 
     }
 
+    /// <summary>
+    /// Mở popup chỉnh sửa số lượng tồn kho cho nguyên liệu được chọn trên màn hình Quản lý tồn kho.
+    /// </summary>
     private void ExecuteOpenEditPopup(object? parameter)
     {
         if (parameter is TonKhoItemViewModel item)
@@ -695,6 +704,9 @@ public class TonKhoViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Kiểm tra hợp lệ và lưu số lượng tồn kho đã chỉnh sửa vào cơ sở dữ liệu trên màn hình Quản lý tồn kho.
+    /// </summary>
     private async Task ExecuteSaveEditAsync()
     {
         if (SelectedNguyenLieu == null) return;
@@ -727,6 +739,9 @@ public class TonKhoViewModel : BaseViewModel
         catch { }
     }
 
+    /// <summary>
+    /// Xác định mức độ tồn kho (Hết hàng, Thấp, Trung bình, Cao) dựa trên số lượng tồn đã quy đổi về đơn vị gốc.
+    /// </summary>
     private string GetMucDoTonKho(decimal soLuong, decimal heSoChuan = 1m)
     {
         if (soLuong <= 0) return "Hết hàng";
@@ -735,6 +750,9 @@ public class TonKhoViewModel : BaseViewModel
         return soLuongGoc < 20 ? "Thấp" : (soLuongGoc < 50 ? "Trung bình" : "Cao");
     }
 
+    /// <summary>
+    /// Tải toàn bộ dữ liệu loại nguyên liệu, đơn vị tính, danh sách tồn kho và cảnh báo hạn sử dụng cho màn hình Quản lý tồn kho.
+    /// </summary>
     private async Task LoadDataAsync()
     {
         try
@@ -797,6 +815,9 @@ public class TonKhoViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Tải danh sách tồn kho nguyên liệu từ cơ sở dữ liệu và cập nhật bảng hiển thị trên màn hình Quản lý tồn kho.
+    /// </summary>
     private async Task LoadTonKhoAsync()
     {
         var tonKhos = await _databaseService.GetTonKhosAsync();
@@ -828,6 +849,9 @@ public class TonKhoViewModel : BaseViewModel
         });
     }
 
+    /// <summary>
+    /// Lọc danh sách nguyên liệu theo loại đã chọn trong popup cấu hình hệ số quy đổi đơn vị.
+    /// </summary>
     private async Task FilterNguyenLieuAsync()
     {
         try
@@ -865,6 +889,9 @@ public class TonKhoViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Cập nhật nguyên liệu đang được chọn trong popup cấu hình hệ số quy đổi đơn vị.
+    /// </summary>
     private void ExecuteSelectNguyenLieu(object? parameter)
     {
         if (parameter is TonKhoItemViewModel item)
@@ -873,6 +900,9 @@ public class TonKhoViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Tải bảng hệ số quy đổi đơn vị của nguyên liệu đang chọn trong popup Quy đổi đơn vị.
+    /// </summary>
     private async Task LoadQuyDoiDonViAsync()
     {
         QuyDoiDonVis.Clear();
@@ -972,6 +1002,9 @@ public class TonKhoViewModel : BaseViewModel
         catch { }
     }
 
+    /// <summary>
+    /// Lưu các thay đổi hệ số quy đổi và tự động quy đổi lại tồn kho khi thay đổi đơn vị chuẩn.
+    /// </summary>
     private async Task ExecuteSaveAsync()
     {
         if (SelectedNguyenLieu == null) return;
@@ -1090,6 +1123,9 @@ public class TonKhoViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Kiểm tra hợp lệ và thêm mới một dòng hệ số quy đổi đơn vị cho nguyên liệu đang chọn.
+    /// </summary>
     private async Task ExecuteSaveNewQuyDoiAsync()
     {
         // Validate: phải chọn nguyên liệu
@@ -1184,6 +1220,9 @@ public class TonKhoViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Kích hoạt thao tác mở popup chỉnh sửa tồn kho cho dòng nguyên liệu được chọn.
+    /// </summary>
     private void ExecuteEditItem(object? parameter)
     {
         if (parameter is TonKhoItemViewModel item)
@@ -1192,6 +1231,9 @@ public class TonKhoViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Xác nhận và xóa nguyên liệu được chọn khỏi cơ sở dữ liệu và danh sách tồn kho.
+    /// </summary>
     private async Task ExecuteDeleteItemAsync(object? parameter)
     {
         if (parameter is TonKhoItemViewModel item)
@@ -1220,6 +1262,9 @@ public class TonKhoViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Bật chế độ chỉnh sửa trực tiếp cho danh sách hệ số quy đổi đơn vị trong popup Quy đổi đơn vị.
+    /// </summary>
     private void ExecuteEditQuyDoi(object? parameter)
     {
         if (parameter is QuyDoiDonViItemViewModel quyDoi)
@@ -1229,6 +1274,9 @@ public class TonKhoViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Đặt đơn vị quy đổi được chọn làm đơn vị chuẩn duy nhất bằng cách bỏ chọn các đơn vị khác.
+    /// </summary>
     private void ExecuteSetDonViChuan(object? parameter)
     {
         if (parameter is QuyDoiDonViItemViewModel selectedItem)
@@ -1244,6 +1292,9 @@ public class TonKhoViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Kiểm tra ràng buộc đơn vị gốc, xác nhận và xóa dòng hệ số quy đổi đơn vị được chọn.
+    /// </summary>
     private async Task ExecuteDeleteQuyDoiAsync(object? parameter)
     {
         if (parameter is QuyDoiDonViItemViewModel quyDoi)
@@ -1291,6 +1342,9 @@ public class TonKhoViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Tải danh sách toàn bộ lô hàng tồn kho và các lô sắp hết hạn hoặc đã hết hạn cho popup Lô hàng và cảnh báo HSD.
+    /// </summary>
     private async Task LoadLoHangDataAsync()
     {
         try
@@ -1339,6 +1393,9 @@ public class TonKhoViewModel : BaseViewModel
         catch { }
     }
 
+    /// <summary>
+    /// Kiểm tra trùng tên và lưu mới hoặc cập nhật đơn vị tính trong popup Quản lý đơn vị tính.
+    /// </summary>
     private async Task ExecuteSaveDonViTinhAsync()
     {
         if (string.IsNullOrWhiteSpace(NewDonViTinhName))
@@ -1396,6 +1453,9 @@ public class TonKhoViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Xác nhận và xóa một đơn vị tính khỏi cơ sở dữ liệu trong popup Quản lý đơn vị tính.
+    /// </summary>
     private async Task ExecuteDeleteDonViTinhAsync(DonViTinh dv)
     {
         var result = System.Windows.MessageBox.Show(

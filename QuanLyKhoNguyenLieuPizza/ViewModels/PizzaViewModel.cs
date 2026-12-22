@@ -48,6 +48,9 @@ public class PizzaItemViewModel : BaseViewModel
     public ICommand? ToggleStatusCommand { get; set; }
     public ICommand? OpenRecipeCommand { get; set; }
 
+    /// <summary>
+    /// Phát thông báo thay đổi thuộc tính theo tên để giao diện cập nhật lại giá trị hiển thị của món ăn.
+    /// </summary>
     public void NotifyPropertyChanged(string propertyName) => OnPropertyChanged(propertyName);
 }
 
@@ -388,6 +391,9 @@ public class PizzaViewModel : BaseViewModel
         // SafeInitializeAsync(LoadDataAsync);
     }
 
+    /// <summary>
+    /// Khởi tạo tất cả các lệnh thao tác danh sách món ăn, công thức, trạng thái và quy định bột bánh trên màn hình Quản lý món ăn.
+    /// </summary>
     private void InitializeCommands()
     {
         LoadDataCommand = new AsyncRelayCommand(async _ => await LoadDataAsync());
@@ -405,6 +411,9 @@ public class PizzaViewModel : BaseViewModel
         CloseQuyDinhPopupCommand = new RelayCommand(_ => CloseQuyDinhPopup());
     }
 
+    /// <summary>
+    /// Tải danh mục loại hàng hóa, đơn vị tính, kích thước, danh sách món ăn kèm giá vốn và áp dụng bộ lọc hiển thị.
+    /// </summary>
     private async Task LoadDataAsync()
     {
         IsLoading = true;
@@ -469,6 +478,9 @@ public class PizzaViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Lọc danh sách món ăn theo từ khóa, trạng thái kinh doanh, kích thước và cập nhật các chỉ số đếm trên màn hình Quản lý món ăn.
+    /// </summary>
     private void ApplyFilters()
     {
         var filtered = _pizzas.AsEnumerable();
@@ -501,6 +513,9 @@ public class PizzaViewModel : BaseViewModel
         CountNgungBan = _pizzas.Count(p => !p.TrangThai);
     }
 
+    /// <summary>
+    /// Đặt lại toàn bộ bộ lọc tìm kiếm, trạng thái bán và kích thước trên màn hình Quản lý món ăn.
+    /// </summary>
     private void ClearFilters()
     {
         SearchText = string.Empty;
@@ -509,6 +524,9 @@ public class PizzaViewModel : BaseViewModel
         SelectedKichThuocFilter = null;
     }
 
+    /// <summary>
+    /// Khởi tạo hoặc tải lại QuyDinhViewModel và mở popup cấu hình quy định bột và viền bánh Pizza.
+    /// </summary>
     private void OpenQuyDinhPopup()
     {
         if (QuyDinhViewModel == null)
@@ -522,12 +540,18 @@ public class PizzaViewModel : BaseViewModel
         IsQuyDinhPopupOpen = true;
     }
 
+    /// <summary>
+    /// Đóng popup cấu hình quy định bột bánh và tải lại danh sách món ăn để cập nhật giá vốn mới.
+    /// </summary>
     private void CloseQuyDinhPopup()
     {
         IsQuyDinhPopupOpen = false;
         _ = LoadDataAsync();
     }
 
+    /// <summary>
+    /// Xóa trắng biểu mẫu và mở popup thêm mới món ăn trên màn hình Quản lý món ăn.
+    /// </summary>
     private void OpenAddPopup()
     {
         IsEditing = false;
@@ -536,6 +560,9 @@ public class PizzaViewModel : BaseViewModel
         IsAddEditPopupOpen = true;
     }
 
+    /// <summary>
+    /// Nạp thông tin món ăn được chọn lên biểu mẫu và mở popup chỉnh sửa món ăn.
+    /// </summary>
     private void EditPizza(PizzaItemViewModel item)
     {
         IsEditing = true;
@@ -553,12 +580,18 @@ public class PizzaViewModel : BaseViewModel
         IsAddEditPopupOpen = true;
     }
 
+    /// <summary>
+    /// Đóng popup thêm hoặc sửa món ăn và xóa sạch các trường dữ liệu biểu mẫu.
+    /// </summary>
     private void ClosePopup()
     {
         IsAddEditPopupOpen = false;
         ClearForm();
     }
 
+    /// <summary>
+    /// Đặt lại toàn bộ trường nhập liệu trong biểu mẫu thêm hoặc chỉnh sửa món ăn về giá trị mặc định.
+    /// </summary>
     private void ClearForm()
     {
         FormMaPizza = string.Empty;
@@ -571,6 +604,9 @@ public class PizzaViewModel : BaseViewModel
         FormDonViTinh = null;
     }
 
+    /// <summary>
+    /// Kiểm tra dữ liệu bắt buộc, kiểm tra trùng mã món ăn khi thêm mới và lưu thông tin món ăn xuống cơ sở dữ liệu.
+    /// </summary>
     private async Task SaveAsync()
     {
         // Validate tất cả các trường bắt buộc
@@ -648,6 +684,9 @@ public class PizzaViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Xác nhận và xóa món ăn cùng toàn bộ công thức liên quan khỏi cơ sở dữ liệu.
+    /// </summary>
     private async Task DeletePizzaAsync(PizzaItemViewModel item)
     {
         if (string.IsNullOrEmpty(item.MaPizza))
@@ -667,6 +706,9 @@ public class PizzaViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Mở hộp thoại xác nhận thay đổi trạng thái đang bán hoặc ngừng bán cho món ăn được chọn.
+    /// </summary>
     private async Task TogglePizzaStatusAsync(PizzaItemViewModel item)
     {
         if (string.IsNullOrEmpty(item.MaPizza))
@@ -677,6 +719,9 @@ public class PizzaViewModel : BaseViewModel
         IsStatusDialogOpen = true;
     }
 
+    /// <summary>
+    /// Cập nhật trạng thái kinh doanh mới của món ăn xuống cơ sở dữ liệu và tải lại danh sách món ăn.
+    /// </summary>
     private async Task ConfirmTogglePizzaStatusAsync()
     {
         if (StatusPizza == null || string.IsNullOrEmpty(StatusPizza.MaPizza)) return;
@@ -695,6 +740,9 @@ public class PizzaViewModel : BaseViewModel
         catch { }
     }
 
+    /// <summary>
+    /// Mở hộp thoại chọn tệp hình ảnh món ăn, sao chép ảnh vào bộ nhớ lưu trữ và cập nhật đường dẫn ảnh trên form.
+    /// </summary>
     private void BrowseImage()
     {
         try
@@ -718,6 +766,9 @@ public class PizzaViewModel : BaseViewModel
 
     #region Quản lý Công thức
 
+    /// <summary>
+    /// Tải danh sách nguyên liệu cùng công thức hiện tại của món ăn được chọn và mở popup Quản lý công thức.
+    /// </summary>
     private async Task OpenRecipePopupAsync(PizzaItemViewModel item)
     {
         RecipePizza = item;
@@ -737,6 +788,9 @@ public class PizzaViewModel : BaseViewModel
         IsRecipePopupOpen = true;
     }
 
+    /// <summary>
+    /// Tải danh sách nguyên liệu định lượng trong công thức của món ăn đang mở trên popup Công thức.
+    /// </summary>
     private async Task LoadRecipeItemsAsync()
     {
         if (RecipePizza == null || string.IsNullOrEmpty(RecipePizza.MaPizza) || string.IsNullOrEmpty(RecipePizza.SizeID))
@@ -762,6 +816,9 @@ public class PizzaViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Đóng popup quản lý công thức món ăn và xóa dữ liệu công thức tạm thời.
+    /// </summary>
     private void CloseRecipePopup()
     {
         IsRecipePopupOpen = false;
@@ -770,6 +827,9 @@ public class PizzaViewModel : BaseViewModel
         ClearRecipeForm();
     }
 
+    /// <summary>
+    /// Đặt lại nguyên liệu, định lượng, đơn vị và trạng thái sửa trên biểu mẫu thêm nguyên liệu công thức.
+    /// </summary>
     private void ClearRecipeForm()
     {
         RecipeSelectedNguyenLieu = null;
@@ -779,6 +839,9 @@ public class PizzaViewModel : BaseViewModel
         _editingRecipeItem = null;
     }
 
+    /// <summary>
+    /// Nạp nguyên liệu, danh sách đơn vị quy đổi và định lượng của dòng công thức được chọn lên biểu mẫu để chỉnh sửa.
+    /// </summary>
     private async void EditRecipeItem(CongThucItemViewModel item)
     {
         try
@@ -799,6 +862,9 @@ public class PizzaViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Hủy chế độ chỉnh sửa dòng công thức hiện tại và đặt lại biểu mẫu công thức.
+    /// </summary>
     private void CancelRecipeEdit()
     {
         ClearRecipeForm();
@@ -855,6 +921,9 @@ public class PizzaViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Kiểm tra hợp lệ nguyên liệu và định lượng, lưu dòng công thức món ăn xuống cơ sở dữ liệu và tính lại giá vốn.
+    /// </summary>
     private async Task SaveRecipeItemAsync()
     {
 
@@ -913,6 +982,9 @@ public class PizzaViewModel : BaseViewModel
 
     }
 
+    /// <summary>
+    /// Xác nhận xóa một nguyên liệu khỏi công thức món ăn, tải lại danh sách công thức và cập nhật lại giá vốn.
+    /// </summary>
     private async Task DeleteRecipeItemAsync(CongThucItemViewModel item)
     {
         if (RecipePizza == null)

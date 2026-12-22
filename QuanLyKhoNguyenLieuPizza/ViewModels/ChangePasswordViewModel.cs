@@ -121,6 +121,9 @@ public class ChangePasswordViewModel : BaseViewModel
         BackCommand = new RelayCommand(_ => OnBack?.Invoke());
     }
 
+    /// <summary>
+    /// Xóa trắng các trường nhập liệu, email, thông báo lỗi và trạng thái ẩn hiện mật khẩu trên màn hình Đổi mật khẩu.
+    /// </summary>
     public void Reset()
     {
         NewPassword = string.Empty;
@@ -131,6 +134,9 @@ public class ChangePasswordViewModel : BaseViewModel
         ShowConfirmPassword = false;
     }
 
+    /// <summary>
+    /// Đánh giá độ mạnh của mật khẩu mới theo độ dài, chữ hoa, chữ số và ký tự đặc biệt trên màn hình Đổi mật khẩu.
+    /// </summary>
     private void UpdatePasswordStrength()
     {
         if (string.IsNullOrEmpty(NewPassword))
@@ -163,6 +169,9 @@ public class ChangePasswordViewModel : BaseViewModel
         };
     }
 
+    /// <summary>
+    /// Kiểm tra độ trùng khớp giữa mật khẩu mới và mật khẩu xác nhận để hiển thị phản hồi trực tiếp trên màn hình Đổi mật khẩu.
+    /// </summary>
     private void CheckPasswordMatch()
     {
         // Ch? hi?n th? khi c? hai tru?ng d?u có n?i dung
@@ -175,6 +184,9 @@ public class ChangePasswordViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Kiểm tra điều kiện hợp lệ (độ dài tối thiểu 8 ký tự, độ mạnh đạt mức trung bình trở lên và khớp xác nhận) trước khi cho phép đổi mật khẩu.
+    /// </summary>
     private bool CanExecuteChangePassword(object? parameter)
     {
         return !string.IsNullOrWhiteSpace(NewPassword) &&
@@ -185,6 +197,9 @@ public class ChangePasswordViewModel : BaseViewModel
                !IsLoading;
     }
 
+    /// <summary>
+    /// Lưu mật khẩu mới vào cơ sở dữ liệu theo email tài khoản và thông báo kết quả trên màn hình Đổi mật khẩu.
+    /// </summary>
     private async Task ExecuteChangePasswordAsync(object? parameter)
     {
         ErrorMessage = string.Empty;

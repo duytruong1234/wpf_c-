@@ -19,8 +19,14 @@ public class RelayCommand : ICommand
         remove => CommandManager.RequerySuggested -= value;
     }
 
+    /// <summary>
+    /// Kiểm tra điều kiện cho phép thực thi lệnh đồng bộ không định kiểu trong cơ chế điều khiển lệnh MVVM.
+    /// </summary>
     public bool CanExecute(object? parameter) => _canExecute?.Invoke(parameter) ?? true;
 
+    /// <summary>
+    /// Thực thi hành động đồng bộ được gán cho lệnh không định kiểu và bỏ qua ngoại lệ phát sinh trong cơ chế điều khiển lệnh MVVM.
+    /// </summary>
     public void Execute(object? parameter)
     {
         try
@@ -48,6 +54,9 @@ public class RelayCommand<T> : ICommand
         remove => CommandManager.RequerySuggested -= value;
     }
 
+    /// <summary>
+    /// Kiểm tra điều kiện cho phép thực thi lệnh đồng bộ có tham số định kiểu T trong cơ chế điều khiển lệnh MVVM.
+    /// </summary>
     public bool CanExecute(object? parameter)
     {
         if (parameter is T typedParameter)
@@ -55,6 +64,9 @@ public class RelayCommand<T> : ICommand
         return _canExecute?.Invoke(default) ?? true;
     }
 
+    /// <summary>
+    /// Thực thi hành động đồng bộ với tham số đã ép kiểu T cho lệnh định kiểu trong cơ chế điều khiển lệnh MVVM.
+    /// </summary>
     public void Execute(object? parameter)
     {
         try

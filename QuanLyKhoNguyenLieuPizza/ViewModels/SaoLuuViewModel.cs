@@ -71,11 +71,17 @@ public class SaoLuuViewModel : BaseViewModel
         LoadSavedBackupPath();
     }
 
+    /// <summary>
+    /// Lấy chuỗi kết nối cơ sở dữ liệu hiện hành từ ConfigurationService phục vụ màn hình Sao lưu và Phục hồi.
+    /// </summary>
     private string GetConnectionString()
     {
         return ConfigurationService.Instance.GetConnectionString();
     }
 
+    /// <summary>
+    /// Trả về đường dẫn thư mục sao lưu mặc định trong My Documents và tự động tạo thư mục nếu chưa tồn tại cho màn hình Sao lưu và Phục hồi.
+    /// </summary>
     private string GetDefaultBackupFolder()
     {
         var folder = Path.Combine(
@@ -86,6 +92,9 @@ public class SaoLuuViewModel : BaseViewModel
         return folder;
     }
 
+    /// <summary>
+    /// Trả về đường dẫn tệp văn bản lưu vị trí bản sao lưu gần nhất trong thư mục LocalApplicationData cho màn hình Sao lưu và Phục hồi.
+    /// </summary>
     private string GetBackupPathFile()
     {
         return Path.Combine(
@@ -93,6 +102,9 @@ public class SaoLuuViewModel : BaseViewModel
             "PizzaInn", "last_backup.txt");
     }
 
+    /// <summary>
+    /// Đọc đường dẫn tệp sao lưu gần nhất đã ghi nhận trước đó và cập nhật thông tin hiển thị lên màn hình Sao lưu và Phục hồi.
+    /// </summary>
     private void LoadSavedBackupPath()
     {
         try
@@ -110,6 +122,9 @@ public class SaoLuuViewModel : BaseViewModel
         catch { /* ignore */ }
     }
 
+    /// <summary>
+    /// Lưu lại đường dẫn tệp sao lưu vừa tạo vào tệp cấu hình cục bộ để phục vụ tra cứu trên màn hình Sao lưu và Phục hồi.
+    /// </summary>
     private void SaveLastBackupPath(string path)
     {
         try
@@ -123,6 +138,9 @@ public class SaoLuuViewModel : BaseViewModel
         catch { /* ignore */ }
     }
 
+    /// <summary>
+    /// Quét các tệp sao lưu mở rộng .bak trong thư mục mặc định để hiển thị thông tin bản sao lưu mới nhất trên màn hình Sao lưu và Phục hồi.
+    /// </summary>
     private void LoadLastBackupInfo()
     {
         try
@@ -147,6 +165,9 @@ public class SaoLuuViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Đọc thông tin tên tệp, thời gian tạo, kích thước và vị trí của tệp sao lưu để cập nhật lên màn hình Sao lưu và Phục hồi.
+    /// </summary>
     private void UpdateBackupInfoFromFile(string filePath)
     {
         try
@@ -164,6 +185,9 @@ public class SaoLuuViewModel : BaseViewModel
         catch { /* ignore */ }
     }
 
+    /// <summary>
+    /// Mở hộp thoại chọn nơi lưu tệp .bak và thực thi lệnh SQL BACKUP DATABASE nén dữ liệu trên màn hình Sao lưu và Phục hồi.
+    /// </summary>
     private async Task ExecuteBackupAsync()
     {
         try
@@ -236,6 +260,9 @@ public class SaoLuuViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Cho phép chọn tệp .bak, xác nhận hai bước, chuyển cơ sở dữ liệu sang SINGLE_USER, phục hồi bằng RESTORE DATABASE và đưa về MULTI_USER trên màn hình Sao lưu và Phục hồi.
+    /// </summary>
     private async Task ExecuteRestoreAsync()
     {
         try
@@ -371,6 +398,9 @@ public class SaoLuuViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Mở thư mục chứa tệp sao lưu gần nhất hoặc thư mục sao lưu mặc định bằng Windows Explorer từ màn hình Sao lưu và Phục hồi.
+    /// </summary>
     private void OpenDefaultBackupFolder()
     {
         try

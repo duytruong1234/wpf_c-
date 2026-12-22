@@ -172,6 +172,9 @@ public class ProfileViewModel : BaseViewModel
         _diaChi = CurrentUserSession.Instance.CurrentUser?.NhanVien?.DiaChi;
     }
 
+    /// <summary>
+    /// Chuyển hộp thoại Hồ sơ cá nhân sang chế độ chỉnh sửa, phân tách địa chỉ hiện tại và tải danh mục địa giới hành chính.
+    /// </summary>
     private void StartEditing()
     {
         IsEditing = true;
@@ -179,6 +182,9 @@ public class ProfileViewModel : BaseViewModel
         _ = SetupAddressAsync(FormTinhTP, FormQuanHuyen, FormPhuongXa);
     }
 
+    /// <summary>
+    /// Tách chuỗi địa chỉ đầy đủ thành các trường số nhà, thôn xóm, phường xã, quận huyện và tỉnh thành phố trên biểu mẫu Hồ sơ cá nhân.
+    /// </summary>
     private void ParseDiaChi(string? diaChi)
     {
         FormTinhTP = string.Empty;
@@ -222,6 +228,9 @@ public class ProfileViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Ghép các trường địa chỉ chi tiết, thôn xóm, phường xã và tỉnh thành phố thành chuỗi địa chỉ hoàn chỉnh trên biểu mẫu Hồ sơ cá nhân.
+    /// </summary>
     private string ComposeDiaChi()
     {
         var parts = new List<string>();
@@ -232,6 +241,9 @@ public class ProfileViewModel : BaseViewModel
         return string.Join(", ", parts);
     }
 
+    /// <summary>
+    /// Tải danh sách tỉnh thành phố và phường xã từ LocationService rồi tự động chọn khớp với địa chỉ hiện tại trên biểu mẫu Hồ sơ cá nhân.
+    /// </summary>
     private async Task SetupAddressAsync(string tinhTP, string quanHuyen, string phuongXa)
     {
         _isProgrammaticAddressUpdate = true;
@@ -272,6 +284,9 @@ public class ProfileViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Tải danh sách phường xã tương ứng khi người dùng thay đổi tỉnh thành phố trên biểu mẫu Hồ sơ cá nhân.
+    /// </summary>
     private async Task LoadWardsAsync(string provinceCode)
     {
         try
@@ -286,6 +301,9 @@ public class ProfileViewModel : BaseViewModel
         catch { }
     }
 
+    /// <summary>
+    /// Mở hộp thoại chọn tệp hình ảnh từ máy tính để xem trước ảnh đại diện mới trên hộp thoại Hồ sơ cá nhân.
+    /// </summary>
     private void SelectAvatarAsync()
     {
         var openFileDialog = new OpenFileDialog
@@ -310,6 +328,9 @@ public class ProfileViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Sao chép ảnh đại diện đã chọn vào thư mục lưu trữ NhanVien và cập nhật đường dẫn ảnh vào cơ sở dữ liệu trên hộp thoại Hồ sơ cá nhân.
+    /// </summary>
     private async Task SaveAvatarAsync()
     {
         if (string.IsNullOrEmpty(_pendingAvatarSourceFile))
@@ -345,6 +366,9 @@ public class ProfileViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Kiểm tra hợp lệ các trường ngày sinh, số điện thoại và thông tin địa chỉ rồi gán thông báo lỗi tương ứng trên biểu mẫu Hồ sơ cá nhân.
+    /// </summary>
     private bool ValidateForm()
     {
         bool isValid = true;
@@ -384,6 +408,9 @@ public class ProfileViewModel : BaseViewModel
         return isValid;
     }
 
+    /// <summary>
+    /// Kiểm tra dữ liệu đầu vào và lưu thông tin cá nhân đã chỉnh sửa của nhân viên vào cơ sở dữ liệu cũng như phiên đăng nhập hiện tại.
+    /// </summary>
     private async Task SaveProfileAsync()
     {
         if (!NgaySinh.HasValue)
@@ -478,6 +505,9 @@ public class ProfileViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Hủy ảnh đại diện đang xem trước và khôi phục lại ảnh đại diện hiện tại của nhân viên trên hộp thoại Hồ sơ cá nhân.
+    /// </summary>
     private void CancelAvatarChange()
     {
         HinhAnh = CurrentUserSession.Instance.CurrentUser?.NhanVien?.HinhAnh;
@@ -487,6 +517,9 @@ public class ProfileViewModel : BaseViewModel
         OnPropertyChanged(nameof(HasAvatar));
     }
 
+    /// <summary>
+    /// Đồng bộ lại toàn bộ thông tin tài khoản và hồ sơ nhân viên từ CurrentUserSession lên giao diện Hồ sơ cá nhân.
+    /// </summary>
     public void RefreshData()
     {
         _hinhAnh = CurrentUserSession.Instance.CurrentUser?.NhanVien?.HinhAnh;

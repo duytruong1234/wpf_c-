@@ -320,6 +320,9 @@ public class TieuHaoDuBaoViewModel : BaseViewModel
     public string TrainCountLabelText => CountMonthsLabel(SelectedTrainStartKy?.KyDate, SelectedTrainEndKy?.KyDate);
     public string TestCountLabelText => CountMonthsLabel(SelectedTestStartKy?.KyDate, SelectedTestEndKy?.KyDate);
 
+    /// <summary>
+    /// Tính số tháng giữa hai kỳ thời gian và trả về chuỗi nhãn dạng số tháng cho khu vực kiểm thử dự báo.
+    /// </summary>
     private static string CountMonthsLabel(DateTime? from, DateTime? to)
     {
         if (from == null || to == null) return "(0 tháng)";
@@ -459,6 +462,9 @@ public class TieuHaoDuBaoViewModel : BaseViewModel
         _ = InitializeAsync();
     }
 
+    /// <summary>
+    /// Khởi tạo bộ lọc nguyên liệu, kỳ thời gian, danh sách năm và tải báo cáo tổng quan tiêu hao khi mở màn hình Tiêu hao và Dự báo.
+    /// </summary>
     public async Task InitializeAsync()
     {
         await SafeExecuteAsync(async () =>
@@ -593,6 +599,9 @@ public class TieuHaoDuBaoViewModel : BaseViewModel
         });
     }
 
+    /// <summary>
+    /// Chuyển từ màn hình tổng quan sang chế độ phân tích chi tiết hoặc tab dự báo cho một nguyên liệu cụ thể.
+    /// </summary>
     private async Task EnterAnalysisModeAsync(int? nguyenLieuId, bool openForecastTab)
     {
         _isInitializing = true;
@@ -629,12 +638,18 @@ public class TieuHaoDuBaoViewModel : BaseViewModel
         await ReloadAllAnalysisDataAsync();
     }
 
+    /// <summary>
+    /// Tải lại đồng thời dữ liệu phân tích tiêu hao theo khoảng thời gian và chi tiết dự báo của nguyên liệu đang chọn.
+    /// </summary>
     private async Task ReloadAllAnalysisDataAsync()
     {
         await LoadPhanTichTieuHaoAsync();
         await LoadForecastDetailAsync(persistCustom: false, useCustomRange: false);
     }
 
+    /// <summary>
+    /// Tải bảng báo cáo tổng quan tiêu hao nguyên liệu theo kỳ thời gian và bộ lọc nguyên liệu đang chọn.
+    /// </summary>
     public async Task LoadBaoCaoTieuHaoAsync()
     {
         try
@@ -683,12 +698,18 @@ public class TieuHaoDuBaoViewModel : BaseViewModel
         (Color.FromRgb(0xFC, 0xA5, 0xA5), Color.FromRgb(0xB9, 0x1C, 0x1C)), // Đỏ
     };
 
+    /// <summary>
+    /// Đóng băng đối tượng Brush nếu có thể để tối ưu hiệu năng vẽ biểu đồ trong WPF.
+    /// </summary>
     private static Brush FreezeBrush(Brush brush)
     {
         if (brush.CanFreeze) brush.Freeze();
         return brush;
     }
 
+    /// <summary>
+    /// Định dạng số lượng tiêu hao cho các thẻ KPI tổng quan trên tab Phân tích tiêu hao.
+    /// </summary>
     private static string FormatKpiQty(decimal val)
     {
         if (Math.Abs(val) < 1m && val != 0m)
@@ -696,6 +717,9 @@ public class TieuHaoDuBaoViewModel : BaseViewModel
         return Math.Round(val, 1, MidpointRounding.AwayFromZero).ToString("N1", CultureInfo.InvariantCulture);
     }
 
+    /// <summary>
+    /// Định dạng số lượng tiêu hao hiển thị trong các ô dữ liệu của bảng tiêu hao theo tháng.
+    /// </summary>
     private static string FormatTableCellQty(decimal val)
     {
         if (Math.Abs(val) < 1m && val != 0m)
@@ -703,6 +727,9 @@ public class TieuHaoDuBaoViewModel : BaseViewModel
         return Math.Round(val, 1, MidpointRounding.AwayFromZero).ToString("0.0", CultureInfo.InvariantCulture);
     }
 
+    /// <summary>
+    /// Định dạng số lượng tiêu hao theo chuẩn văn hóa Việt Nam để chèn vào các câu nhận xét tự động.
+    /// </summary>
     private static string FormatInsightQty(decimal val)
     {
         if (Math.Abs(val) < 1m && val != 0m)
@@ -710,6 +737,9 @@ public class TieuHaoDuBaoViewModel : BaseViewModel
         return Math.Round(val, 1, MidpointRounding.AwayFromZero).ToString("N1", ViCulture);
     }
 
+    /// <summary>
+    /// Làm tròn khoảng bước trục tung thành giá trị đẹp (1, 2, 2.5, 5, 10 theo bậc 10) cho biểu đồ cột trung bình năm.
+    /// </summary>
     private static double NiceBarStep(double raw)
     {
         if (raw <= 0) return 2;
@@ -719,6 +749,9 @@ public class TieuHaoDuBaoViewModel : BaseViewModel
         return nice * mag;
     }
 
+    /// <summary>
+    /// Tải dữ liệu tiêu hao theo khoảng tháng đã chọn cho nguyên liệu hiện tại và cập nhật tab Phân tích tiêu hao.
+    /// </summary>
     public async Task LoadPhanTichTieuHaoAsync()
     {
         var nlId = SelectedAnalysisNguyenLieu?.NguyenLieuID ?? 0;
@@ -749,6 +782,9 @@ public class TieuHaoDuBaoViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Đổ dữ liệu phân tích tiêu hao vào 4 thẻ KPI, biểu đồ đường nhiều năm, bảng số liệu 12 tháng, biểu đồ cột trung bình năm và phần nhận xét.
+    /// </summary>
     private void ApplyPhanTichTieuHaoData(PhanTichTieuHaoRangeResult data)
     {
         string dvt = string.IsNullOrWhiteSpace(data.DonViKho) ? "kg" : data.DonViKho;
@@ -926,6 +962,9 @@ public class TieuHaoDuBaoViewModel : BaseViewModel
         BuildAutoInsights(points, groupedByYear, yearMonthDict, maxPt, minPt, dvt);
     }
 
+    /// <summary>
+    /// Tự động sinh các nhận xét về mức tiêu hao, xu hướng tăng giảm giữa các năm và biến động tiêu hao cho nguyên liệu đang phân tích.
+    /// </summary>
     private void BuildAutoInsights(
         List<PhanTichTieuHaoPoint> points,
         List<IGrouping<int, PhanTichTieuHaoPoint>> groupedByYear,
@@ -1110,6 +1149,9 @@ public class TieuHaoDuBaoViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Tạo nhãn hiển thị dải tháng gọn gàng (dạng T01–T06 hoặc liệt kê cách dấu phẩy) từ danh sách số tháng đã sắp xếp.
+    /// </summary>
     private static string BuildMonthRangeLabel(List<int> sortedMonths)
     {
         if (sortedMonths.Count == 0) return string.Empty;
@@ -1124,6 +1166,9 @@ public class TieuHaoDuBaoViewModel : BaseViewModel
     // TAB 2: DỰ BÁO TIÊU HAO VÀ ĐỀ XUẤT NHẬP KHO (3 MÔ HÌNH: WMA, SES, HOLT)
     // =========================================================================
 
+    /// <summary>
+    /// Tải chi tiết kết quả đánh giá và dự báo tiêu hao của 3 mô hình (WMA, SES, Holt) cho nguyên liệu đang chọn.
+    /// </summary>
     private async Task LoadForecastDetailAsync(bool persistCustom, bool useCustomRange)
     {
         var nlId = SelectedAnalysisNguyenLieu?.NguyenLieuID ?? 0;
@@ -1173,6 +1218,9 @@ public class TieuHaoDuBaoViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Kiểm tra tính hợp lệ của khoảng thời gian huấn luyện và kiểm thử rồi chạy lại backtest tùy chỉnh trên tab Dự báo.
+    /// </summary>
     private async Task RunCustomBacktestAsync()
     {
         if (SelectedTrainStartKy == null || SelectedTrainEndKy == null ||
@@ -1212,6 +1260,9 @@ public class TieuHaoDuBaoViewModel : BaseViewModel
         await LoadForecastDetailAsync(persistCustom: true, useCustomRange: true);
     }
 
+    /// <summary>
+    /// Đặt một mô hình dự báo (WMA, SES hoặc Holt) làm mô hình chính, lưu lựa chọn xuống cơ sở dữ liệu và cập nhật giao diện dự báo.
+    /// </summary>
     private async Task SelectMainModelAsync(int ppId)
     {
         if (_currentForecastDetail == null) return;
@@ -1248,6 +1299,9 @@ public class TieuHaoDuBaoViewModel : BaseViewModel
         ApplyForecastDetailToBindings(_currentForecastDetail);
     }
 
+    /// <summary>
+    /// Cập nhật toàn bộ thuộc tính hiển thị trên tab Dự báo gồm kế hoạch nhập hàng, cảnh báo HSD, kết quả kỳ gần nhất, chỉ số sai số và biểu đồ đối chiếu.
+    /// </summary>
     private void ApplyForecastDetailToBindings(SingleIngredientForecastDetail d)
     {
         string dvt = d.DonViKho;
@@ -1431,6 +1485,9 @@ public class TieuHaoDuBaoViewModel : BaseViewModel
     // POPUPS (MÓN ĂN BÁN RA & LỊCH SỬ DỰ BÁO)
     // =========================================================================
 
+    /// <summary>
+    /// Tải danh sách món ăn đã bán có sử dụng nguyên liệu được chọn trong kỳ và mở popup chi tiết món ăn bán ra.
+    /// </summary>
     private async Task OpenDishPopupAsync(TieuHaoNguyenLieuItem item)
     {
         try
@@ -1462,6 +1519,9 @@ public class TieuHaoDuBaoViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Tải lịch sử các lần dự báo tiêu hao của nguyên liệu đang phân tích và mở popup Lịch sử dự báo.
+    /// </summary>
     private async Task OpenHistoryPopupAsync()
     {
         if (_currentForecastDetail == null) return;

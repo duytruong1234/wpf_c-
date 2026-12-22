@@ -21,6 +21,9 @@ public class EmailService : IEmailService
 
     private static readonly ConcurrentDictionary<string, (string OTP, DateTime Expiry, int FailedAttempts)> _otpStorage = new();
 
+    /// <summary>
+    /// Đọc giá trị cấu hình SMTP dạng chuỗi từ biến môi trường hoặc tệp appsettings, dùng giá trị mặc định nếu không có.
+    /// </summary>
     private static string GetSetting(string environmentKey, string appSettingKey, string fallback)
     {
         var environmentValue = Environment.GetEnvironmentVariable(environmentKey);
@@ -33,6 +36,9 @@ public class EmailService : IEmailService
         return string.IsNullOrWhiteSpace(appSettingValue) ? fallback : appSettingValue;
     }
 
+    /// <summary>
+    /// Đọc và chuyển đổi giá trị cấu hình SMTP dạng số nguyên như cổng kết nối cho dịch vụ gửi email.
+    /// </summary>
     private static int GetIntSetting(string environmentKey, string appSettingKey, int fallback)
     {
         return int.TryParse(GetSetting(environmentKey, appSettingKey, string.Empty), out var value)
@@ -40,6 +46,9 @@ public class EmailService : IEmailService
             : fallback;
     }
 
+    /// <summary>
+    /// Đọc và chuyển đổi giá trị cấu hình SMTP dạng đúng/sai như tùy chọn bật SSL cho dịch vụ gửi email.
+    /// </summary>
     private static bool GetBoolSetting(string environmentKey, string appSettingKey, bool fallback)
     {
         return bool.TryParse(GetSetting(environmentKey, appSettingKey, string.Empty), out var value)
@@ -47,6 +56,9 @@ public class EmailService : IEmailService
             : fallback;
     }
 
+    /// <summary>
+    /// Sinh ngẫu nhiên mã OTP gồm các chữ số bằng bộ sinh số an toàn cho tính năng Quên mật khẩu và Xác thực OTP.
+    /// </summary>
     public string GenerateOTP(int length = 6)
     {
         var otp = new char[length];
@@ -58,6 +70,9 @@ public class EmailService : IEmailService
         return new string(otp);
     }
 
+    /// <summary>
+    /// Lưu mã OTP có thời hạn 5 phút và gửi email HTML chứa mã xác thực đến người dùng cho màn hình Xác thực OTP.
+    /// </summary>
     public async Task<(bool Success, string Message)> SendOTPAsync(string email, string otpCode)
     {
         if (string.IsNullOrWhiteSpace(email))
@@ -117,6 +132,9 @@ public class EmailService : IEmailService
             : res;
     }
 
+    /// <summary>
+    /// Gửi email định dạng HTML qua máy chủ SMTP cho các tính năng gửi mã OTP và cảnh báo hạn sử dụng nguyên liệu.
+    /// </summary>
     public async Task<(bool Success, string Message)> SendEmailAsync(string toEmail, string subject, string body)
     {
         try
@@ -157,6 +175,9 @@ public class EmailService : IEmailService
         }
     }
 
+    /// <summary>
+    /// Kiểm tra tính hợp lệ, thời hạn và giới hạn số lần nhập sai của mã OTP theo email tại màn hình Xác thực OTP.
+    /// </summary>
     public bool VerifyOTP(string email, string otpCode)
     {
         if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(otpCode))
@@ -355,6 +376,9 @@ public class EmailService : IEmailService
         return await SendEmailAsync(toEmail, subject, body);
     }
 
+    /// <summary>
+    /// Kiểm tra định dạng hợp lệ của một hoặc nhiều địa chỉ email phân cách bằng dấu phẩy hoặc chấm phẩy trước khi gửi thư.
+    /// </summary>
     private static bool IsValidEmail(string email)
     {
         try

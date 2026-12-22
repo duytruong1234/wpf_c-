@@ -98,6 +98,9 @@ public class QuyDinhViewModel : BaseViewModel
         _ = LoadDataAsync();
     }
 
+    /// <summary>
+    /// Tải toàn bộ danh mục kích thước, đế bánh, loại cốt bánh, đơn vị tính, nguyên liệu và bảng quy định bột, viền bánh.
+    /// </summary>
     private async Task LoadDataAsync()
     {
         IsLoading = true;
@@ -135,6 +138,9 @@ public class QuyDinhViewModel : BaseViewModel
         IsLoading = false;
     }
 
+    /// <summary>
+    /// Tải lại danh sách cấu hình trọng lượng bột bánh theo kích thước và loại cốt bánh lên bảng hiển thị.
+    /// </summary>
     private async Task RefreshBotGridAsync()
     {
         var bots = await _databaseService.GetQuyDinhBotsAsync();
@@ -142,6 +148,9 @@ public class QuyDinhViewModel : BaseViewModel
         foreach (var b in bots) QuyDinhBots.Add(b);
     }
 
+    /// <summary>
+    /// Tải lại danh sách cấu hình nguyên liệu làm viền bánh theo loại đế và kích thước lên bảng hiển thị.
+    /// </summary>
     private async Task RefreshVienGridAsync()
     {
         var viens = await _databaseService.GetQuyDinhViensAsync();
@@ -149,6 +158,9 @@ public class QuyDinhViewModel : BaseViewModel
         foreach (var v in viens) QuyDinhViens.Add(v);
     }
 
+    /// <summary>
+    /// Đặt lại toàn bộ trường nhập liệu trên biểu mẫu cấu hình quy định bột bánh về trạng thái trống.
+    /// </summary>
     private void ClearBotForm()
     {
         BotSelectedSize = null;
@@ -158,6 +170,9 @@ public class QuyDinhViewModel : BaseViewModel
         _editingBot = null;
     }
 
+    /// <summary>
+    /// Nạp thông tin một cấu hình quy định bột bánh được chọn lên biểu mẫu để chỉnh sửa.
+    /// </summary>
     private void EditBot(QuyDinh_Bot item)
     {
         _editingBot = item;
@@ -168,6 +183,9 @@ public class QuyDinhViewModel : BaseViewModel
                            ?? BotDonViOptions.FirstOrDefault();
     }
 
+    /// <summary>
+    /// Kiểm tra trùng lặp cấu hình, lưu mới hoặc cập nhật quy định trọng lượng bột bánh vào cơ sở dữ liệu.
+    /// </summary>
     private async Task SaveBotAsync()
     {
         if (BotSelectedSize == null || string.IsNullOrWhiteSpace(BotSelectedLoaiCotBanh)) return;
@@ -208,6 +226,9 @@ public class QuyDinhViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Xác nhận và xóa một cấu hình quy định bột bánh khỏi cơ sở dữ liệu và bảng hiển thị.
+    /// </summary>
     private async Task DeleteBotAsync(QuyDinh_Bot item)
     {
         var confirmed = await ShowDeleteConfirmation(
@@ -222,6 +243,9 @@ public class QuyDinhViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Đặt lại toàn bộ trường nhập liệu trên biểu mẫu cấu hình quy định viền bánh về trạng thái trống.
+    /// </summary>
     private void ClearVienForm()
     {
         VienSelectedDe = null;
@@ -232,6 +256,9 @@ public class QuyDinhViewModel : BaseViewModel
         _editingVien = null;
     }
 
+    /// <summary>
+    /// Nạp thông tin cấu hình viền bánh cùng danh sách đơn vị quy đổi của nguyên liệu tương ứng lên biểu mẫu chỉnh sửa.
+    /// </summary>
     private async void EditVien(QuyDinh_Vien item)
     {
         try
@@ -253,6 +280,9 @@ public class QuyDinhViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Kiểm tra trùng lặp cấu hình và lưu mới hoặc cập nhật quy định định lượng nguyên liệu viền bánh xuống cơ sở dữ liệu.
+    /// </summary>
     private async Task SaveVienAsync()
     {
         if (VienSelectedDe == null || VienSelectedSize == null || VienSelectedNguyenLieu == null) return;
@@ -294,6 +324,9 @@ public class QuyDinhViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Xác nhận và xóa một cấu hình quy định nguyên liệu viền bánh khỏi cơ sở dữ liệu.
+    /// </summary>
     private async Task DeleteVienAsync(QuyDinh_Vien item)
     {
         var confirmed = await ShowDeleteConfirmation(
@@ -308,6 +341,9 @@ public class QuyDinhViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Tải danh sách đơn vị tính quy đổi của nguyên liệu Bột mì để hiển thị trên biểu mẫu quy định bột bánh.
+    /// </summary>
     private async Task LoadBotDonViOptionsAsync()
     {
         BotDonViOptions.Clear();
@@ -342,6 +378,9 @@ public class QuyDinhViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Tải danh sách đơn vị tính đã cấu hình quy đổi cho nguyên liệu viền bánh được chọn và tự chọn đơn vị chuẩn.
+    /// </summary>
     private async Task LoadVienDonViOptionsAsync(NguyenLieu? nguyenLieu)
     {
         VienDonViOptions.Clear();

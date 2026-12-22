@@ -491,6 +491,9 @@ public class PhieuXuatViewModel : BaseViewModel
         SafeInitializeAsync(() => LoadDataAsync(true));
     }
 
+    /// <summary>
+    /// Tăng số lượng xuất lên 1 đơn vị cho dòng chi tiết đang thao tác trên form lập phiếu xuất.
+    /// </summary>
     private void IncreaseQuantity(object? parameter)
     {
         if (parameter is CT_PhieuXuat chiTiet)
@@ -499,6 +502,9 @@ public class PhieuXuatViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Giảm số lượng xuất đi 1 đơn vị (tối thiểu 1) cho dòng chi tiết đang thao tác trên form lập phiếu xuất.
+    /// </summary>
     private void DecreaseQuantity(object? parameter)
     {
         if (parameter is CT_PhieuXuat chiTiet && chiTiet.SoLuong > 1)
@@ -508,6 +514,9 @@ public class PhieuXuatViewModel : BaseViewModel
     }
 
     #region Phương thức
+    /// <summary>
+    /// Tải danh mục nhân viên, đơn vị tính, nguyên liệu kèm tồn kho và danh sách phiếu xuất cho màn hình Quản lý phiếu xuất.
+    /// </summary>
     private async Task LoadDataAsync(bool isInitialLoad = false)
     {
         IsLoading = true;
@@ -536,6 +545,9 @@ public class PhieuXuatViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Tải và lọc danh sách phiếu xuất theo từ khóa, nhân viên, khoảng ngày, trạng thái, loại phiếu và quyền tài khoản.
+    /// </summary>
     private async Task LoadPhieuXuatsAsync()
     {
         try
@@ -579,6 +591,9 @@ public class PhieuXuatViewModel : BaseViewModel
         catch { }
     }
 
+    /// <summary>
+    /// Cập nhật khoảng ngày Từ ngày và Đến ngày theo tùy chọn mốc thời gian nhanh trên màn hình Phiếu xuất.
+    /// </summary>
     private void ApplyTimeFilter(string thoiGian)
     {
         var today = DateTime.Today;
@@ -608,6 +623,9 @@ public class PhieuXuatViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Đặt lại toàn bộ bộ lọc tìm kiếm và trạng thái trên màn hình Quản lý phiếu xuất về giá trị mặc định.
+    /// </summary>
     private void ClearFilter()
     {
         SearchText = string.Empty;
@@ -622,6 +640,9 @@ public class PhieuXuatViewModel : BaseViewModel
         FilterDaHuy = true;
     }
 
+    /// <summary>
+    /// Tải lại tồn kho mới nhất, khởi tạo dữ liệu mặc định và mở hộp thoại lập phiếu xuất kho mới.
+    /// </summary>
     private async void OpenCreateDialog()
     {
         try
@@ -650,6 +671,9 @@ public class PhieuXuatViewModel : BaseViewModel
     }
 
 
+    /// <summary>
+    /// Thêm một dòng chi tiết nguyên liệu trống vào bảng lập phiếu xuất và đăng ký theo dõi thay đổi.
+    /// </summary>
     private void AddEmptyChiTiet()
     {
         var chiTiet = new CT_PhieuXuat
@@ -660,6 +684,9 @@ public class PhieuXuatViewModel : BaseViewModel
         ChiTietForm.Add(chiTiet);
     }
 
+    /// <summary>
+    /// Tự động nạp danh sách đơn vị quy đổi và chọn đơn vị xuất chuẩn khi người dùng chọn nguyên liệu trên dòng chi tiết phiếu xuất.
+    /// </summary>
     private async void ChiTiet_PropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
         try
@@ -721,6 +748,9 @@ public class PhieuXuatViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Thêm một nguyên liệu vào form lập phiếu xuất kèm danh sách đơn vị quy đổi và đơn vị xuất mặc định.
+    /// </summary>
     private async void AddNguyenLieuToForm(object? parameter)
     {
         try
@@ -798,6 +828,9 @@ public class PhieuXuatViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Hủy đăng ký sự kiện và xóa dòng chi tiết được chọn khỏi form lập phiếu xuất.
+    /// </summary>
     private void RemoveChiTietFromForm(object? parameter)
     {
         if (parameter is CT_PhieuXuat chiTiet)
@@ -807,6 +840,9 @@ public class PhieuXuatViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Tải thông tin và danh sách nguyên liệu của phiếu xuất được chọn để hiển thị trong hộp thoại chi tiết.
+    /// </summary>
     private async Task ViewDetailAsync(object? parameter)
     {
         int phieuXuatId = 0;
@@ -832,6 +868,9 @@ public class PhieuXuatViewModel : BaseViewModel
         catch { }
     }
 
+    /// <summary>
+    /// Nạp lại thông tin phiếu xuất, tồn kho mới nhất và danh sách đơn vị quy đổi vào form để chỉnh sửa phiếu đang chờ duyệt.
+    /// </summary>
     private async Task EditPhieuXuatAsync(object? parameter)
     {
         if (SelectedPhieuXuat == null || !CanEditDelete) return;
@@ -914,6 +953,9 @@ public class PhieuXuatViewModel : BaseViewModel
         IsDialogOpen = true;
     }
 
+    /// <summary>
+    /// Xác nhận và xóa vĩnh viễn phiếu xuất đã hủy khỏi cơ sở dữ liệu.
+    /// </summary>
     private async Task DeletePhieuXuatAsync(object? parameter)
     {
         if (SelectedPhieuXuat == null || !CanDelete) return;
@@ -937,6 +979,9 @@ public class PhieuXuatViewModel : BaseViewModel
         catch { }
     }
 
+    /// <summary>
+    /// Kiểm tra đủ tồn kho theo đơn vị chuẩn, yêu cầu chữ ký số quản lý và duyệt phiếu xuất kho.
+    /// </summary>
     private async Task ApprovePhieuXuatAsync()
     {
         if (SelectedPhieuXuat == null || !CanApprove) return;
@@ -1031,6 +1076,9 @@ public class PhieuXuatViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Yêu cầu nhập lý do hủy cùng chữ ký xác nhận và chuyển trạng thái phiếu xuất sang Đã hủy.
+    /// </summary>
     private async Task CancelPhieuXuatAsync()
     {
         if (SelectedPhieuXuat == null || SelectedPhieuXuat.TrangThai != 1) return;
@@ -1105,6 +1153,9 @@ public class PhieuXuatViewModel : BaseViewModel
         catch { }
     }
 
+    /// <summary>
+    /// Kiểm tra số lượng, giới hạn tồn kho, lấy chữ ký xác nhận và lưu mới hoặc cập nhật phiếu xuất vào cơ sở dữ liệu.
+    /// </summary>
     private async Task SavePhieuXuatAsync()
     {
         if (!ChiTietForm.Any())
@@ -1240,6 +1291,9 @@ public class PhieuXuatViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Tổng hợp chuỗi ghi chú phiếu xuất từ lý do hủy hàng (nếu ở chế độ xuất hủy) và ghi chú người dùng nhập.
+    /// </summary>
     private string? BuildGhiChu()
     {
         var parts = new List<string>();
@@ -1250,12 +1304,18 @@ public class PhieuXuatViewModel : BaseViewModel
         return parts.Any() ? string.Join(" | ", parts) : null;
     }
 
+    /// <summary>
+    /// Đóng hộp thoại tạo hoặc chỉnh sửa phiếu xuất và xóa danh sách chi tiết tạm thời.
+    /// </summary>
     private void CloseDialog()
     {
         IsDialogOpen = false;
         ChiTietForm.Clear();
     }
 
+    /// <summary>
+    /// Chuyển mã trạng thái số của phiếu xuất sang chuỗi hiển thị tiếng Việt trên giao diện.
+    /// </summary>
     public string GetTrangThaiText(byte trangThai)
     {
         return trangThai switch
@@ -1267,6 +1327,9 @@ public class PhieuXuatViewModel : BaseViewModel
         };
     }
 
+    /// <summary>
+    /// Trả về mã màu nền tương ứng với trạng thái của phiếu xuất.
+    /// </summary>
     public string GetTrangThaiColor(byte trangThai)
     {
         return trangThai switch
@@ -1278,6 +1341,9 @@ public class PhieuXuatViewModel : BaseViewModel
         };
     }
 
+    /// <summary>
+    /// Trả về mã màu chữ tương ứng với trạng thái của phiếu xuất.
+    /// </summary>
     public string GetTrangThaiForeground(byte trangThai)
     {
         return trangThai switch
@@ -1289,6 +1355,9 @@ public class PhieuXuatViewModel : BaseViewModel
         };
     }
 
+    /// <summary>
+    /// Tải chi tiết phiếu xuất và gọi PrintService để in chứng từ phiếu xuất kho.
+    /// </summary>
     private async Task PrintPhieuXuatAsync(object? parameter)
     {
         PhieuXuat? phieuXuat = null;

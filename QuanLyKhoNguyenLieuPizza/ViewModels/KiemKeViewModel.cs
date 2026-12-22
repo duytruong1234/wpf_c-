@@ -449,6 +449,9 @@ public class KiemKeViewModel : BaseViewModel
     }
 
     // LOAD DANH SÁCH ═══════════════
+    /// <summary>
+    /// Tải danh sách phiếu kiểm kê theo bộ lọc tìm kiếm, khoảng ngày, trạng thái và phân trang trên màn hình Kiểm kê kho.
+    /// </summary>
     private async Task LoadPhieuKiemKesAsync()
     {
         try
@@ -482,6 +485,9 @@ public class KiemKeViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Đặt lại toàn bộ bộ lọc về mặc định và tải lại danh sách phiếu kiểm kê từ trang đầu tiên.
+    /// </summary>
     private async Task ClearFilterAsync()
     {
         IsBatchUpdating = true;
@@ -501,6 +507,9 @@ public class KiemKeViewModel : BaseViewModel
         await LoadPhieuKiemKesAsync();
     }
 
+    /// <summary>
+    /// Cập nhật danh sách nút số trang hiển thị trên thanh phân trang của màn hình Kiểm kê kho.
+    /// </summary>
     private void UpdatePageNumbers()
     {
         var pages = new List<PageItem>();
@@ -518,6 +527,9 @@ public class KiemKeViewModel : BaseViewModel
     }
 
     // TẠO PHIẾU MỚI ═══════════════
+    /// <summary>
+    /// Khởi tạo thông tin phiếu kiểm kê mới, sinh mã phiếu và mở form lập phiếu kiểm kê kho.
+    /// </summary>
     private async Task CreatePhieuAsync(object? _)
     {
         try
@@ -560,6 +572,9 @@ public class KiemKeViewModel : BaseViewModel
     }
 
     // THÊM NGUYÊN LIỆU VÀO FORM ═══════════════
+    /// <summary>
+    /// Thêm nguyên liệu đang chọn cùng danh sách lô hàng tồn kho tương ứng vào bảng chi tiết phiếu kiểm kê.
+    /// </summary>
     private async Task AddNguyenLieuAsync(object? _)
     {
         if (SelectedNguyenLieu == null) return;
@@ -585,6 +600,9 @@ public class KiemKeViewModel : BaseViewModel
         SelectedNguyenLieu = null;
     }
 
+    /// <summary>
+    /// Thêm một dòng chi tiết trống mới vào bảng kiểm kê và đăng ký theo dõi thay đổi thuộc tính.
+    /// </summary>
     private void AddEmptyChiTiet()
     {
         var ct = new CT_PhieuKiemKe
@@ -596,6 +614,9 @@ public class KiemKeViewModel : BaseViewModel
         ChiTietKiemKeForm.Add(ct);
     }
 
+    /// <summary>
+    /// Xử lý sự kiện thay đổi nguyên liệu hoặc ngày hết hạn trên từng dòng chi tiết để cập nhật danh sách lô kiểm kê tương ứng.
+    /// </summary>
     private async void ChiTiet_PropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         try
@@ -621,6 +642,9 @@ public class KiemKeViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Tải danh sách lô hàng nhập kho và đơn vị quy đổi cho một dòng chi tiết nguyên liệu trong phiếu kiểm kê.
+    /// </summary>
     private async Task<bool> PopulateLoKiemKeOptionsAsync(CT_PhieuKiemKe ct, NguyenLieu nguyenLieu, bool showMessage, bool preserveCurrentValues)
     {
         ct.NguyenLieuID = nguyenLieu.NguyenLieuID;
@@ -687,6 +711,9 @@ public class KiemKeViewModel : BaseViewModel
         return true;
     }
 
+    /// <summary>
+    /// Lọc danh sách lô kiểm kê của một dòng chi tiết theo hạn sử dụng người dùng vừa nhập hoặc chọn.
+    /// </summary>
     private void FilterLoKiemKeByHSD(CT_PhieuKiemKe ct)
     {
         if (ct.NgayHetHanNhap == null || ct.AllLoKiemKe == null || ct.AllLoKiemKe.Count == 0)
@@ -726,6 +753,9 @@ public class KiemKeViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Xóa một dòng nguyên liệu khỏi bảng chi tiết kiểm kê khi form đang ở chế độ chỉnh sửa.
+    /// </summary>
     private void RemoveNguyenLieu(object? parameter)
     {
         if (parameter is CT_PhieuKiemKe ct && !IsViewOnly)
@@ -736,6 +766,9 @@ public class KiemKeViewModel : BaseViewModel
     }
 
     // LƯU BẢN NHÁP ═══════════════
+    /// <summary>
+    /// Kiểm tra hợp lệ dữ liệu form và lưu phiếu kiểm kê dưới trạng thái Bản Nháp.
+    /// </summary>
     private async Task SaveDraftAsync(object? _)
     {
         if (!ValidateForm()) return;
@@ -767,6 +800,9 @@ public class KiemKeViewModel : BaseViewModel
     }
 
     // GỬI DUYỆT ═══════════════
+    /// <summary>
+    /// Yêu cầu xác nhận chữ ký số của nhân viên kiểm kê, lưu phiếu và gửi lên quản lý chờ duyệt.
+    /// </summary>
     private async Task SubmitAsync(object? _)
     {
         if (!ValidateForm()) return;
@@ -829,6 +865,9 @@ public class KiemKeViewModel : BaseViewModel
     }
 
     // XEM CHI TIẾT (FULL PAGE) ═══════════════
+    /// <summary>
+    /// Tải dữ liệu phiếu kiểm kê và mở màn hình chi tiết toàn trang ở chế độ xem hoặc xét duyệt.
+    /// </summary>
     private async Task ViewDetailAsync(object? parameter)
     {
         var phieu = parameter as PhieuKiemKe ?? SelectedPhieuKiemKe;
@@ -867,6 +906,9 @@ public class KiemKeViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Mở lại form lập phiếu kiểm kê để tiếp tục chỉnh sửa đối với phiếu đang ở trạng thái Bản Nháp.
+    /// </summary>
     private async Task EditAsync(object? parameter)
     {
         var phieu = parameter as PhieuKiemKe ?? SelectedPhieuKiemKe;
@@ -896,12 +938,18 @@ public class KiemKeViewModel : BaseViewModel
             IsLoading = false;
         }
     }
+    /// <summary>
+    /// Mở hộp thoại nhập lý do từ chối duyệt phiếu kiểm kê.
+    /// </summary>
     private void OpenRejectDialog()
     {
         LyDoTuChoi = null;
         IsRejectDialogOpen = true;
     }
 
+    /// <summary>
+    /// Kiểm tra lý do và thực hiện từ chối hủy phiếu kiểm kê đang chờ duyệt.
+    /// </summary>
     private async Task ConfirmRejectAsync(object? _)
     {
         if (CurrentPhieu == null || CurrentPhieu.KiemKeID == 0) return;
@@ -938,12 +986,18 @@ public class KiemKeViewModel : BaseViewModel
     }
 
     // DIALOG YÊU CẦU ĐẾM LẠI ═══════════════
+    /// <summary>
+    /// Mở hộp thoại nhập lý do yêu cầu nhân viên kiểm đếm lại phiếu kiểm kê.
+    /// </summary>
     private void OpenRecountDialog()
     {
         LyDoRecount = null;
         IsRecountDialogOpen = true;
     }
 
+    /// <summary>
+    /// Kiểm tra lý do và gửi yêu cầu đếm lại phiếu kiểm kê về trạng thái chỉnh sửa.
+    /// </summary>
     private async Task ConfirmRecountAsync(object? _)
     {
         if (CurrentPhieu == null || CurrentPhieu.KiemKeID == 0) return;
@@ -980,6 +1034,9 @@ public class KiemKeViewModel : BaseViewModel
     }
 
     // DIALOG DUYỆT ═══════════════
+    /// <summary>
+    /// Tạo danh sách xem trước các phiếu nhập bù hoặc xuất hủy sẽ phát sinh và mở hộp thoại xác nhận duyệt kiểm kê.
+    /// </summary>
     private void OpenApproveDialog()
     {
         // Build preview items
@@ -1024,6 +1081,9 @@ public class KiemKeViewModel : BaseViewModel
         IsApproveDialogOpen = true;
     }
 
+    /// <summary>
+    /// Yêu cầu chữ ký số quản lý, duyệt phiếu kiểm kê và tự động sinh chứng từ điều chỉnh tồn kho.
+    /// </summary>
     private async Task ConfirmApproveAsync(object? _)
     {
         if (CurrentPhieu == null || CurrentPhieu.KiemKeID == 0) return;
@@ -1069,6 +1129,9 @@ public class KiemKeViewModel : BaseViewModel
     }
 
     // XÓA PHIẾU (BẢN NHÁP) ═══════════════
+    /// <summary>
+    /// Xác nhận và xóa phiếu kiểm kê đang ở trạng thái Bản Nháp khỏi cơ sở dữ liệu.
+    /// </summary>
     private async Task DeleteAsync(object? parameter)
     {
         var phieu = parameter as PhieuKiemKe ?? SelectedPhieuKiemKe;
@@ -1097,6 +1160,9 @@ public class KiemKeViewModel : BaseViewModel
     }
 
     // HELPERS ═══════════════
+    /// <summary>
+    /// Nạp thông tin chung, danh sách dòng chi tiết, đơn vị kiểm và lô hàng của một phiếu kiểm kê vào ViewModel.
+    /// </summary>
     private async Task LoadPhieuData(PhieuKiemKe phieu)
     {
         CurrentPhieu = phieu;
@@ -1163,6 +1229,9 @@ public class KiemKeViewModel : BaseViewModel
         ChiTietKiemKeForm = new ObservableCollection<CT_PhieuKiemKe>(chiTiets);
     }
 
+    /// <summary>
+    /// Đóng form lập phiếu, màn hình chi tiết và toàn bộ các hộp thoại con của trang Kiểm kê kho.
+    /// </summary>
     private void CloseForm()
     {
         IsFormVisible = false;
@@ -1174,16 +1243,25 @@ public class KiemKeViewModel : BaseViewModel
         IsRecountDialogOpen = false;
     }
 
+    /// <summary>
+    /// Quay trở về giao diện danh sách phiếu kiểm kê.
+    /// </summary>
     private void BackToList()
     {
         CloseForm();
     }
 
+    /// <summary>
+    /// Tải lại danh sách phiếu kiểm kê mới nhất từ cơ sở dữ liệu.
+    /// </summary>
     private async Task RefreshAsync(object? _)
     {
         await LoadPhieuKiemKesAsync();
     }
 
+    /// <summary>
+    /// Kiểm tra tính hợp lệ của mã phiếu, loại kiểm kê, danh sách dòng nguyên liệu và phát hiện trùng lặp lô trước khi lưu.
+    /// </summary>
     private bool ValidateForm()
     {
         if (string.IsNullOrWhiteSpace(MaPhieu))
@@ -1228,6 +1306,9 @@ public class KiemKeViewModel : BaseViewModel
         return true;
     }
 
+    /// <summary>
+    /// Tải đầy đủ chi tiết phiếu kiểm kê và chuyển sang PrintService để in ấn chứng từ.
+    /// </summary>
     private async Task PrintPhieuKiemKeAsync(object? parameter)
     {
         PhieuKiemKe? phieuKiem = null;

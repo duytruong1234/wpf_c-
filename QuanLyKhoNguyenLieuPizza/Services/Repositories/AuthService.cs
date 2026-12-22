@@ -11,6 +11,9 @@ public class AuthService : DatabaseContext
 {
     public AuthService(string connectionString) : base(connectionString) { }
 
+    /// <summary>
+    /// Xác thực thông tin đăng nhập, kiểm tra trạng thái tài khoản cùng nhân viên và tự động nâng cấp mật khẩu cũ sang chuẩn băm PBKDF2-SHA256 cho màn hình Đăng nhập.
+    /// </summary>
     public async Task<TaiKhoan?> AuthenticateAsync(string username, string password)
     {
         try
@@ -122,10 +125,16 @@ public class AuthService : DatabaseContext
         return null;
     }
 
+    /// <summary>
+    /// Lấy danh sách tất cả chức vụ từ cơ sở dữ liệu phục vụ lựa chọn chức vụ tại màn hình Xác minh thông tin quên mật khẩu.
+    /// </summary>
     public async Task<List<ChucVu>> GetChucVusAsync() =>
         await ExecuteQueryListAsync("SELECT ChucVuID, TenChucVu FROM ChucVu",
             r => new ChucVu { ChucVuID = r.GetInt32(0), TenChucVu = r.GetString(1) });
 
+    /// <summary>
+    /// Đối chiếu email, họ tên chuẩn hóa, ngày sinh và chức vụ của nhân viên đang hoạt động cho quy trình Quên mật khẩu tại màn hình Xác minh thông tin.
+    /// </summary>
     public async Task<NhanVien?> VerifyUserInfoAsync(string email, string hoTen, DateTime ngaySinh, int chucVuId)
     {
         try
@@ -205,6 +214,9 @@ public class AuthService : DatabaseContext
         return null; // Không tìm thấy
     }
 
+    /// <summary>
+    /// Băm mật khẩu mới theo chuẩn PBKDF2-SHA256 và cập nhật mật khẩu tài khoản theo email nhân viên đang hoạt động cho màn hình Đổi mật khẩu.
+    /// </summary>
     public async Task<bool> ChangePasswordAsync(string email, string newPassword)
     {
         try

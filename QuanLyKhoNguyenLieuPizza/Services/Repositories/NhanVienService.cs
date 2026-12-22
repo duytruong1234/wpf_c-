@@ -11,6 +11,9 @@ public class NhanVienService : DatabaseContext
 {
     public NhanVienService(string connectionString) : base(connectionString) { }
 
+    /// <summary>
+    /// Lấy danh sách tất cả chức vụ sắp xếp theo tên phục vụ bộ lọc và biểu mẫu cho trang Quản lý nhân viên.
+    /// </summary>
     public async Task<List<ChucVu>> GetAllChucVusAsync()
     {
         var result = new List<ChucVu>();
@@ -39,6 +42,9 @@ public class NhanVienService : DatabaseContext
         return result;
     }
 
+    /// <summary>
+    /// Thêm mới hoặc cập nhật tên chức vụ và trả về mã chức vụ tương ứng cho trang Quản lý nhân viên.
+    /// </summary>
     public async Task<int> SaveChucVuAsync(ChucVu chucVu)
     {
         try
@@ -74,6 +80,9 @@ public class NhanVienService : DatabaseContext
         }
     }
 
+    /// <summary>
+    /// Xóa chức vụ khỏi cơ sở dữ liệu nếu chưa có nhân viên nào đang được gán chức vụ đó cho trang Quản lý nhân viên.
+    /// </summary>
     public async Task<bool> DeleteChucVuAsync(int chucVuId)
     {
         try
@@ -103,6 +112,9 @@ public class NhanVienService : DatabaseContext
             return false;
         }
     }
+    /// <summary>
+    /// Truy vấn danh sách nhân viên kèm tên chức vụ và tài khoản theo bộ lọc từ khóa, trạng thái và danh sách chức vụ cho trang Quản lý nhân viên.
+    /// </summary>
     public async Task<List<NhanVien>> GetAllNhanViensFullAsync(string? searchText = null, bool? trangThai = null, List<int>? chucVuIds = null)
     {
         var result = new List<NhanVien>();
@@ -184,6 +196,9 @@ public class NhanVienService : DatabaseContext
         return result;
     }
 
+    /// <summary>
+    /// Truy vấn thông tin chi tiết một nhân viên kèm chức vụ theo mã định danh cho trang Quản lý nhân viên và Hồ sơ cá nhân.
+    /// </summary>
     public async Task<NhanVien?> GetNhanVienByIdAsync(int nhanVienId)
     {
         try
@@ -230,6 +245,9 @@ public class NhanVienService : DatabaseContext
         return null;
     }
 
+    /// <summary>
+    /// Thêm mới hoặc cập nhật hồ sơ nhân viên và trả về mã nhân viên tương ứng cho trang Quản lý nhân viên và Hồ sơ cá nhân.
+    /// </summary>
     public async Task<int> SaveNhanVienAsync(NhanVien nhanVien)
     {
         try
@@ -277,6 +295,9 @@ public class NhanVienService : DatabaseContext
         }
     }
 
+    /// <summary>
+    /// Cập nhật trạng thái đang làm việc hoặc đã nghỉ việc của nhân viên cho trang Quản lý nhân viên.
+    /// </summary>
     public async Task<bool> UpdateNhanVienTrangThaiAsync(int nhanVienId, bool trangThai)
     {
         try
@@ -298,6 +319,9 @@ public class NhanVienService : DatabaseContext
         }
     }
 
+    /// <summary>
+    /// Xóa tài khoản liên kết và bản ghi nhân viên trong cùng một giao dịch cơ sở dữ liệu cho trang Quản lý nhân viên.
+    /// </summary>
     public async Task<bool> DeleteNhanVienAsync(int nhanVienId)
     {
         using var conn = GetConnection();
@@ -328,6 +352,9 @@ public class NhanVienService : DatabaseContext
         }
     }
 
+    /// <summary>
+    /// Truy vấn thông tin tài khoản đăng nhập tương ứng theo mã nhân viên cho trang Quản lý nhân viên.
+    /// </summary>
     public async Task<TaiKhoan?> GetTaiKhoanByNhanVienIDAsync(int nhanVienId)
     {
         try
@@ -356,6 +383,9 @@ public class NhanVienService : DatabaseContext
         }
     }
 
+    /// <summary>
+    /// Tạo mới hoặc cập nhật tên đăng nhập và mật khẩu đã băm PBKDF2-SHA256 cho tài khoản của nhân viên tại trang Quản lý nhân viên.
+    /// </summary>
     public async Task<bool> CreateTaiKhoanForNhanVienAsync(int nhanVienId, string username, string password)
     {
         try
@@ -396,6 +426,9 @@ public class NhanVienService : DatabaseContext
         }
     }
 
+    /// <summary>
+    /// Đếm tổng số nhân viên có hỗ trợ lọc theo trạng thái làm việc phục vụ thống kê trang Quản lý nhân viên và Tổng quan.
+    /// </summary>
     public async Task<int> GetNhanVienCountAsync(bool? trangThai = null)
     {
         try
@@ -422,6 +455,9 @@ public class NhanVienService : DatabaseContext
         }
     }
 
+    /// <summary>
+    /// Cập nhật đường dẫn ảnh đại diện của nhân viên trong cơ sở dữ liệu cho trang Hồ sơ cá nhân và Quản lý nhân viên.
+    /// </summary>
     public async Task<bool> UpdateNhanVienAvatarAsync(int nhanVienId, string hinhAnh)
     {
         try

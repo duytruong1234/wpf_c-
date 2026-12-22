@@ -10,6 +10,9 @@ public class TonKhoService : DatabaseContext
 {
     public TonKhoService(string connectionString) : base(connectionString) { }
 
+    /// <summary>
+    /// Truy vấn danh sách tồn kho của toàn bộ nguyên liệu đang hoạt động kèm đơn vị lưu tồn kho và hệ số chuẩn cho trang Quản lý tồn kho và Tổng quan.
+    /// </summary>
     public async Task<List<TonKho>> GetTonKhosAsync()
     {
         var result = new List<TonKho>();

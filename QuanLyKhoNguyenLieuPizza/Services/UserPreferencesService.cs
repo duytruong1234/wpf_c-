@@ -126,6 +126,9 @@ public class UserPreferencesService
         }
     }
 
+    /// <summary>
+    /// Đọc và giải tuần tự tệp cấu hình tùy chọn người dùng user_preferences.json từ thư mục AppData cục bộ cho chức năng Ghi nhớ đăng nhập.
+    /// </summary>
     private UserPreferences LoadPreferencesFile()
     {
         try
@@ -141,6 +144,9 @@ public class UserPreferencesService
         return new UserPreferences();
     }
 
+    /// <summary>
+    /// Tuần tự hóa và ghi đối tượng tùy chọn người dùng xuống tệp user_preferences.json trong thư mục AppData cục bộ cho chức năng Ghi nhớ đăng nhập.
+    /// </summary>
     private void SavePreferencesFile(UserPreferences preferences)
     {
         var options = new JsonSerializerOptions { WriteIndented = true };

@@ -14,12 +14,18 @@ namespace QuanLyKhoNguyenLieuPizza.Services;
 
 public class PrintService
 {
+    /// <summary>
+    /// Thiết lập giấy phép cộng đồng cho thư viện QuestPDF trước khi khởi tạo và xuất tài liệu PDF.
+    /// </summary>
     private static void ConfigureQuestPdf()
     {
         QuestPDF.Settings.License = LicenseType.Community;
     }
 
     #region Xuất Phiếu Nhập
+    /// <summary>
+    /// Mở hộp thoại lưu tệp và xuất phiếu nhập kho kèm bảng chi tiết nguyên liệu và chữ ký số ra tệp PDF cho trang Quản lý phiếu nhập.
+    /// </summary>
     public static void PrintPhieuNhap(PhieuNhap phieuNhap, IEnumerable<CT_PhieuNhap> chiTiets)
     {
         var dialog = new SaveFileDialog
@@ -141,6 +147,9 @@ public class PrintService
     #endregion
 
     #region Xuất Phiếu Xuất
+    /// <summary>
+    /// Mở hộp thoại lưu tệp và xuất phiếu xuất kho kèm danh sách nguyên liệu và chữ ký số ra tệp PDF cho trang Quản lý phiếu xuất.
+    /// </summary>
     public static void PrintPhieuXuat(PhieuXuat phieuXuat, IEnumerable<CT_PhieuXuat> chiTiets)
     {
         var dialog = new SaveFileDialog
@@ -250,6 +259,9 @@ public class PrintService
     #endregion
 
     #region Xuất Phiếu Kiểm Kê
+    /// <summary>
+    /// Mở hộp thoại lưu tệp và xuất phiếu kiểm kê kho gồm tồn hệ thống, tồn thực tế, chênh lệch và chữ ký số ra tệp PDF cho trang Kiểm kê kho.
+    /// </summary>
     public static void PrintPhieuKiemKe(PhieuKiemKe phieuKiem, IEnumerable<CT_PhieuKiemKe> chiTiets)
     {
         var dialog = new SaveFileDialog
@@ -372,6 +384,9 @@ public class PrintService
     #endregion
 
     #region Xuất Hóa Đơn Bán Hàng
+    /// <summary>
+    /// Mở hộp thoại lưu tệp và xuất hóa đơn bán hàng kèm chi tiết món ăn, thanh toán và mã QR chuyển khoản ra tệp PDF cho trang Bán hàng và Quản lý đơn hàng.
+    /// </summary>
     public static void PrintHoaDonBanHang(DonHang donHang, IEnumerable<CT_DonHang> chiTiets)
     {
         var dialog = new SaveFileDialog
@@ -520,6 +535,9 @@ public class PrintService
     #endregion
 
     #region Phương thức hỗ trợ
+    /// <summary>
+    /// Giải mã ảnh chữ ký số dạng Base64 để hiển thị vào vùng chữ ký trên tài liệu PDF của các phiếu kho.
+    /// </summary>
     private static void RenderSignature(IContainer container, string? chuKySoBase64)
     {
         if (string.IsNullOrEmpty(chuKySoBase64)) return;

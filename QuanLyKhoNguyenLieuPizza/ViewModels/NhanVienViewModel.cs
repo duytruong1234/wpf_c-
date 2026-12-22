@@ -303,6 +303,9 @@ public class NhanVienViewModel : BaseViewModel
 
     private CancellationTokenSource? _wardLoadCts;
 
+    /// <summary>
+    /// Tải danh sách phường xã bất đồng bộ và hủy yêu cầu cũ khi người dùng đổi tỉnh thành trên form Nhân viên.
+    /// </summary>
     private async Task LoadWardsSafelyAsync(Func<Task<List<ApiWard>>> loader)
     {
         _wardLoadCts?.Cancel();
@@ -495,6 +498,9 @@ public class NhanVienViewModel : BaseViewModel
     }
 
     #region Phương thức
+    /// <summary>
+    /// Mở hộp thoại chọn ảnh đại diện, sao chép tệp vào thư mục tài nguyên nhân viên và gán đường dẫn tương đối vào biểu mẫu.
+    /// </summary>
     private void SelectImage()
     {
         var openFileDialog = new OpenFileDialog
@@ -536,6 +542,9 @@ public class NhanVienViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Tải đồng thời danh mục chức vụ và danh sách nhân viên cho màn hình Quản lý nhân viên.
+    /// </summary>
     private async Task LoadDataAsync()
     {
         IsLoading = true;
@@ -551,6 +560,9 @@ public class NhanVienViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Tải danh sách chức vụ từ cơ sở dữ liệu và khởi tạo các mục bộ lọc chức vụ trên màn hình Quản lý nhân viên.
+    /// </summary>
     private async Task LoadChucVusAsync()
     {
         var chucVus = await _databaseService.GetAllChucVusAsync();
@@ -562,6 +574,9 @@ public class NhanVienViewModel : BaseViewModel
         );
     }
 
+    /// <summary>
+    /// Lọc và tải danh sách nhân viên theo từ khóa tìm kiếm, trạng thái làm việc, chức vụ được chọn và cập nhật số lượng thống kê.
+    /// </summary>
     private async Task LoadNhanViensAsync()
     {
         try
@@ -595,6 +610,9 @@ public class NhanVienViewModel : BaseViewModel
         catch { }
     }
 
+    /// <summary>
+    /// Đặt lại toàn bộ điều kiện tìm kiếm, trạng thái làm việc và bộ lọc chức vụ trên màn hình Quản lý nhân viên.
+    /// </summary>
     private void ClearFilter()
     {
         SearchText = string.Empty;
@@ -609,6 +627,9 @@ public class NhanVienViewModel : BaseViewModel
 
     #region CRUD Nhân Viên
 
+    /// <summary>
+    /// Tải danh mục tỉnh thành, phường xã và chọn sẵn địa chỉ hành chính tương ứng trên biểu mẫu nhân viên.
+    /// </summary>
     private async Task SetupAddressAsync(string provinceName, string districtName, string wardName)
     {
         _isProgrammaticAddressUpdate = true;
@@ -643,6 +664,9 @@ public class NhanVienViewModel : BaseViewModel
         _isProgrammaticAddressUpdate = false;
     }
 
+    /// <summary>
+    /// Khởi tạo biểu mẫu trống và mở hộp thoại thêm mới nhân viên trên màn hình Quản lý nhân viên.
+    /// </summary>
     private void OpenCreateDialog()
     {
         IsCreateMode = true;
@@ -662,6 +686,9 @@ public class NhanVienViewModel : BaseViewModel
         IsDialogOpen = true;
     }
 
+    /// <summary>
+    /// Nạp thông tin cá nhân, chức vụ và phân tách địa chỉ của nhân viên được chọn lên hộp thoại chỉnh sửa.
+    /// </summary>
     private void OpenEditDialog(object? parameter)
     {
         if (parameter is NhanVien nv)
@@ -708,6 +735,9 @@ public class NhanVienViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Kiểm tra hợp lệ họ tên, ngày sinh tối thiểu 16 tuổi, chức vụ, số điện thoại và các trường địa chỉ trên form nhân viên.
+    /// </summary>
     private bool ValidateForm()
     {
         bool isValid = true;
@@ -766,6 +796,9 @@ public class NhanVienViewModel : BaseViewModel
         return isValid;
     }
 
+    /// <summary>
+    /// Kiểm tra biểu mẫu, xác thực định dạng email và lưu thông tin thêm mới hoặc cập nhật nhân viên vào cơ sở dữ liệu.
+    /// </summary>
     private async Task SaveNhanVienAsync()
     {
         if (!ValidateForm()) return;
@@ -811,6 +844,9 @@ public class NhanVienViewModel : BaseViewModel
         catch { }
     }
 
+    /// <summary>
+    /// Mở hộp thoại xác nhận thay đổi trạng thái đang làm việc hoặc đã nghỉ việc cho nhân viên được chọn.
+    /// </summary>
     private async Task ToggleStatusAsync(object? parameter)
     {
         if (parameter is NhanVien nv)
@@ -820,6 +856,9 @@ public class NhanVienViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Cập nhật trạng thái làm việc mới của nhân viên xuống cơ sở dữ liệu và tải lại danh sách nhân viên.
+    /// </summary>
     private async Task ConfirmToggleStatusAsync()
     {
         if (SelectedNhanVien == null) return;
@@ -834,6 +873,9 @@ public class NhanVienViewModel : BaseViewModel
         catch { }
     }
 
+    /// <summary>
+    /// Xác nhận và xóa nhân viên cùng dữ liệu tài khoản liên quan khỏi cơ sở dữ liệu.
+    /// </summary>
     private async Task DeleteNhanVienAsync(object? parameter)
     {
         if (parameter is NhanVien nv)
@@ -853,6 +895,9 @@ public class NhanVienViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Đóng hộp thoại thêm hoặc chỉnh sửa thông tin nhân viên và bỏ chọn nhân viên hiện tại.
+    /// </summary>
     private void CloseDialog()
     {
         IsDialogOpen = false;
@@ -861,12 +906,18 @@ public class NhanVienViewModel : BaseViewModel
     #endregion
 
     #region CRUD Chức Vụ
+    /// <summary>
+    /// Chuyển giao diện từ danh sách nhân viên sang màn hình Quản lý chức vụ.
+    /// </summary>
     private void OpenChucVuView()
     {
         IsMainView = false;
         IsChucVuView = true;
     }
 
+    /// <summary>
+    /// Quay trở về giao diện danh sách nhân viên chính và tải lại danh mục chức vụ mới nhất.
+    /// </summary>
     private void BackToMainView()
     {
         IsChucVuView = false;
@@ -874,6 +925,9 @@ public class NhanVienViewModel : BaseViewModel
         _ = LoadChucVusAsync();
     }
 
+    /// <summary>
+    /// Mở hộp thoại nhập tên để tạo mới một chức vụ trên màn hình Quản lý chức vụ.
+    /// </summary>
     private void OpenCreateChucVuDialog()
     {
         IsChucVuCreateMode = true;
@@ -882,6 +936,9 @@ public class NhanVienViewModel : BaseViewModel
         IsChucVuDialogOpen = true;
     }
 
+    /// <summary>
+    /// Nạp thông tin chức vụ được chọn lên hộp thoại để chỉnh sửa tên chức vụ.
+    /// </summary>
     private void OpenEditChucVuDialog(object? parameter)
     {
         if (parameter is ChucVu cv)
@@ -893,6 +950,9 @@ public class NhanVienViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Lưu mới hoặc cập nhật tên chức vụ vào cơ sở dữ liệu và tải lại danh sách chức vụ.
+    /// </summary>
     private async Task SaveChucVuAsync()
     {
         if (string.IsNullOrWhiteSpace(FormTenChucVu))
@@ -920,6 +980,9 @@ public class NhanVienViewModel : BaseViewModel
         catch { }
     }
 
+    /// <summary>
+    /// Xác nhận và xóa chức vụ được chọn khỏi cơ sở dữ liệu trên màn hình Quản lý chức vụ.
+    /// </summary>
     private async Task DeleteChucVuAsync(object? parameter)
     {
         if (parameter is ChucVu cv)
@@ -942,6 +1005,9 @@ public class NhanVienViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Đóng hộp thoại thêm hoặc sửa chức vụ và xóa dữ liệu tạm trên biểu mẫu.
+    /// </summary>
     private void CloseChucVuDialog()
     {
         IsChucVuDialogOpen = false;
@@ -951,6 +1017,9 @@ public class NhanVienViewModel : BaseViewModel
     #endregion
 
     #region Quản lý Tài khoản
+    /// <summary>
+    /// Kiểm tra tài khoản hiện có của nhân viên được chọn và mở hộp thoại cấp mới hoặc chỉnh sửa tài khoản đăng nhập.
+    /// </summary>
     private async Task OpenAccountDialogAsync(object? parameter)
     {
         if (parameter is NhanVien nv)
@@ -973,6 +1042,9 @@ public class NhanVienViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Lưu thông tin tên đăng nhập và mật khẩu tài khoản cho nhân viên đang chọn vào cơ sở dữ liệu.
+    /// </summary>
     private async Task SaveAccountAsync()
     {
         if (SelectedNhanVien == null || string.IsNullOrWhiteSpace(FormUsername) || string.IsNullOrWhiteSpace(FormPassword))
@@ -996,6 +1068,9 @@ public class NhanVienViewModel : BaseViewModel
         catch { }
     }
 
+    /// <summary>
+    /// Đóng hộp thoại quản lý tài khoản nhân viên và xóa trắng thông tin đăng nhập đang nhập.
+    /// </summary>
     private void CloseAccountDialog()
     {
         IsAccountDialogOpen = false;
