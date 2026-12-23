@@ -9,7 +9,7 @@
          xmlns:converters="clr-namespace:QuanLyKhoNguyenLieuPizza.Converters"
          xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
          mc:Ignorable="d"
-         d:DesignHeight="700" d:DesignWidth="1200"
+         d:DesignHeight="820" d:DesignWidth="1280"
          Background="{StaticResource SoftWhiteBrush}">
 
 <d:UserControl.DataContext>
@@ -17,86 +17,184 @@
 </d:UserControl.DataContext>
 
 <UserControl.Resources>
-<converters:BoolToVisibilityConverter x:Key="BoolToVisibilityConverter"/>
-<converters:ImagePathConverter x:Key="ImagePathConverter"/>
-<converters:InverseBoolToVisibilityConverter x:Key="InverseBoolToVisibilityConverter"/>
+    <converters:BoolToVisibilityConverter x:Key="BoolToVisibilityConverter"/>
+    <converters:ImagePathConverter x:Key="ImagePathConverter"/>
+    <converters:InverseBoolToVisibilityConverter x:Key="InverseBoolToVisibilityConverter"/>
 
-<!-- DataTemplates for ViewModel to View mapping -->
-<DataTemplate DataType="{x:Type vm:DashboardViewModel}">
-    <views:DashboardView/>
-</DataTemplate>
-<DataTemplate DataType="{x:Type vm:TonKhoViewModel}">
-    <views:TonKhoView/>
-</DataTemplate>
-<DataTemplate DataType="{x:Type vm:NguyenLieuViewModel}">
-    <views:NguyenLieuView/>
-</DataTemplate>
-<DataTemplate DataType="{x:Type vm:PhieuNhapViewModel}">
-    <views:PhieuNhapView/>
-</DataTemplate>
-<DataTemplate DataType="{x:Type vm:PhieuXuatViewModel}">
-    <views:PhieuXuatView/>
-</DataTemplate>
-<DataTemplate DataType="{x:Type vm:NhaCungCapViewModel}">
-    <views:NhaCungCapView/>
-</DataTemplate>
-<DataTemplate DataType="{x:Type vm:NhanVienViewModel}">
-    <views:NhanVienView/>
-</DataTemplate>
-<DataTemplate DataType="{x:Type vm:BanHangViewModel}">
-    <views:BanHangView/>
-</DataTemplate>
-<DataTemplate DataType="{x:Type vm:DonHangViewModel}">
-    <views:DonHangView/>
-</DataTemplate>
-<DataTemplate DataType="{x:Type vm:PizzaViewModel}">
-    <views:PizzaView/>
-</DataTemplate>
-<DataTemplate DataType="{x:Type vm:QuyDinhViewModel}">
-    <views:QuyDinhView/>
-</DataTemplate>
-<DataTemplate DataType="{x:Type vm:SaoLuuViewModel}">
-    <views:SaoLuuView/>
-</DataTemplate>
-<DataTemplate DataType="{x:Type vm:KiemKeViewModel}">
-    <views:KiemKeView/>
-</DataTemplate>
-<DataTemplate DataType="{x:Type vm:TieuHaoDuBaoViewModel}">
-    <views:TieuHaoDuBaoView/>
-</DataTemplate>
+    <!-- DataTemplates for ViewModel to View mapping -->
+    <DataTemplate DataType="{x:Type vm:DashboardViewModel}">
+        <views:DashboardView/>
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:TonKhoViewModel}">
+        <views:TonKhoView/>
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:NguyenLieuViewModel}">
+        <views:NguyenLieuView/>
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:PhieuNhapViewModel}">
+        <views:PhieuNhapView/>
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:PhieuXuatViewModel}">
+        <views:PhieuXuatView/>
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:NhaCungCapViewModel}">
+        <views:NhaCungCapView/>
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:NhanVienViewModel}">
+        <views:NhanVienView/>
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:BanHangViewModel}">
+        <views:BanHangView/>
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:DonHangViewModel}">
+        <views:DonHangView/>
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:PizzaViewModel}">
+        <views:PizzaView/>
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:QuyDinhViewModel}">
+        <views:QuyDinhView/>
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:SaoLuuViewModel}">
+        <views:SaoLuuView/>
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:KiemKeViewModel}">
+        <views:KiemKeView/>
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:TieuHaoDuBaoViewModel}">
+        <views:TieuHaoDuBaoView/>
+    </DataTemplate>
 
-    <!-- Modern Sidebar Nút with Indicator -->
-    <Style x:Key="ModernSidebarButton" TargetType="Button">
+    <!-- Nút mục đơn nổi bật trên cùng (Báo cáo – Thống kê) -->
+    <Style x:Key="SidebarTopPillButton" TargetType="Button">
         <Setter Property="Background" Value="Transparent"/>
-        <Setter Property="Foreground" Value="#94A3B8"/>
+        <Setter Property="Foreground" Value="#E2E8F0"/>
         <Setter Property="FontSize" Value="14"/>
-        <Setter Property="FontWeight" Value="Medium"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="FontFamily" Value="Segoe UI Variable, Segoe UI, Arial"/>
-        <Setter Property="Padding" Value="16,14"/>
-        <Setter Property="Margin" Value="0,2"/>
+        <Setter Property="Padding" Value="14,11"/>
+        <Setter Property="Margin" Value="14,0,14,10"/>
         <Setter Property="HorizontalContentAlignment" Value="Left"/>
         <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Grid>
-                        <Border x:Name="indicator"
-                                Width="4"
-                                HorizontalAlignment="Left"
-                                Background="Transparent"
-                                CornerRadius="0,2,2,0"/>
-                        <Border x:Name="border"
-                                Background="{TemplateBinding Background}"
-                                CornerRadius="0,12,12,0"
-                                Margin="4,0,12,0"
-                                Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                              VerticalAlignment="Center"/>
-                        </Border>
-                    </Grid>
+                    <Border x:Name="pillBorder"
+                            Background="{TemplateBinding Background}"
+                            CornerRadius="10"
+                            Padding="{TemplateBinding Padding}">
+                        <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          VerticalAlignment="Center"/>
+                    </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="border" Property="Background" Value="#374151"/>
+                            <Setter TargetName="pillBorder" Property="Background" Value="#213A5E"/>
+                            <Setter Property="Foreground" Value="White"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding SelectedMenuItem}" Value="BaoCaoThongKe">
+                <Setter Property="Background" Value="#284F82"/>
+                <Setter Property="Foreground" Value="White"/>
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- Nút tiêu đề nhóm có thể thu gọn/mở rộng (Tag = bool IsExpanded) -->
+    <Style x:Key="SidebarGroupHeaderButton" TargetType="Button">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Foreground" Value="White"/>
+        <Setter Property="FontSize" Value="14"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="FontFamily" Value="Segoe UI Variable, Segoe UI, Arial"/>
+        <Setter Property="Padding" Value="10,7"/>
+        <Setter Property="Margin" Value="12,2,12,2"/>
+        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="headerBorder"
+                            Background="{TemplateBinding Background}"
+                            CornerRadius="8"
+                            Padding="{TemplateBinding Padding}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <ContentPresenter Grid.Column="0"
+                                              HorizontalAlignment="Left"
+                                              VerticalAlignment="Center"/>
+                            <Path x:Name="chevronPath"
+                                  Grid.Column="1"
+                                  Data="M 0,0 L 5,5 L 10,0"
+                                  Stroke="#CBD5E1"
+                                  StrokeThickness="1.6"
+                                  StrokeStartLineCap="Round"
+                                  StrokeEndLineCap="Round"
+                                  StrokeLineJoin="Round"
+                                  VerticalAlignment="Center"
+                                  Margin="8,0,2,0"
+                                  RenderTransformOrigin="0.5,0.5">
+                                <Path.RenderTransform>
+                                    <RotateTransform Angle="0"/>
+                                </Path.RenderTransform>
+                            </Path>
+                        </Grid>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="headerBorder" Property="Background" Value="#1B2E4B"/>
+                        </Trigger>
+                        <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" Value="False">
+                            <Setter TargetName="chevronPath" Property="RenderTransform">
+                                <Setter.Value>
+                                    <RotateTransform Angle="-90"/>
+                                </Setter.Value>
+                            </Setter>
+                        </DataTrigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Nút mục con trong nhóm (có chấm tròn đầu dòng + nền xanh khi đang chọn) -->
+    <Style x:Key="SidebarSubMenuButton" TargetType="Button">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Foreground" Value="#CBD5E1"/>
+        <Setter Property="FontSize" Value="13.5"/>
+        <Setter Property="FontWeight" Value="Normal"/>
+        <Setter Property="FontFamily" Value="Segoe UI Variable, Segoe UI, Arial"/>
+        <Setter Property="Padding" Value="36,5.5,12,5.5"/>
+        <Setter Property="Margin" Value="14,1,14,1"/>
+        <Setter Property="HorizontalContentAlignment" Value="Left"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="subBorder"
+                            Background="{TemplateBinding Background}"
+                            CornerRadius="8"
+                            Padding="{TemplateBinding Padding}">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Ellipse x:Name="bulletDot"
+                                     Width="4.5"
+                                     Height="4.5"
+                                     Fill="{TemplateBinding Foreground}"
+                                     VerticalAlignment="Center"
+                                     Margin="0,1,12,0"/>
+                            <ContentPresenter HorizontalAlignment="Left"
+                                              VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="subBorder" Property="Background" Value="#1E3556"/>
                             <Setter Property="Foreground" Value="White"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
@@ -105,46 +203,13 @@
         </Setter>
     </Style>
 
-    <!-- Active Sidebar Nút Kiểu with Pizza Gradient Indicator -->
-    <Style x:Key="ActiveSidebarButton" TargetType="Button">
-        <Setter Property="Background" Value="#374151"/>
-        <Setter Property="Foreground" Value="White"/>
-        <Setter Property="FontSize" Value="14"/>
-        <Setter Property="FontWeight" Value="SemiBold"/>
-        <Setter Property="FontFamily" Value="Segoe UI Variable, Segoe UI, Arial"/>
-        <Setter Property="Padding" Value="16,14"/>
-        <Setter Property="Margin" Value="0,2"/>
-        <Setter Property="HorizontalContentAlignment" Value="Left"/>
-        <Setter Property="Cursor" Value="Hand"/>
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="Button">
-                    <Grid>
-                        <Border x:Name="indicator"
-                                Width="4"
-                                HorizontalAlignment="Left"
-                                CornerRadius="0,2,2,0">
-                            <Border.Background>
-                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                    <GradientStop Color="#C0392B" Offset="0"/>
-                                    <GradientStop Color="#F1C40F" Offset="1"/>
-                                </LinearGradientBrush>
-                            </Border.Background>
-                        </Border>
-                        <Border x:Name="border"
-                                Background="{TemplateBinding Background}"
-                                CornerRadius="0,12,12,0"
-                                Margin="4,0,12,0"
-                                Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                              VerticalAlignment="Center"/>
-                        </Border>
-                    </Grid>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
+    <!-- Đường kẻ phân cách nhẹ giữa các nhóm menu -->
+    <Style x:Key="SidebarGroupDivider" TargetType="Border">
+        <Setter Property="Height" Value="1"/>
+        <Setter Property="Background" Value="#213552"/>
+        <Setter Property="Margin" Value="18,6,18,5"/>
     </Style>
-    </UserControl.Resources>
+</UserControl.Resources>
 
     <Grid>
         <Grid.ColumnDefinitions>
@@ -152,12 +217,18 @@
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
 
-        <!-- Sidebar - Dark Modern Kiểu with Pizza Branding -->
-        <Border Grid.Column="0" Width="250" CornerRadius="0"
-                Visibility="{Binding IsSidebarVisible, Converter={StaticResource BoolToVisibilityConverter}}"
-                Background="{StaticResource SidebarGradientPremium}">
+        <!-- Sidebar - Dark Navy hiện đại với 5 nhóm menu thu gọn/mở rộng -->
+        <Border Grid.Column="0" Width="264" CornerRadius="0"
+                Visibility="{Binding IsSidebarVisible, Converter={StaticResource BoolToVisibilityConverter}}">
+            <Border.Background>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                    <GradientStop Color="#122036" Offset="0"/>
+                    <GradientStop Color="#132238" Offset="0.5"/>
+                    <GradientStop Color="#0F1C2F" Offset="1"/>
+                </LinearGradientBrush>
+            </Border.Background>
             <Border.Effect>
-                <DropShadowEffect BlurRadius="40" ShadowDepth="6" Direction="0" Color="#000000" Opacity="0.20"/>
+                <DropShadowEffect BlurRadius="32" ShadowDepth="4" Direction="0" Color="#000000" Opacity="0.18"/>
             </Border.Effect>
 
             <Grid>
@@ -167,640 +238,423 @@
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
 
-                <!-- Logo with Pizza Theme -->
-                <StackPanel Grid.Row="0" Margin="20,24,20,20">
+                <!-- Logo thương hiệu PizzaInn -->
+                <StackPanel Grid.Row="0" Margin="20,18,20,14">
                     <StackPanel Orientation="Horizontal">
-                        <!-- Pizza Logo Biểu tượng -->
                         <Border Width="44" Height="44" CornerRadius="12">
                             <Border.Background>
                                 <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                                    <GradientStop Color="#C0392B" Offset="0"/>
-                                    <GradientStop Color="#E74C3C" Offset="1"/>
+                                    <GradientStop Color="#F05445" Offset="0"/>
+                                    <GradientStop Color="#C0392B" Offset="1"/>
                                 </LinearGradientBrush>
                             </Border.Background>
                             <Grid>
-                                <ui:SymbolIcon Symbol="FoodPizza24" FontSize="18" Foreground="White"
-                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                <ui:SymbolIcon Symbol="FoodPizza24" FontSize="20" Foreground="White"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Grid>
                         </Border>
                         <StackPanel VerticalAlignment="Center" Margin="14,0,0,0">
                             <TextBlock Text="PizzaInn"
-                                       FontSize="24"
+                                       FontSize="23"
                                        FontWeight="Bold"
                                        Foreground="White"
                                        FontFamily="Segoe UI Variable, Segoe UI, Arial"/>
                             <TextBlock Text="Quản lý kho"
-                                       FontSize="11"
-                                       Foreground="#9CA3AF"
-                                       Margin="0,2,0,0"/>
+                                       FontSize="12"
+                                       Foreground="#94A3B8"
+                                       Margin="0,1,0,0"/>
                         </StackPanel>
                     </StackPanel>
                 </StackPanel>
 
-                <!-- Menu Items -->
-                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Hidden">
-                <StackPanel Margin="0,0,0,0">
-                    <!-- TỔNG QUAN -->
-                    <TextBlock Text="TỔNG QUAN"
-                               FontSize="10"
-                               FontWeight="SemiBold"
-                               Foreground="#64748B"
-                               Margin="24,0,0,8"
-                               FontFamily="Segoe UI Variable, Segoe UI, Arial"
-                               Visibility="{Binding CanViewTongQuanSection, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                    <Button Command="{Binding NavigateCommand}"
-                            CommandParameter="BaoCaoThongKe"
-                            Visibility="{Binding CanViewBaoCaoThongKe, Converter={StaticResource BoolToVisibilityConverter}}">
-                        <Button.Style>
-                            <Style TargetType="Button" BasedOn="{StaticResource ModernSidebarButton}">
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding SelectedMenuItem}" Value="BaoCaoThongKe">
-                                        <Setter Property="Background" Value="#374151"/>
-                                        <Setter Property="Foreground" Value="White"/>
-                                        <Setter Property="FontWeight" Value="SemiBold"/>
-                                        <Setter Property="Template">
-                                            <Setter.Value>
-                                                <ControlTemplate TargetType="Button">
-                                                    <Grid>
-                                                        <Border Width="4" HorizontalAlignment="Left" CornerRadius="0,2,2,0">
-                                                            <Border.Background>
-                                                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                                                    <GradientStop Color="#C0392B" Offset="0"/>
-                                                                    <GradientStop Color="#F1C40F" Offset="1"/>
-                                                                </LinearGradientBrush>
-                                                            </Border.Background>
-                                                        </Border>
-                                                        <Border Background="#374151" CornerRadius="0,12,12,0" Margin="4,0,12,0" Padding="16,14">
-                                                            <ContentPresenter HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                                        </Border>
-                                                    </Grid>
-                                                </ControlTemplate>
-                                            </Setter.Value>
-                                        </Setter>
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Button.Style>
-                        <StackPanel Orientation="Horizontal">
-                            <Border Width="30" Height="30" CornerRadius="8" Background="#374151" Margin="0,0,10,0">
-                                <ui:SymbolIcon Symbol="DataBarVertical24" FontSize="14" Foreground="#9CA3AF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                            </Border>
-                            <TextBlock Text="Báo cáo thống kê" VerticalAlignment="Center"/>
+                <!-- Khu vực danh sách menu -->
+                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Margin="0,0,0,10">
+
+                        <!-- 0. Báo cáo – Thống kê -->
+                        <Button Command="{Binding NavigateCommand}"
+                                CommandParameter="BaoCaoThongKe"
+                                Style="{StaticResource SidebarTopPillButton}"
+                                Visibility="{Binding CanViewBaoCaoThongKe, Converter={StaticResource BoolToVisibilityConverter}}">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <ui:SymbolIcon Symbol="DataBarVertical24" FontSize="19" Foreground="White" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                <TextBlock Text="Báo cáo – Thống kê" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+
+                        <!-- ==================== 1. DANH MỤC ==================== -->
+                        <StackPanel Visibility="{Binding CanViewDanhMucSection, Converter={StaticResource BoolToVisibilityConverter}}">
+                            <Button Command="{Binding ToggleSectionCommand}"
+                                    CommandParameter="DanhMuc"
+                                    Tag="{Binding IsDanhMucExpanded}"
+                                    Style="{StaticResource SidebarGroupHeaderButton}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="32"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <!-- Icon 3 lớp xếp chồng (Danh mục) -->
+                                    <Canvas Grid.Column="0" Width="20" Height="20" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                        <Path Data="M 10,2 L 19,6.5 L 10,11 L 1,6.5 Z"
+                                              Stroke="White" StrokeThickness="1.5" StrokeLineJoin="Round"/>
+                                        <Path Data="M 1,10.5 L 10,15 L 19,10.5"
+                                              Stroke="White" StrokeThickness="1.5" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                        <Path Data="M 1,14.5 L 10,19 L 19,14.5"
+                                              Stroke="White" StrokeThickness="1.5" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                    </Canvas>
+                                    <TextBlock Grid.Column="1" Text="Danh mục" VerticalAlignment="Center"/>
+                                </Grid>
+                            </Button>
+
+                            <StackPanel Visibility="{Binding IsDanhMucExpanded, Converter={StaticResource BoolToVisibilityConverter}}" Margin="0,2,0,2">
+                                <!-- Nguyên liệu -->
+                                <Button Command="{Binding NavigateCommand}"
+                                        CommandParameter="NguyenLieu"
+                                        Visibility="{Binding CanViewNguyenLieu, Converter={StaticResource BoolToVisibilityConverter}}">
+                                    <Button.Style>
+                                        <Style TargetType="Button" BasedOn="{StaticResource SidebarSubMenuButton}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding SelectedMenuItem}" Value="NguyenLieu">
+                                                    <Setter Property="Background" Value="#284F82"/>
+                                                    <Setter Property="Foreground" Value="White"/>
+                                                    <Setter Property="FontWeight" Value="SemiBold"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                    <TextBlock Text="Nguyên liệu"/>
+                                </Button>
+
+                                <!-- Món ăn và định mức -->
+                                <Button Command="{Binding NavigateCommand}"
+                                        CommandParameter="Pizza"
+                                        Visibility="{Binding CanViewPizza, Converter={StaticResource BoolToVisibilityConverter}}">
+                                    <Button.Style>
+                                        <Style TargetType="Button" BasedOn="{StaticResource SidebarSubMenuButton}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding SelectedMenuItem}" Value="Pizza">
+                                                    <Setter Property="Background" Value="#284F82"/>
+                                                    <Setter Property="Foreground" Value="White"/>
+                                                    <Setter Property="FontWeight" Value="SemiBold"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                    <TextBlock Text="Món ăn và định mức"/>
+                                </Button>
+
+                                <!-- Nhà cung cấp -->
+                                <Button Command="{Binding NavigateCommand}"
+                                        CommandParameter="NhaCungCap"
+                                        Visibility="{Binding CanViewNhaCungCap, Converter={StaticResource BoolToVisibilityConverter}}">
+                                    <Button.Style>
+                                        <Style TargetType="Button" BasedOn="{StaticResource SidebarSubMenuButton}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding SelectedMenuItem}" Value="NhaCungCap">
+                                                    <Setter Property="Background" Value="#284F82"/>
+                                                    <Setter Property="Foreground" Value="White"/>
+                                                    <Setter Property="FontWeight" Value="SemiBold"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                    <TextBlock Text="Nhà cung cấp"/>
+                                </Button>
+
+                                <!-- Nhân viên -->
+                                <Button Command="{Binding NavigateCommand}"
+                                        CommandParameter="NhanVien"
+                                        Visibility="{Binding CanViewNhanVien, Converter={StaticResource BoolToVisibilityConverter}}">
+                                    <Button.Style>
+                                        <Style TargetType="Button" BasedOn="{StaticResource SidebarSubMenuButton}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding SelectedMenuItem}" Value="NhanVien">
+                                                    <Setter Property="Background" Value="#284F82"/>
+                                                    <Setter Property="Foreground" Value="White"/>
+                                                    <Setter Property="FontWeight" Value="SemiBold"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                    <TextBlock Text="Nhân viên"/>
+                                </Button>
+                            </StackPanel>
+
+                            <Border Style="{StaticResource SidebarGroupDivider}"/>
                         </StackPanel>
-                    </Button>
 
-                    <!-- Tieu hao va Du bao -->
-                    <Button Command="{Binding NavigateCommand}"
-                            CommandParameter="TieuHaoDuBao"
-                            Visibility="{Binding CanViewTieuHaoDuBao, Converter={StaticResource BoolToVisibilityConverter}}">
-                        <Button.Style>
-                            <Style TargetType="Button" BasedOn="{StaticResource ModernSidebarButton}">
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding SelectedMenuItem}" Value="TieuHaoDuBao">
-                                        <Setter Property="Background" Value="#374151"/>
-                                        <Setter Property="Foreground" Value="White"/>
-                                        <Setter Property="FontWeight" Value="SemiBold"/>
-                                        <Setter Property="Template">
-                                            <Setter.Value>
-                                                <ControlTemplate TargetType="Button">
-                                                    <Grid>
-                                                        <Border Width="4" HorizontalAlignment="Left" CornerRadius="0,2,2,0">
-                                                            <Border.Background>
-                                                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                                                    <GradientStop Color="#C0392B" Offset="0"/>
-                                                                    <GradientStop Color="#F1C40F" Offset="1"/>
-                                                                </LinearGradientBrush>
-                                                            </Border.Background>
-                                                        </Border>
-                                                        <Border Background="#374151" CornerRadius="0,12,12,0" Margin="4,0,12,0" Padding="16,14">
-                                                            <ContentPresenter HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                                        </Border>
-                                                    </Grid>
-                                                </ControlTemplate>
-                                            </Setter.Value>
-                                        </Setter>
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Button.Style>
-                        <StackPanel Orientation="Horizontal">
-                            <Border Width="30" Height="30" CornerRadius="8" Background="#374151" Margin="0,0,10,0">
-                                <ui:SymbolIcon Symbol="DataTrending24" FontSize="14" Foreground="#9CA3AF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                            </Border>
-                            <TextBlock Text="Tiêu hao và Dự báo" VerticalAlignment="Center"/>
+                        <!-- ==================== 2. NGHIỆP VỤ KHO ==================== -->
+                        <StackPanel Visibility="{Binding CanViewNghiepVuKhoSection, Converter={StaticResource BoolToVisibilityConverter}}">
+                            <Button Command="{Binding ToggleSectionCommand}"
+                                    CommandParameter="NghiepVuKho"
+                                    Tag="{Binding IsNghiepVuKhoExpanded}"
+                                    Style="{StaticResource SidebarGroupHeaderButton}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="32"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <ui:SymbolIcon Grid.Column="0" Symbol="Cube24" FontSize="19" Foreground="White" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Column="1" Text="Nghiệp vụ kho" VerticalAlignment="Center"/>
+                                </Grid>
+                            </Button>
+
+                            <StackPanel Visibility="{Binding IsNghiepVuKhoExpanded, Converter={StaticResource BoolToVisibilityConverter}}" Margin="0,2,0,2">
+                                <!-- Nhập kho -->
+                                <Button Command="{Binding NavigateCommand}"
+                                        CommandParameter="PhieuNhap"
+                                        Visibility="{Binding CanViewPhieuNhap, Converter={StaticResource BoolToVisibilityConverter}}">
+                                    <Button.Style>
+                                        <Style TargetType="Button" BasedOn="{StaticResource SidebarSubMenuButton}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding SelectedMenuItem}" Value="PhieuNhap">
+                                                    <Setter Property="Background" Value="#284F82"/>
+                                                    <Setter Property="Foreground" Value="White"/>
+                                                    <Setter Property="FontWeight" Value="SemiBold"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                    <TextBlock Text="Nhập kho"/>
+                                </Button>
+
+                                <!-- Xuất kho -->
+                                <Button Command="{Binding NavigateCommand}"
+                                        CommandParameter="PhieuXuat"
+                                        Visibility="{Binding CanViewPhieuXuat, Converter={StaticResource BoolToVisibilityConverter}}">
+                                    <Button.Style>
+                                        <Style TargetType="Button" BasedOn="{StaticResource SidebarSubMenuButton}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding SelectedMenuItem}" Value="PhieuXuat">
+                                                    <Setter Property="Background" Value="#284F82"/>
+                                                    <Setter Property="Foreground" Value="White"/>
+                                                    <Setter Property="FontWeight" Value="SemiBold"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                    <TextBlock Text="Xuất kho"/>
+                                </Button>
+
+                                <!-- Kiểm kê kho -->
+                                <Button Command="{Binding NavigateCommand}"
+                                        CommandParameter="KiemKe"
+                                        Visibility="{Binding CanViewKiemKe, Converter={StaticResource BoolToVisibilityConverter}}">
+                                    <Button.Style>
+                                        <Style TargetType="Button" BasedOn="{StaticResource SidebarSubMenuButton}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding SelectedMenuItem}" Value="KiemKe">
+                                                    <Setter Property="Background" Value="#284F82"/>
+                                                    <Setter Property="Foreground" Value="White"/>
+                                                    <Setter Property="FontWeight" Value="SemiBold"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                    <TextBlock Text="Kiểm kê kho"/>
+                                </Button>
+
+                                <!-- Tồn kho -->
+                                <Button Command="{Binding NavigateCommand}"
+                                        CommandParameter="TonKho"
+                                        Visibility="{Binding CanViewTonKho, Converter={StaticResource BoolToVisibilityConverter}}">
+                                    <Button.Style>
+                                        <Style TargetType="Button" BasedOn="{StaticResource SidebarSubMenuButton}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding SelectedMenuItem}" Value="TonKho">
+                                                    <Setter Property="Background" Value="#284F82"/>
+                                                    <Setter Property="Foreground" Value="White"/>
+                                                    <Setter Property="FontWeight" Value="SemiBold"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                    <TextBlock Text="Tồn kho"/>
+                                </Button>
+                            </StackPanel>
+
+                            <Border Style="{StaticResource SidebarGroupDivider}"/>
                         </StackPanel>
-                    </Button>
 
-                    <!-- QUẢN LÝ KHO -->
-                    <TextBlock Text="QUẢN LÝ KHO"
-                               FontSize="10"
-                               FontWeight="SemiBold"
-                               Foreground="#64748B"
-                               Margin="24,16,0,8"
-                               FontFamily="Segoe UI Variable, Segoe UI, Arial"
-                               Visibility="{Binding CanViewQuanLyKhoSection, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                        <!-- ==================== 3. BÁN HÀNG ==================== -->
+                        <StackPanel Visibility="{Binding CanViewBanHangSection, Converter={StaticResource BoolToVisibilityConverter}}">
+                            <Button Command="{Binding ToggleSectionCommand}"
+                                    CommandParameter="BanHang"
+                                    Tag="{Binding IsBanHangExpanded}"
+                                    Style="{StaticResource SidebarGroupHeaderButton}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="32"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <ui:SymbolIcon Grid.Column="0" Symbol="Cart24" FontSize="19" Foreground="White" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Column="1" Text="Bán hàng" VerticalAlignment="Center"/>
+                                </Grid>
+                            </Button>
 
-                    <!-- Ton kho -->
-                    <Button Command="{Binding NavigateCommand}"
-                            CommandParameter="TonKho"
-                            Visibility="{Binding CanViewTonKho, Converter={StaticResource BoolToVisibilityConverter}}">
-                        <Button.Style>
-                            <Style TargetType="Button" BasedOn="{StaticResource ModernSidebarButton}">
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding SelectedMenuItem}" Value="TonKho">
-                                        <Setter Property="Background" Value="#374151"/>
-                                        <Setter Property="Foreground" Value="White"/>
-                                        <Setter Property="FontWeight" Value="SemiBold"/>
-                                        <Setter Property="Template">
-                                            <Setter.Value>
-                                                <ControlTemplate TargetType="Button">
-                                                    <Grid>
-                                                        <Border Width="4" HorizontalAlignment="Left" CornerRadius="0,2,2,0">
-                                                            <Border.Background>
-                                                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                                                    <GradientStop Color="#C0392B" Offset="0"/>
-                                                                    <GradientStop Color="#F1C40F" Offset="1"/>
-                                                                </LinearGradientBrush>
-                                                            </Border.Background>
-                                                        </Border>
-                                                        <Border Background="#374151" CornerRadius="0,12,12,0" Margin="4,0,12,0" Padding="16,14">
-                                                            <ContentPresenter HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                                        </Border>
-                                                    </Grid>
-                                                </ControlTemplate>
-                                            </Setter.Value>
-                                        </Setter>
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Button.Style>
-                        <StackPanel Orientation="Horizontal">
-                            <Border Width="30" Height="30" CornerRadius="8" Background="#374151" Margin="0,0,10,0">
-                                <ui:SymbolIcon Symbol="Archive24" FontSize="14" Foreground="#9CA3AF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                            </Border>
-                            <TextBlock Text="Tồn kho" VerticalAlignment="Center"/>
+                            <StackPanel Visibility="{Binding IsBanHangExpanded, Converter={StaticResource BoolToVisibilityConverter}}" Margin="0,2,0,2">
+                                <!-- Quản lý đơn hàng -->
+                                <Button Command="{Binding NavigateCommand}"
+                                        CommandParameter="DonHang"
+                                        Visibility="{Binding CanViewDonHang, Converter={StaticResource BoolToVisibilityConverter}}">
+                                    <Button.Style>
+                                        <Style TargetType="Button" BasedOn="{StaticResource SidebarSubMenuButton}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding SelectedMenuItem}" Value="DonHang">
+                                                    <Setter Property="Background" Value="#284F82"/>
+                                                    <Setter Property="Foreground" Value="White"/>
+                                                    <Setter Property="FontWeight" Value="SemiBold"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                    <TextBlock Text="Quản lý đơn hàng"/>
+                                </Button>
+
+                                <!-- Máy POS -->
+                                <Button Command="{Binding NavigateCommand}"
+                                        CommandParameter="BanHang"
+                                        Visibility="{Binding CanViewBanHang, Converter={StaticResource BoolToVisibilityConverter}}">
+                                    <Button.Style>
+                                        <Style TargetType="Button" BasedOn="{StaticResource SidebarSubMenuButton}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding SelectedMenuItem}" Value="BanHang">
+                                                    <Setter Property="Background" Value="#284F82"/>
+                                                    <Setter Property="Foreground" Value="White"/>
+                                                    <Setter Property="FontWeight" Value="SemiBold"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                    <TextBlock Text="Máy POS"/>
+                                </Button>
+                            </StackPanel>
+
+                            <Border Style="{StaticResource SidebarGroupDivider}"/>
                         </StackPanel>
-                    </Button>
 
-                    <!-- Kiem ke kho -->
-                    <Button Command="{Binding NavigateCommand}"
-                            CommandParameter="KiemKe"
-                            Visibility="{Binding CanViewKiemKe, Converter={StaticResource BoolToVisibilityConverter}}">
-                        <Button.Style>
-                            <Style TargetType="Button" BasedOn="{StaticResource ModernSidebarButton}">
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding SelectedMenuItem}" Value="KiemKe">
-                                        <Setter Property="Background" Value="#374151"/>
-                                        <Setter Property="Foreground" Value="White"/>
-                                        <Setter Property="FontWeight" Value="SemiBold"/>
-                                        <Setter Property="Template">
-                                            <Setter.Value>
-                                                <ControlTemplate TargetType="Button">
-                                                    <Grid>
-                                                        <Border Width="4" HorizontalAlignment="Left" CornerRadius="0,2,2,0">
-                                                            <Border.Background>
-                                                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                                                    <GradientStop Color="#C0392B" Offset="0"/>
-                                                                    <GradientStop Color="#F1C40F" Offset="1"/>
-                                                                </LinearGradientBrush>
-                                                            </Border.Background>
-                                                        </Border>
-                                                        <Border Background="#374151" CornerRadius="0,12,12,0" Margin="4,0,12,0" Padding="16,14">
-                                                            <ContentPresenter HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                                        </Border>
-                                                    </Grid>
-                                                </ControlTemplate>
-                                            </Setter.Value>
-                                        </Setter>
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Button.Style>
-                        <StackPanel Orientation="Horizontal">
-                            <Border Width="30" Height="30" CornerRadius="8" Background="#374151" Margin="0,0,10,0">
-                                <ui:SymbolIcon Symbol="Clipboard24" FontSize="14" Foreground="#9CA3AF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                            </Border>
-                            <TextBlock Text="Kiểm kê kho" VerticalAlignment="Center"/>
+                        <!-- ==================== 4. PHÂN TÍCH TIÊU HAO – ĐỀ XUẤT NHẬP KHO ==================== -->
+                        <StackPanel Visibility="{Binding CanViewPhanTichDuBaoSection, Converter={StaticResource BoolToVisibilityConverter}}">
+                            <Button Command="{Binding ToggleSectionCommand}"
+                                    CommandParameter="PhanTichDuBao"
+                                    Tag="{Binding IsPhanTichDuBaoExpanded}"
+                                    Style="{StaticResource SidebarGroupHeaderButton}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="32"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <ui:SymbolIcon Grid.Column="0" Symbol="DataTrending24" FontSize="19" Foreground="White" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="0,2,0,0"/>
+                                    <TextBlock Grid.Column="1" Text="Phân tích tiêu hao –&#x0a;Đề xuất nhập kho" TextWrapping="Wrap" LineHeight="19" VerticalAlignment="Center"/>
+                                </Grid>
+                            </Button>
+
+                            <StackPanel Visibility="{Binding IsPhanTichDuBaoExpanded, Converter={StaticResource BoolToVisibilityConverter}}" Margin="0,2,0,2">
+                                <!-- Phân tích tiêu hao (mở bảng tổng quan như cũ) -->
+                                <Button Command="{Binding NavigateCommand}"
+                                        CommandParameter="PhanTichTieuHao"
+                                        Visibility="{Binding CanViewTieuHaoDuBao, Converter={StaticResource BoolToVisibilityConverter}}">
+                                    <Button.Style>
+                                        <Style TargetType="Button" BasedOn="{StaticResource SidebarSubMenuButton}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding SelectedMenuItem}" Value="PhanTichTieuHao">
+                                                    <Setter Property="Background" Value="#284F82"/>
+                                                    <Setter Property="Foreground" Value="White"/>
+                                                    <Setter Property="FontWeight" Value="SemiBold"/>
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding SelectedMenuItem}" Value="TieuHaoDuBao">
+                                                    <Setter Property="Background" Value="#284F82"/>
+                                                    <Setter Property="Foreground" Value="White"/>
+                                                    <Setter Property="FontWeight" Value="SemiBold"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                    <TextBlock Text="Phân tích tiêu hao"/>
+                                </Button>
+
+                                <!-- Dự báo – Đề xuất nhập kho -->
+                                <Button Command="{Binding NavigateCommand}"
+                                        CommandParameter="DuBaoDeXuat"
+                                        Visibility="{Binding CanViewTieuHaoDuBao, Converter={StaticResource BoolToVisibilityConverter}}">
+                                    <Button.Style>
+                                        <Style TargetType="Button" BasedOn="{StaticResource SidebarSubMenuButton}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding SelectedMenuItem}" Value="DuBaoDeXuat">
+                                                    <Setter Property="Background" Value="#284F82"/>
+                                                    <Setter Property="Foreground" Value="White"/>
+                                                    <Setter Property="FontWeight" Value="SemiBold"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                    <TextBlock Text="Dự báo – Đề xuất nhập kho"/>
+                                </Button>
+                            </StackPanel>
+
+                            <Border Style="{StaticResource SidebarGroupDivider}"/>
                         </StackPanel>
-                    </Button>
 
-                    <!-- Quan ly phieu nhap -->
-                    <Button Command="{Binding NavigateCommand}"
-                            CommandParameter="PhieuNhap"
-                            Visibility="{Binding CanViewPhieuNhap, Converter={StaticResource BoolToVisibilityConverter}}">
-                        <Button.Style>
-                            <Style TargetType="Button" BasedOn="{StaticResource ModernSidebarButton}">
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding SelectedMenuItem}" Value="PhieuNhap">
-                                        <Setter Property="Background" Value="#374151"/>
-                                        <Setter Property="Foreground" Value="White"/>
-                                        <Setter Property="FontWeight" Value="SemiBold"/>
-                                        <Setter Property="Template">
-                                            <Setter.Value>
-                                                <ControlTemplate TargetType="Button">
-                                                    <Grid>
-                                                        <Border Width="4" HorizontalAlignment="Left" CornerRadius="0,2,2,0">
-                                                            <Border.Background>
-                                                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                                                    <GradientStop Color="#C0392B" Offset="0"/>
-                                                                    <GradientStop Color="#F1C40F" Offset="1"/>
-                                                                </LinearGradientBrush>
-                                                            </Border.Background>
-                                                        </Border>
-                                                        <Border Background="#374151" CornerRadius="0,12,12,0" Margin="4,0,12,0" Padding="16,14">
-                                                            <ContentPresenter HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                                        </Border>
-                                                    </Grid>
-                                                </ControlTemplate>
-                                            </Setter.Value>
-                                        </Setter>
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Button.Style>
-                        <StackPanel Orientation="Horizontal">
-                            <Border Width="30" Height="30" CornerRadius="8" Background="#374151" Margin="0,0,10,0">
-                                <ui:SymbolIcon Symbol="ArrowDownload24" FontSize="14" Foreground="#9CA3AF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                            </Border>
-                            <TextBlock Text="Quản lý phiếu nhập" VerticalAlignment="Center"/>
+                        <!-- ==================== 5. HỆ THỐNG ==================== -->
+                        <StackPanel Visibility="{Binding CanViewHeThongSection, Converter={StaticResource BoolToVisibilityConverter}}">
+                            <Button Command="{Binding ToggleSectionCommand}"
+                                    CommandParameter="HeThong"
+                                    Tag="{Binding IsHeThongExpanded}"
+                                    Style="{StaticResource SidebarGroupHeaderButton}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="32"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <ui:SymbolIcon Grid.Column="0" Symbol="Settings24" FontSize="19" Foreground="White" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Column="1" Text="Hệ thống" VerticalAlignment="Center"/>
+                                </Grid>
+                            </Button>
+
+                            <StackPanel Visibility="{Binding IsHeThongExpanded, Converter={StaticResource BoolToVisibilityConverter}}" Margin="0,2,0,2">
+                                <!-- Sao lưu dữ liệu -->
+                                <Button Command="{Binding NavigateCommand}"
+                                        CommandParameter="SaoLuu"
+                                        Visibility="{Binding CanViewSaoLuu, Converter={StaticResource BoolToVisibilityConverter}}">
+                                    <Button.Style>
+                                        <Style TargetType="Button" BasedOn="{StaticResource SidebarSubMenuButton}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding SelectedMenuItem}" Value="SaoLuu">
+                                                    <Setter Property="Background" Value="#284F82"/>
+                                                    <Setter Property="Foreground" Value="White"/>
+                                                    <Setter Property="FontWeight" Value="SemiBold"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                    <TextBlock Text="Sao lưu dữ liệu"/>
+                                </Button>
+                            </StackPanel>
                         </StackPanel>
-                    </Button>
 
-                    <!-- Quan ly phieu xuat -->
-                    <Button Command="{Binding NavigateCommand}"
-                            CommandParameter="PhieuXuat"
-                            Visibility="{Binding CanViewPhieuXuat, Converter={StaticResource BoolToVisibilityConverter}}">
-                        <Button.Style>
-                            <Style TargetType="Button" BasedOn="{StaticResource ModernSidebarButton}">
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding SelectedMenuItem}" Value="PhieuXuat">
-                                        <Setter Property="Background" Value="#374151"/>
-                                        <Setter Property="Foreground" Value="White"/>
-                                        <Setter Property="FontWeight" Value="SemiBold"/>
-                                        <Setter Property="Template">
-                                            <Setter.Value>
-                                                <ControlTemplate TargetType="Button">
-                                                    <Grid>
-                                                        <Border Width="4" HorizontalAlignment="Left" CornerRadius="0,2,2,0">
-                                                            <Border.Background>
-                                                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                                                    <GradientStop Color="#C0392B" Offset="0"/>
-                                                                    <GradientStop Color="#F1C40F" Offset="1"/>
-                                                                </LinearGradientBrush>
-                                                            </Border.Background>
-                                                        </Border>
-                                                        <Border Background="#374151" CornerRadius="0,12,12,0" Margin="4,0,12,0" Padding="16,14">
-                                                            <ContentPresenter HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                                        </Border>
-                                                    </Grid>
-                                                </ControlTemplate>
-                                            </Setter.Value>
-                                        </Setter>
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Button.Style>
-                        <StackPanel Orientation="Horizontal">
-                            <Border Width="30" Height="30" CornerRadius="8" Background="#374151" Margin="0,0,10,0">
-                                <ui:SymbolIcon Symbol="ArrowUpload24" FontSize="14" Foreground="#9CA3AF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                            </Border>
-                            <TextBlock Text="Quản lý phiếu xuất" VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </Button>
-
-                    <!-- Quan ly nguyen lieu -->
-                    <Button Command="{Binding NavigateCommand}"
-                            CommandParameter="NguyenLieu"
-                            Visibility="{Binding CanViewNguyenLieu, Converter={StaticResource BoolToVisibilityConverter}}">
-                        <Button.Style>
-                            <Style TargetType="Button" BasedOn="{StaticResource ModernSidebarButton}">
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding SelectedMenuItem}" Value="NguyenLieu">
-                                        <Setter Property="Background" Value="#374151"/>
-                                        <Setter Property="Foreground" Value="White"/>
-                                        <Setter Property="FontWeight" Value="SemiBold"/>
-                                        <Setter Property="Template">
-                                            <Setter.Value>
-                                                <ControlTemplate TargetType="Button">
-                                                    <Grid>
-                                                        <Border Width="4" HorizontalAlignment="Left" CornerRadius="0,2,2,0">
-                                                            <Border.Background>
-                                                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                                                    <GradientStop Color="#C0392B" Offset="0"/>
-                                                                    <GradientStop Color="#F1C40F" Offset="1"/>
-                                                                </LinearGradientBrush>
-                                                            </Border.Background>
-                                                        </Border>
-                                                        <Border Background="#374151" CornerRadius="0,12,12,0" Margin="4,0,12,0" Padding="16,14">
-                                                            <ContentPresenter HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                                        </Border>
-                                                    </Grid>
-                                                </ControlTemplate>
-                                            </Setter.Value>
-                                        </Setter>
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Button.Style>
-                        <StackPanel Orientation="Horizontal">
-                            <Border Width="30" Height="30" CornerRadius="8" Background="#374151" Margin="0,0,10,0">
-                                <ui:SymbolIcon Symbol="FoodApple24" FontSize="14" Foreground="#9CA3AF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                            </Border>
-                            <TextBlock Text="Quản lý nguyên liệu" VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </Button>
-
-                    <!-- Quan ly pizza -->
-                    <Button Command="{Binding NavigateCommand}"
-                            CommandParameter="Pizza"
-                            Visibility="{Binding CanViewPizza, Converter={StaticResource BoolToVisibilityConverter}}">
-                        <Button.Style>
-                            <Style TargetType="Button" BasedOn="{StaticResource ModernSidebarButton}">
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding SelectedMenuItem}" Value="Pizza">
-                                        <Setter Property="Background" Value="#374151"/>
-                                        <Setter Property="Foreground" Value="White"/>
-                                        <Setter Property="FontWeight" Value="SemiBold"/>
-                                        <Setter Property="Template">
-                                            <Setter.Value>
-                                                <ControlTemplate TargetType="Button">
-                                                    <Grid>
-                                                        <Border Width="4" HorizontalAlignment="Left" CornerRadius="0,2,2,0">
-                                                            <Border.Background>
-                                                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                                                    <GradientStop Color="#C0392B" Offset="0"/>
-                                                                    <GradientStop Color="#F1C40F" Offset="1"/>
-                                                                </LinearGradientBrush>
-                                                            </Border.Background>
-                                                        </Border>
-                                                        <Border Background="#374151" CornerRadius="0,12,12,0" Margin="4,0,12,0" Padding="16,14">
-                                                            <ContentPresenter HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                                        </Border>
-                                                    </Grid>
-                                                </ControlTemplate>
-                                            </Setter.Value>
-                                        </Setter>
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Button.Style>
-                        <StackPanel Orientation="Horizontal">
-                            <Border Width="30" Height="30" CornerRadius="8" Background="#374151" Margin="0,0,10,0">
-                                <ui:SymbolIcon Symbol="FoodPizza24" FontSize="14" Foreground="#9CA3AF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                            </Border>
-                            <TextBlock Text="Quản lý món ăn" VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </Button>
-
-                    <!-- HỆ THỐNG -->
-                    <TextBlock Text="HỆ THỐNG"
-                               FontSize="10"
-                               FontWeight="SemiBold"
-                               Foreground="#64748B"
-                               Margin="24,16,0,8"
-                               FontFamily="Segoe UI Variable, Segoe UI, Arial"
-                               Visibility="{Binding CanViewHeThongSection, Converter={StaticResource BoolToVisibilityConverter}}"/>
-
-                    <!-- Quan ly nha cung cap -->
-                    <Button Command="{Binding NavigateCommand}"
-                            CommandParameter="NhaCungCap"
-                            Visibility="{Binding CanViewNhaCungCap, Converter={StaticResource BoolToVisibilityConverter}}">
-                        <Button.Style>
-                            <Style TargetType="Button" BasedOn="{StaticResource ModernSidebarButton}">
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding SelectedMenuItem}" Value="NhaCungCap">
-                                        <Setter Property="Background" Value="#374151"/>
-                                        <Setter Property="Foreground" Value="White"/>
-                                        <Setter Property="FontWeight" Value="SemiBold"/>
-                                        <Setter Property="Template">
-                                            <Setter.Value>
-                                                <ControlTemplate TargetType="Button">
-                                                    <Grid>
-                                                        <Border Width="4" HorizontalAlignment="Left" CornerRadius="0,2,2,0">
-                                                            <Border.Background>
-                                                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                                                    <GradientStop Color="#C0392B" Offset="0"/>
-                                                                    <GradientStop Color="#F1C40F" Offset="1"/>
-                                                                </LinearGradientBrush>
-                                                            </Border.Background>
-                                                        </Border>
-                                                        <Border Background="#374151" CornerRadius="0,12,12,0" Margin="4,0,12,0" Padding="16,14">
-                                                            <ContentPresenter HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                                        </Border>
-                                                    </Grid>
-                                                </ControlTemplate>
-                                            </Setter.Value>
-                                        </Setter>
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Button.Style>
-                        <StackPanel Orientation="Horizontal">
-                            <Border Width="30" Height="30" CornerRadius="8" Background="#374151" Margin="0,0,10,0">
-                                <ui:SymbolIcon Symbol="Building24" FontSize="14" Foreground="#9CA3AF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                            </Border>
-                            <TextBlock Text="Quản lý nhà cung cấp" VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </Button>
-
-                    <!-- Quan ly nhan vien -->
-                    <Button Command="{Binding NavigateCommand}"
-                            CommandParameter="NhanVien"
-                            Visibility="{Binding CanViewNhanVien, Converter={StaticResource BoolToVisibilityConverter}}">
-                        <Button.Style>
-                            <Style TargetType="Button" BasedOn="{StaticResource ModernSidebarButton}">
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding SelectedMenuItem}" Value="NhanVien">
-                                        <Setter Property="Background" Value="#374151"/>
-                                        <Setter Property="Foreground" Value="White"/>
-                                        <Setter Property="FontWeight" Value="SemiBold"/>
-                                        <Setter Property="Template">
-                                            <Setter.Value>
-                                                <ControlTemplate TargetType="Button">
-                                                    <Grid>
-                                                        <Border Width="4" HorizontalAlignment="Left" CornerRadius="0,2,2,0">
-                                                            <Border.Background>
-                                                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                                                    <GradientStop Color="#C0392B" Offset="0"/>
-                                                                    <GradientStop Color="#F1C40F" Offset="1"/>
-                                                                </LinearGradientBrush>
-                                                            </Border.Background>
-                                                        </Border>
-                                                        <Border Background="#374151" CornerRadius="0,12,12,0" Margin="4,0,12,0" Padding="16,14">
-                                                            <ContentPresenter HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                                        </Border>
-                                                    </Grid>
-                                                </ControlTemplate>
-                                            </Setter.Value>
-                                        </Setter>
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Button.Style>
-                        <StackPanel Orientation="Horizontal">
-                            <Border Width="30" Height="30" CornerRadius="8" Background="#374151" Margin="0,0,10,0">
-                                <ui:SymbolIcon Symbol="People24" FontSize="14" Foreground="#9CA3AF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                            </Border>
-                            <TextBlock Text="Quản lý nhân viên" VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </Button>
-
-                    <!-- Sao luu du lieu -->
-                    <Button Command="{Binding NavigateCommand}"
-                            CommandParameter="SaoLuu"
-                            Visibility="{Binding CanViewSaoLuu, Converter={StaticResource BoolToVisibilityConverter}}">
-                        <Button.Style>
-                            <Style TargetType="Button" BasedOn="{StaticResource ModernSidebarButton}">
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding SelectedMenuItem}" Value="SaoLuu">
-                                        <Setter Property="Background" Value="#374151"/>
-                                        <Setter Property="Foreground" Value="White"/>
-                                        <Setter Property="FontWeight" Value="SemiBold"/>
-                                        <Setter Property="Template">
-                                            <Setter.Value>
-                                                <ControlTemplate TargetType="Button">
-                                                    <Grid>
-                                                        <Border Width="4" HorizontalAlignment="Left" CornerRadius="0,2,2,0">
-                                                            <Border.Background>
-                                                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                                                    <GradientStop Color="#C0392B" Offset="0"/>
-                                                                    <GradientStop Color="#F1C40F" Offset="1"/>
-                                                                </LinearGradientBrush>
-                                                            </Border.Background>
-                                                        </Border>
-                                                        <Border Background="#374151" CornerRadius="0,12,12,0" Margin="4,0,12,0" Padding="16,14">
-                                                            <ContentPresenter HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                                        </Border>
-                                                    </Grid>
-                                                </ControlTemplate>
-                                            </Setter.Value>
-                                        </Setter>
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Button.Style>
-                        <StackPanel Orientation="Horizontal">
-                            <Border Width="30" Height="30" CornerRadius="8" Background="#374151" Margin="0,0,10,0">
-                                <ui:SymbolIcon Symbol="DatabaseArrowDown20" FontSize="14" Foreground="#9CA3AF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                            </Border>
-                            <TextBlock Text="Sao lưu dữ liệu" VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </Button>
-
-                    <!-- BÁN HÀNG -->
-                    <TextBlock Text="BÁN HÀNG"
-                               FontSize="10"
-                               FontWeight="SemiBold"
-                               Foreground="#64748B"
-                               Margin="24,16,0,8"
-                               FontFamily="Segoe UI Variable, Segoe UI, Arial"
-                               Visibility="{Binding CanViewBanHangSection, Converter={StaticResource BoolToVisibilityConverter}}"/>
-
-                    <!-- Don hang -->
-                    <Button Command="{Binding NavigateCommand}"
-                            CommandParameter="DonHang"
-                            Visibility="{Binding CanViewDonHang, Converter={StaticResource BoolToVisibilityConverter}}">
-                        <Button.Style>
-                            <Style TargetType="Button" BasedOn="{StaticResource ModernSidebarButton}">
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding SelectedMenuItem}" Value="DonHang">
-                                        <Setter Property="Background" Value="#374151"/>
-                                        <Setter Property="Foreground" Value="White"/>
-                                        <Setter Property="FontWeight" Value="SemiBold"/>
-                                        <Setter Property="Template">
-                                            <Setter.Value>
-                                                <ControlTemplate TargetType="Button">
-                                                    <Grid>
-                                                        <Border Width="4" HorizontalAlignment="Left" CornerRadius="0,2,2,0">
-                                                            <Border.Background>
-                                                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                                                    <GradientStop Color="#C0392B" Offset="0"/>
-                                                                    <GradientStop Color="#F1C40F" Offset="1"/>
-                                                                </LinearGradientBrush>
-                                                            </Border.Background>
-                                                        </Border>
-                                                        <Border Background="#374151" CornerRadius="0,12,12,0" Margin="4,0,12,0" Padding="16,14">
-                                                            <ContentPresenter HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                                        </Border>
-                                                    </Grid>
-                                                </ControlTemplate>
-                                            </Setter.Value>
-                                        </Setter>
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Button.Style>
-                        <StackPanel Orientation="Horizontal">
-                            <Border Width="30" Height="30" CornerRadius="8" Background="#374151" Margin="0,0,10,0">
-                                <ui:SymbolIcon Symbol="Document24" FontSize="14" Foreground="#9CA3AF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                            </Border>
-                            <TextBlock Text="Quản lý đơn hàng" VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </Button>
-
-                    <!-- Ban hang -->
-                    <Button Command="{Binding NavigateCommand}"
-                            CommandParameter="BanHang"
-                            Visibility="{Binding CanViewBanHang, Converter={StaticResource BoolToVisibilityConverter}}">
-                        <Button.Style>
-                            <Style TargetType="Button" BasedOn="{StaticResource ModernSidebarButton}">
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding SelectedMenuItem}" Value="BanHang">
-                                        <Setter Property="Background" Value="#374151"/>
-                                        <Setter Property="Foreground" Value="White"/>
-                                        <Setter Property="FontWeight" Value="SemiBold"/>
-                                        <Setter Property="Template">
-                                            <Setter.Value>
-                                                <ControlTemplate TargetType="Button">
-                                                    <Grid>
-                                                        <Border Width="4" HorizontalAlignment="Left" CornerRadius="0,2,2,0">
-                                                            <Border.Background>
-                                                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                                                    <GradientStop Color="#C0392B" Offset="0"/>
-                                                                    <GradientStop Color="#F1C40F" Offset="1"/>
-                                                                </LinearGradientBrush>
-                                                            </Border.Background>
-                                                        </Border>
-                                                        <Border Background="#374151" CornerRadius="0,12,12,0" Margin="4,0,12,0" Padding="16,14">
-                                                            <ContentPresenter HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                                        </Border>
-                                                    </Grid>
-                                                </ControlTemplate>
-                                            </Setter.Value>
-                                        </Setter>
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Button.Style>
-                        <StackPanel Orientation="Horizontal">
-                            <Border Width="30" Height="30" CornerRadius="8" Background="#374151" Margin="0,0,10,0">
-                                <ui:SymbolIcon Symbol="Cart24" FontSize="14" Foreground="#9CA3AF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                            </Border>
-                            <TextBlock Text="Bán hàng" VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </Button>
-                </StackPanel>
+                    </StackPanel>
                 </ScrollViewer>
 
-                <!-- User Profile & Logout -->
-                <StackPanel Grid.Row="2" Margin="16,16,16,24">
-                    <Border BorderBrush="#374151" BorderThickness="0,1,0,0" Padding="0,16,0,0">
+                <!-- Hồ sơ người dùng ở cuối Sidebar -->
+                <StackPanel Grid.Row="2" Margin="14,6,14,18">
+                    <Border BorderBrush="#213552" BorderThickness="0,1,0,0" Padding="0,12,0,0">
                         <Button Command="{Binding ShowProfileCommand}"
                                 Background="Transparent"
                                 BorderThickness="0"
                                 Cursor="Hand"
-                                HorizontalContentAlignment="Left">
+                                HorizontalContentAlignment="Stretch">
                             <Button.Template>
                                 <ControlTemplate TargetType="Button">
-                                    <Border x:Name="border" Background="Transparent" CornerRadius="12" Padding="12">
+                                    <Border x:Name="border" Background="Transparent" CornerRadius="10" Padding="10,8">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="Auto"/>
                                                 <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
                                             </Grid.ColumnDefinitions>
 
-                                            <!-- Avatar - Default gradient background -->
-                                            <Border Grid.Column="0" Width="44" Height="44" CornerRadius="22" ClipToBounds="True"
+                                            <!-- Avatar mặc định -->
+                                            <Border Grid.Column="0" Width="42" Height="42" CornerRadius="21" ClipToBounds="True"
                                                     Visibility="{Binding HasAvatar, Converter={StaticResource InverseBoolToVisibilityConverter}}">
                                                 <Border.Background>
                                                     <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
@@ -809,12 +663,11 @@
                                                     </LinearGradientBrush>
                                                 </Border.Background>
                                                 <ui:SymbolIcon Symbol="Person24" FontSize="16" Foreground="White"
-                                                           HorizontalAlignment="Center"
-                                                           VerticalAlignment="Center"/>
+                                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                             </Border>
 
-                                            <!-- Avatar - Hình ảnh from database -->
-                                            <Border Grid.Column="0" Width="44" Height="44" CornerRadius="22" ClipToBounds="True"
+                                            <!-- Avatar từ cơ sở dữ liệu -->
+                                            <Border Grid.Column="0" Width="42" Height="42" CornerRadius="21" ClipToBounds="True"
                                                     Visibility="{Binding HasAvatar, Converter={StaticResource BoolToVisibilityConverter}}">
                                                 <Border.Background>
                                                     <ImageBrush ImageSource="{Binding AvatarNguoiDung, Converter={StaticResource ImagePathConverter}}"
@@ -822,22 +675,32 @@
                                                 </Border.Background>
                                             </Border>
 
-                                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="12,0,0,0">
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="12,0,8,0">
                                                 <TextBlock Text="{Binding TenNguoiDung}"
                                                            FontSize="14"
                                                            FontWeight="SemiBold"
                                                            Foreground="White"
+                                                           TextTrimming="CharacterEllipsis"
                                                            FontFamily="Segoe UI Variable, Segoe UI, Arial"/>
                                                 <TextBlock Text="{Binding ChucVuNguoiDung}"
                                                            FontSize="12"
                                                            Foreground="#F1C40F"
                                                            Margin="0,2,0,0"/>
                                             </StackPanel>
+
+                                            <Path Grid.Column="2"
+                                                  Data="M 0,0 L 5,5 L 10,0"
+                                                  Stroke="#CBD5E1"
+                                                  StrokeThickness="1.6"
+                                                  StrokeStartLineCap="Round"
+                                                  StrokeEndLineCap="Round"
+                                                  StrokeLineJoin="Round"
+                                                  VerticalAlignment="Center"/>
                                         </Grid>
                                     </Border>
                                     <ControlTemplate.Triggers>
                                         <Trigger Property="IsMouseOver" Value="True">
-                                            <Setter TargetName="border" Property="Background" Value="#374151"/>
+                                            <Setter TargetName="border" Property="Background" Value="#1B2E4B"/>
                                         </Trigger>
                                     </ControlTemplate.Triggers>
                                 </ControlTemplate>
@@ -850,7 +713,6 @@
 
         <!-- Nội dung Chính Area -->
         <Grid Grid.Column="1">
-            <!-- Phần nội dung thay đổi theo Sidebar Item -->
             <ContentControl Content="{Binding CurrentContent}"/>
 
             <!-- Nút Profile/Đăng xuất dành riêng cho các role không có Sidebar (thả nổi góc trên phải) -->
@@ -878,7 +740,6 @@
                                 <DropShadowEffect BlurRadius="6" ShadowDepth="1" Direction="270" Color="#000000" Opacity="0.08"/>
                             </Border.Effect>
                             <Grid>
-                                <!-- Avatar Default -->
                                 <Border CornerRadius="22" Visibility="{Binding HasAvatar, Converter={StaticResource InverseBoolToVisibilityConverter}}">
                                     <Border.Background>
                                         <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
@@ -888,7 +749,6 @@
                                     </Border.Background>
                                     <ui:SymbolIcon Symbol="Person24" FontSize="18" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 </Border>
-                                <!-- Avatar Database -->
                                 <Border CornerRadius="22" Visibility="{Binding HasAvatar, Converter={StaticResource BoolToVisibilityConverter}}">
                                     <Border.Background>
                                         <ImageBrush ImageSource="{Binding AvatarNguoiDung, Converter={StaticResource ImagePathConverter}}" Stretch="UniformToFill"/>

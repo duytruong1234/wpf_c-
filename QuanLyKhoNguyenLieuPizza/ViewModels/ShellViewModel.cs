@@ -29,6 +29,13 @@ public class ShellViewModel : BaseViewModel
     private bool _canViewTieuHaoDuBao;
     private bool _isSidebarVisible = true;
 
+    // Trạng thái mở/thu gọn của 5 nhóm menu trên thanh điều hướng (mở sẵn mặc định khi đăng nhập)
+    private bool _isDanhMucExpanded = true;
+    private bool _isNghiepVuKhoExpanded = true;
+    private bool _isBanHangExpanded = true;
+    private bool _isPhanTichDuBaoExpanded = true;
+    private bool _isHeThongExpanded = true;
+
     // LAZY LOADING: ViewModel chỉ được tạo khi user chuyển đến trang đó
     // Trước đây tạo 11 ViewModel cùng lúc → ~50 DB connections lúc khởi động
     // Bây giờ chỉ tạo 1 ViewModel ban đầu → khởi động nhanh gấp 5-10 lần
@@ -175,10 +182,41 @@ public class ShellViewModel : BaseViewModel
     }
 
     // Computed properties: ẩn tiêu đề nhóm khi không có mục nào trong nhóm
-    public bool CanViewTongQuanSection => CanViewBaoCaoThongKe || CanViewTieuHaoDuBao;
-    public bool CanViewQuanLyKhoSection => CanViewTonKho || CanViewKiemKe || CanViewPhieuNhap || CanViewPhieuXuat || CanViewNguyenLieu || CanViewPizza;
-    public bool CanViewHeThongSection => CanViewNhaCungCap || CanViewNhanVien || CanViewSaoLuu;
-    public bool CanViewBanHangSection => CanViewBanHang || CanViewDonHang;
+    public bool CanViewDanhMucSection => CanViewNguyenLieu || CanViewPizza || CanViewNhaCungCap || CanViewNhanVien;
+    public bool CanViewNghiepVuKhoSection => CanViewPhieuNhap || CanViewPhieuXuat || CanViewKiemKe || CanViewTonKho;
+    public bool CanViewBanHangSection => CanViewDonHang || CanViewBanHang;
+    public bool CanViewPhanTichDuBaoSection => CanViewTieuHaoDuBao;
+    public bool CanViewHeThongSection => CanViewSaoLuu;
+
+    public bool IsDanhMucExpanded
+    {
+        get => _isDanhMucExpanded;
+        set => SetProperty(ref _isDanhMucExpanded, value);
+    }
+
+    public bool IsNghiepVuKhoExpanded
+    {
+        get => _isNghiepVuKhoExpanded;
+        set => SetProperty(ref _isNghiepVuKhoExpanded, value);
+    }
+
+    public bool IsBanHangExpanded
+    {
+        get => _isBanHangExpanded;
+        set => SetProperty(ref _isBanHangExpanded, value);
+    }
+
+    public bool IsPhanTichDuBaoExpanded
+    {
+        get => _isPhanTichDuBaoExpanded;
+        set => SetProperty(ref _isPhanTichDuBaoExpanded, value);
+    }
+
+    public bool IsHeThongExpanded
+    {
+        get => _isHeThongExpanded;
+        set => SetProperty(ref _isHeThongExpanded, value);
+    }
 
     public bool IsProfileOpen
     {
@@ -189,6 +227,7 @@ public class ShellViewModel : BaseViewModel
     public ProfileViewModel ProfileViewModel => _profileViewModel ??= CreateProfileViewModel();
 
     public ICommand NavigateCommand { get; }
+    public ICommand ToggleSectionCommand { get; }
     public ICommand LogoutCommand { get; }
     public ICommand ShowProfileCommand { get; }
 
@@ -200,6 +239,7 @@ public class ShellViewModel : BaseViewModel
         // KHÔNG tạo ViewModel ở đây nữa — chỉ tạo khi cần (lazy loading)
 
         NavigateCommand = new RelayCommand(ExecuteNavigate);
+        ToggleSectionCommand = new RelayCommand(ExecuteToggleSection);
         LogoutCommand = new RelayCommand(_ => OnLogout?.Invoke());
         ShowProfileCommand = new RelayCommand(_ => ShowProfile());
 
@@ -370,10 +410,11 @@ public class ShellViewModel : BaseViewModel
         }
 
         // Thông báo cập nhật hiển thị tiêu đề nhóm
-        OnPropertyChanged(nameof(CanViewTongQuanSection));
-        OnPropertyChanged(nameof(CanViewQuanLyKhoSection));
-        OnPropertyChanged(nameof(CanViewHeThongSection));
+        OnPropertyChanged(nameof(CanViewDanhMucSection));
+        OnPropertyChanged(nameof(CanViewNghiepVuKhoSection));
         OnPropertyChanged(nameof(CanViewBanHangSection));
+        OnPropertyChanged(nameof(CanViewPhanTichDuBaoSection));
+        OnPropertyChanged(nameof(CanViewHeThongSection));
     }
 
     /// <summary>
@@ -442,7 +483,76 @@ public class ShellViewModel : BaseViewModel
     {
         if (parameter is string menuItem)
         {
+            if (SelectedMenuItem == menuItem && (menuItem == "PhanTichTieuHao" || menuItem == "DuBaoDeXuat" || menuItem == "TieuHaoDuBao"))
+            {
+                NavigateToContent(menuItem);
+                return;
+            }
+
             SelectedMenuItem = menuItem;
+        }
+    }
+
+    /// <summary>
+    /// Chuyển đổi trạng thái mở rộng hoặc thu gọn của từng nhóm menu trên thanh điều hướng bên trái trong khung giao diện chính (Shell).
+    /// </summary>
+    private void ExecuteToggleSection(object? parameter)
+    {
+        if (parameter is not string section)
+            return;
+
+        switch (section)
+        {
+            case "DanhMuc":
+                IsDanhMucExpanded = !IsDanhMucExpanded;
+                break;
+            case "NghiepVuKho":
+                IsNghiepVuKhoExpanded = !IsNghiepVuKhoExpanded;
+                break;
+            case "BanHang":
+                IsBanHangExpanded = !IsBanHangExpanded;
+                break;
+            case "PhanTichDuBao":
+                IsPhanTichDuBaoExpanded = !IsPhanTichDuBaoExpanded;
+                break;
+            case "HeThong":
+                IsHeThongExpanded = !IsHeThongExpanded;
+                break;
+        }
+    }
+
+    /// <summary>
+    /// Đảm bảo nhóm menu cha đang được mở rộng khi người dùng hoặc luồng nghiệp vụ điều hướng tới một mục con trong khung giao diện chính (Shell).
+    /// </summary>
+    private void EnsureParentSectionExpanded(string menuItem)
+    {
+        switch (menuItem)
+        {
+            case "NguyenLieu":
+            case "Pizza":
+            case "QuyDinh":
+            case "NhaCungCap":
+            case "NhanVien":
+                IsDanhMucExpanded = true;
+                break;
+            case "PhieuNhap":
+            case "PhieuXuat":
+            case "KiemKe":
+            case "TonKho":
+                IsNghiepVuKhoExpanded = true;
+                break;
+            case "DonHang":
+            case "BanHang":
+                IsBanHangExpanded = true;
+                break;
+            case "PhanTichTieuHao":
+            case "DuBaoDeXuat":
+            case "TieuHaoDuBao":
+                IsPhanTichDuBaoExpanded = true;
+                break;
+            case "SaoLuu":
+                IsHeThongExpanded = true;
+                break;
         }
     }
 
@@ -465,6 +575,8 @@ public class ShellViewModel : BaseViewModel
         "SaoLuu" => CanViewSaoLuu,
         "KiemKe" => CanViewKiemKe,
         "TieuHaoDuBao" => CanViewTieuHaoDuBao,
+        "PhanTichTieuHao" => CanViewTieuHaoDuBao,
+        "DuBaoDeXuat" => CanViewTieuHaoDuBao,
         _ => false
     };
 
@@ -475,6 +587,8 @@ public class ShellViewModel : BaseViewModel
     {
         if (!CanAccessMenuItem(menuItem))
             return;
+
+        EnsureParentSectionExpanded(menuItem);
 
         // LAZY: ViewModel chỉ được tạo lần đầu khi user navigate đến
         // Lần tiếp theo sẽ dùng lại instance đã tạo (??= operator)
@@ -493,25 +607,34 @@ public class ShellViewModel : BaseViewModel
             "QuyDinh" => _quyDinhViewModel ??= new QuyDinhViewModel(),
             "SaoLuu" => _saoLuuViewModel ??= new SaoLuuViewModel(),
             "KiemKe" => _kiemKeViewModel ??= new KiemKeViewModel(),
-            "TieuHaoDuBao" => GetOrRefreshTieuHaoDuBaoViewModel(),
+            "TieuHaoDuBao" => GetOrRefreshTieuHaoDuBaoViewModel(openForecastTab: false),
+            "PhanTichTieuHao" => GetOrRefreshTieuHaoDuBaoViewModel(openForecastTab: false),
+            "DuBaoDeXuat" => GetOrRefreshTieuHaoDuBaoViewModel(openForecastTab: true),
             _ => CurrentContent
         };
     }
 
     /// <summary>
-    /// Khởi tạo mới hoặc làm mới dữ liệu kỳ báo cáo cho màn hình Tiêu hao và Dự báo khi người dùng điều hướng đến từ khung giao diện chính (Shell).
+    /// Khởi tạo mới hoặc mở đúng chế độ (Bảng tổng quan tiêu hao hoặc Tab Dự báo - Đề xuất nhập kho) cho màn hình Tiêu hao và Dự báo từ khung giao diện chính (Shell).
     /// </summary>
-    private TieuHaoDuBaoViewModel GetOrRefreshTieuHaoDuBaoViewModel()
+    private TieuHaoDuBaoViewModel GetOrRefreshTieuHaoDuBaoViewModel(bool openForecastTab)
     {
-        if (_tieuHaoDuBaoViewModel == null)
+        bool isNew = _tieuHaoDuBaoViewModel == null;
+        if (isNew)
         {
             _tieuHaoDuBaoViewModel = new TieuHaoDuBaoViewModel();
         }
-        else
+
+        if (openForecastTab)
         {
-            _ = _tieuHaoDuBaoViewModel.RefreshPeriodsAndCurrentViewAsync();
+            _ = _tieuHaoDuBaoViewModel!.OpenForecastProposalModeAsync();
         }
-        return _tieuHaoDuBaoViewModel;
+        else if (!isNew)
+        {
+            _ = _tieuHaoDuBaoViewModel!.OpenOverviewModeAsync();
+        }
+
+        return _tieuHaoDuBaoViewModel!;
     }
 
     /// <summary>
@@ -539,6 +662,7 @@ public class ShellViewModel : BaseViewModel
 
         var phieuNhapViewModel = _phieuNhapViewModel ??= new PhieuNhapViewModel();
 
+        IsNghiepVuKhoExpanded = true;
         _selectedMenuItem = "PhieuNhap";
         OnPropertyChanged(nameof(SelectedMenuItem));
         CurrentContent = phieuNhapViewModel;

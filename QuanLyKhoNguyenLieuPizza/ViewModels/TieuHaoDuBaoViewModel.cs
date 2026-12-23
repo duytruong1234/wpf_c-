@@ -13,6 +13,8 @@ public class TieuHaoDuBaoViewModel : BaseViewModel
 {
     private static readonly CultureInfo ViCulture = CultureInfo.GetCultureInfo("vi-VN");
     private readonly DatabaseService _databaseService;
+    private Task? _initializeTask;
+    private bool _openForecastAfterInit;
     private bool _isInitializing;
     private bool _isSyncingAnalysisRange;
     private bool _isSyncingBacktestCombos;
@@ -457,7 +459,7 @@ public class TieuHaoDuBaoViewModel : BaseViewModel
         OpenHistoryPopupCommand = new RelayCommand(async _ => await OpenHistoryPopupAsync());
         CloseHistoryPopupCommand = new RelayCommand(_ => IsHistoryPopupOpen = false);
 
-        _ = InitializeAsync();
+        _initializeTask = InitializeAsync();
     }
 
     /// <summary>
@@ -504,8 +506,8 @@ public class TieuHaoDuBaoViewModel : BaseViewModel
                 _selectedAnalysisFromKy = BacktestKyOptions.FirstOrDefault();
                 _selectedAnalysisToKy = BacktestKyOptions.LastOrDefault();
                 _selectedNamOption = NamOptions.LastOrDefault();
-                _isOverviewMode = true;
-                _isForecastTab = false;
+                _isOverviewMode = !_openForecastAfterInit;
+                _isForecastTab = _openForecastAfterInit;
 
                 OnPropertyChanged(nameof(SelectedOverviewNguyenLieuOption));
                 OnPropertyChanged(nameof(SelectedAnalysisNguyenLieu));
@@ -527,8 +529,59 @@ public class TieuHaoDuBaoViewModel : BaseViewModel
                 _isInitializing = false;
             }
 
-            await LoadBaoCaoTieuHaoAsync();
+            if (_openForecastAfterInit)
+                await ReloadAllAnalysisDataAsync();
+            else
+                await LoadBaoCaoTieuHaoAsync();
         });
+    }
+
+    /// <summary>
+    /// Chuyển màn hình Tiêu hao và Dự báo về bảng tổng quan phân tích tiêu hao như mặc định và làm mới dữ liệu kỳ hiện tại.
+    /// </summary>
+    public async Task OpenOverviewModeAsync()
+    {
+        _openForecastAfterInit = false;
+        if (_initializeTask != null && !_initializeTask.IsCompleted)
+        {
+            await _initializeTask;
+            if (!IsOverviewMode)
+            {
+                IsOverviewMode = true;
+                IsForecastTab = false;
+                await LoadBaoCaoTieuHaoAsync();
+            }
+            return;
+        }
+
+        IsOverviewMode = true;
+        IsForecastTab = false;
+        await RefreshPeriodsAndCurrentViewAsync();
+    }
+
+    /// <summary>
+    /// Mở trực tiếp tab Dự báo tiêu hao và đề xuất nhập kho cho nguyên liệu đang chọn (hoặc nguyên liệu đầu tiên) từ thanh điều hướng.
+    /// </summary>
+    public async Task OpenForecastProposalModeAsync()
+    {
+        _openForecastAfterInit = true;
+        if (_initializeTask != null && !_initializeTask.IsCompleted)
+        {
+            IsOverviewMode = false;
+            IsForecastTab = true;
+            await _initializeTask;
+            if (IsOverviewMode || !IsForecastTab)
+            {
+                var initTargetId = SelectedAnalysisNguyenLieu?.NguyenLieuID
+                                   ?? AnalysisNguyenLieuOptions.FirstOrDefault()?.NguyenLieuID;
+                await EnterAnalysisModeAsync(initTargetId, openForecastTab: true);
+            }
+            return;
+        }
+
+        var targetId = SelectedAnalysisNguyenLieu?.NguyenLieuID
+                       ?? AnalysisNguyenLieuOptions.FirstOrDefault()?.NguyenLieuID;
+        await EnterAnalysisModeAsync(targetId, openForecastTab: true);
     }
 
     /// <summary>
