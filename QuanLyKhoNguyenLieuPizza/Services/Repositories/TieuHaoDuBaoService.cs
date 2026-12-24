@@ -1437,7 +1437,7 @@ public class TieuHaoDuBaoService : DatabaseContext
     // CÁC CÔNG THỨC DỰ BÁO CHÍNH XÁC: WMA (1,2,3), SES (α), HOLT (α, β)
     // =========================================================================
 
-    private static readonly decimal[] GridSteps = { 0.1m, 0.2m, 0.3m, 0.4m, 0.5m, 0.6m, 0.7m, 0.8m, 0.9m };
+    private static readonly decimal[] GridSteps = { 0.0m, 0.1m, 0.2m, 0.3m, 0.4m, 0.5m, 0.6m, 0.7m, 0.8m, 0.9m, 1.0m };
 
     /// <summary>
     /// Xác định cặp chỉ số mặc định phân chia tập huấn luyện (Train) và tập kiểm tra (Test) theo độ dài chuỗi lịch sử tiêu hao.
@@ -1543,9 +1543,9 @@ public class TieuHaoDuBaoService : DatabaseContext
 
         // ---------------------------------------------------------------------
         // 2. SES: L1 = Y1, Lt = α*Yt + (1 - α)*L(t-1), F(t+1) = Lt
-        //    Ma trận Alpha 0.1 -> 0.9 bước nhảy 0.1 trên RAM, chọn Alpha có MAE_Train nhỏ nhất
+        //    Ma trận Alpha 0.0 -> 1.0 bước nhảy 0.1 trên RAM, chọn Alpha có MAE_Train nhỏ nhất
         // ---------------------------------------------------------------------
-        decimal bestSesAlpha = 0.1m;
+        decimal bestSesAlpha = 0.0m;
         double bestSesMaeTrain = double.MaxValue;
         int sesTrainEvalStart = Math.Min(idxStart + 1, idxTrEnd);
         foreach (decimal aDec in GridSteps)
@@ -1568,10 +1568,10 @@ public class TieuHaoDuBaoService : DatabaseContext
         //          Lt = α*Yt + (1 - α)*(L(t-1) + B(t-1)),
         //          Bt = β*(Lt - L(t-1)) + (1 - β)*B(t-1),
         //          F(t+1) = Lt + Bt
-        //    Ma trận cặp (Alpha, Beta) 0.1 -> 0.9 bước nhảy 0.1 trên RAM, chọn cặp có MAE_Train nhỏ nhất
+        //    Ma trận cặp (Alpha, Beta) 0.0 -> 1.0 bước nhảy 0.1 trên RAM, chọn cặp có MAE_Train nhỏ nhất
         // ---------------------------------------------------------------------
-        decimal bestHoltAlpha = 0.1m;
-        decimal bestHoltBeta = 0.1m;
+        decimal bestHoltAlpha = 0.0m;
+        decimal bestHoltBeta = 0.0m;
         double bestHoltMaeTrain = double.MaxValue;
         int holtTrainEvalStart = (idxTrEnd - idxStart >= 2) ? idxStart + 2 : Math.Min(idxStart + 1, idxTrEnd);
         if (idxTrEnd - idxStart >= 2)
